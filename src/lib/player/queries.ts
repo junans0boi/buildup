@@ -1,5 +1,6 @@
 import { createPool } from "@/db/pool";
 import type { RankerStats } from "@/lib/nexon/ranker";
+import type { StatName } from "@/lib/ovr";
 import { buildSearchQuery, type SearchParams } from "./search";
 import { byRelease } from "./season";
 
@@ -29,26 +30,74 @@ export const searchPlayers = (p: SearchParams) =>
   withPool(async (query) => {
     const { sql, values } = buildSearchQuery(p);
     const rows = (await query(sql, values)).rows;
-    return { rows: rows.map(toRow), total: (rows[0]?.total as number | undefined) ?? 0 };
+    return {
+      rows: rows.map((r) => ({ ...toRow(r), position: (r.position as string | null) ?? null, ovr: (r.ovr as number | null) ?? null, pay: (r.pay as number | null) ?? null })),
+      total: (rows[0]?.total as number | undefined) ?? 0,
+    };
   });
 
 export const getPlayer = (spid: number) =>
   withPool(async (query) => {
     const r = (await query(`${SELECT} where p.spid = $1`, [spid])).rows[0];
     if (!r) return null;
-    const [cards, ranker] = await Promise.all([
+    const [cards, ranker, ability] = await Promise.all([
       query(`${SELECT} where p.pid = $1`, [r.pid]),
       query(
         `select mp.name as position_name, r.match_count, r.stats, r.create_date from ranker_stat r
          join meta_position mp on mp.id = r.position where r.match_type = 50 and r.spid = $1 order by r.match_count desc, r.position`,
         [spid],
       ),
+      query(
+        `select stats, position, position_ovr, pay, height, weight, foot, foot_left, foot_right, traits, collected_at from datacenter_player where spid = $1`,
+        [spid],
+      ),
     ]);
+    const a = ability.rows[0];
     return {
       player: toRow(r),
       cards: cards.rows.map(toRow).sort((a, b) => byRelease({ id: a.classId, name: a.className }, { id: b.classId, name: b.className })),
       ranker: ranker.rows.map((x) => ({ positionName: x.position_name as string, matchCount: x.match_count as number, stats: x.stats as RankerStats, createDate: x.create_date as string })),
+      ability: a ? toAbility(a) : null,
     };
+  });
+
+/** datacenter_player 한 줄. 형식은 src/lib/datacenter/collect.ts saveAbility. 1강·팀컬러 없음 기준. */
+export interface Ability {
+  stats: Record<StatName, number>;
+  position: string | null;
+  positionOvr: Record<string, number>;
+  pay: number | null;
+  height: number | null;
+  weight: number | null;
+  foot: "L" | "R" | null;
+  footLeft: number | null;
+  footRight: number | null;
+  traits: string[];
+  collectedAt: Date;
+}
+
+const toAbility = (a: Row): Ability => ({
+  stats: a.stats as Record<StatName, number>,
+  position: (a.position as string | null) ?? null,
+  positionOvr: (a.position_ovr as Record<string, number> | null) ?? {},
+  pay: (a.pay as number | null) ?? null,
+  height: (a.height as number | null) ?? null,
+  weight: (a.weight as number | null) ?? null,
+  foot: (a.foot as "L" | "R" | null) ?? null,
+  footLeft: (a.foot_left as number | null) ?? null,
+  footRight: (a.foot_right as number | null) ?? null,
+  traits: (a.traits as string[] | null) ?? [],
+  collectedAt: a.collected_at as Date,
+});
+
+/** 필터 화면용: 수집된 카드 수와 그 카드들에 나온 특성 목록. */
+export const abilityFilterMeta = () =>
+  withPool(async (query) => {
+    const [count, traits] = await Promise.all([
+      query("select count(*)::int as n from datacenter_player"),
+      query("select distinct unnest(traits) as t from datacenter_player order by 1"),
+    ]);
+    return { collected: count.rows[0].n as number, traits: traits.rows.map((r) => r.t as string) };
   });
 
 /** 검색 전 첫 화면. 랭커 경기 기록이 있는 카드를 기록 경기 수가 많은 순으로. 공식경기(50)만. */

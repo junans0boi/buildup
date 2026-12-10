@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ClassBadge } from "@/components/ClassBadge";
-import { listClasses, listRankerCards, searchPlayers } from "@/lib/player/queries";
-import { pageHref, PAGE_SIZE, parseSearchParams, playerImageUrl, shortClassName } from "@/lib/player/search";
+import { POSITIONS, posKind } from "@/lib/player/ability";
+import { abilityFilterMeta, listClasses, listRankerCards, searchPlayers } from "@/lib/player/queries";
+import { hasAbilityFilter, pageHref, PAGE_SIZE, parseSearchParams, playerImageUrl, shortClassName } from "@/lib/player/search";
 import { groupClasses } from "@/lib/player/season";
 
+const field = "mt-1 w-full h-11 px-3 bg-white text-ink";
 const row = "grid grid-cols-[48px_1fr_auto] items-center gap-3 px-5 py-3 hover:bg-bg";
 
 export const metadata = { title: "선수 찾기 - 빌드업" };
@@ -13,12 +15,14 @@ export const metadata = { title: "선수 찾기 - 빌드업" };
 async function Results({ searchParams }: { searchParams: PageProps<"/player">["searchParams"] }) {
   await connection();
   const params = parseSearchParams(await searchParams);
-  const browsing = !params.q && params.classId === null;
+  const filtering = hasAbilityFilter(params);
+  const browsing = !params.q && params.classId === null && !filtering;
   let data;
   let classes;
   let ranker;
+  let meta;
   try {
-    [data, classes, ranker] = await Promise.all([searchPlayers(params), listClasses(), browsing ? listRankerCards() : []]);
+    [data, classes, ranker, meta] = await Promise.all([searchPlayers(params), listClasses(), browsing ? listRankerCards() : [], abilityFilterMeta()]);
   } catch {
     return <p className="mt-6 panel p-5">선수 데이터를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p>;
   }
@@ -44,6 +48,41 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
               ))}
             </select>
             <button className="h-14 px-7 bg-sky text-navy font-black text-lg">검색</button>
+            <details open={filtering} className="basis-full mt-1">
+              <summary className="min-h-[44px] inline-flex items-center cursor-pointer font-bold">능력치로 거르기{filtering ? " (켜짐)" : ""}</summary>
+              <p className="text-[15px] text-white/75">
+                넥슨 데이터센터에서 모은 카드 <span className="num">{meta.collected.toLocaleString()}</span>장에만 걸려요. 아직 모으지 않은 카드는 조건을 넣으면 결과에서 빠져요.
+                OVR은 고른 포지션(안 고르면 카드 대표 포지션)의 1강 값이에요.
+              </p>
+              <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[15px]">
+                <label className="block"><span className="font-bold">대표 포지션</span>
+                  <select name="pos" defaultValue={params.pos ?? ""} className={field}>
+                    <option value="">전체</option>
+                    {POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                </label>
+                <label className="block"><span className="font-bold">OVR 최소</span>
+                  <input name="ovrMin" type="number" inputMode="numeric" min={1} max={300} defaultValue={params.ovrMin ?? ""} className={field} /></label>
+                <label className="block"><span className="font-bold">OVR 최대</span>
+                  <input name="ovrMax" type="number" inputMode="numeric" min={1} max={300} defaultValue={params.ovrMax ?? ""} className={field} /></label>
+                <label className="block"><span className="font-bold">급여 최소</span>
+                  <input name="payMin" type="number" inputMode="numeric" min={1} max={99} defaultValue={params.payMin ?? ""} className={field} /></label>
+                <label className="block"><span className="font-bold">급여 최대</span>
+                  <input name="payMax" type="number" inputMode="numeric" min={1} max={99} defaultValue={params.payMax ?? ""} className={field} /></label>
+                <label className="block"><span className="font-bold">주발</span>
+                  <select name="foot" defaultValue={params.foot ?? ""} className={field}>
+                    <option value="">전체</option><option value="L">왼발</option><option value="R">오른발</option>
+                  </select>
+                </label>
+                <label className="block col-span-2 sm:col-span-1"><span className="font-bold">특성</span>
+                  <select name="trait" defaultValue={params.trait ?? ""} className={field}>
+                    <option value="">전체</option>
+                    {meta.traits.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </label>
+              </div>
+              {filtering && <Link href="/player" className="mt-3 inline-flex items-center min-h-[44px] font-bold underline underline-offset-4">조건 모두 지우기</Link>}
+            </details>
           </form>
           {recent.length > 0 && (
             <nav aria-label="최근 시즌" className="mt-4 flex flex-wrap items-center gap-2 text-[15px]">
@@ -86,6 +125,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
         <section className="panel -mt-6 relative" aria-labelledby="result-title">
           <h2 id="result-title" className="panel-head text-lg p-5">
             {params.q ? `"${params.q}" ` : ""}카드 <span className="num">{data.total.toLocaleString()}</span>장
+            {filtering && <span className="block mt-1 text-[15px] font-normal text-muted">능력치 조건을 넣어서 수집된 카드만, OVR 높은 순이에요.</span>}
           </h2>
           {data.rows.length === 0 ? (
             <p className="px-5 pb-6 text-muted">찾는 선수가 없어요. 철자를 줄이거나 시즌을 &quot;모든 시즌&quot;으로 바꿔 보세요.</p>
@@ -100,7 +140,14 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
                       <span className="font-bold">{p.name}</span>
                       <ClassBadge name={p.className} img={p.classImg} className="ml-2 text-lime-ink" />
                     </span>
-                    <span aria-hidden className="text-muted">&rsaquo;</span>
+                    {p.ovr !== null && p.position ? (
+                      <span className="text-right text-[15px]">
+                        <span className={`pos ${posKind(params.pos ?? p.position)}`}>{params.pos ?? p.position}</span> <span className="num text-lg font-bold">{p.ovr}</span>
+                        <span className="block text-muted">급여 <span className="num">{p.pay ?? "–"}</span></span>
+                      </span>
+                    ) : (
+                      <span aria-hidden className="text-muted">&rsaquo;</span>
+                    )}
                   </Link>
                 </li>
               ))}
