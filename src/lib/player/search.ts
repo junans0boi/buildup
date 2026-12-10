@@ -39,7 +39,7 @@ export function buildSearchQuery({ q, classId, page }: SearchParams) {
   values.push(q);
   const exact = `$${values.length}`;
   values.push(PAGE_SIZE, (page - 1) * PAGE_SIZE);
-  const sql = `select p.spid, p.name, p.class_id, p.pid, c.name as class_name, count(*) over()::int as total
+  const sql = `select p.spid, p.name, p.class_id, p.pid, c.name as class_name, c.img as class_img, count(*) over()::int as total
     from meta_player p left join meta_class c on c.id = p.class_id ${cond}
     order by (p.name = ${exact}) desc, p.name, p.spid limit $${values.length - 1} offset $${values.length}`;
   return { sql, values };
