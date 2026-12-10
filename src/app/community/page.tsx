@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { currentMember } from "@/auth";
+import { Term } from "@/components/Term";
+import { formationCounts, listPosts, PAGE } from "@/lib/community/queries";
+import { parseFormation } from "@/lib/community/rules";
+import { AccountBox, fmtDate, LikeButton, nick } from "./parts";
+
+export const metadata: Metadata = { title: "커뮤니티 - 빌드업" };
+
+export default function CommunityPage({ searchParams }: PageProps<"/community">) {
+  return (
+    <main>
+      <section className="band band-cut">
+        <div className="max-w-page mx-auto px-5 pt-10 pb-16">
+          <h1 className="text-[30px] sm:text-[38px] leading-tight font-black tracking-tight">커뮤니티</h1>
+          <p className="mt-2 text-white/75 max-w-[40em]">내 스쿼드를 올리면 다른 구단주가 평가해 줘요. 읽기는 누구나, 쓰기는 로그인 뒤에 할 수 있어요.</p>
+          <ol className="steps mt-6 max-w-2xl max-sm:flex-col" aria-label="지금 할 일">
+            <li className="done">1. 스쿼드 짜기</li>
+            <li aria-current="step">2. 게시판에 공유하기</li>
+            <li>3. 평가 받고 고치기</li>
+          </ol>
+        </div>
+      </section>
+      <div className="max-w-page mx-auto px-5 pt-8 pb-16">
+        <Suspense fallback={<p className="text-muted">글을 불러오는 중이에요.</p>}>
+          <Board searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </main>
+  );
+}
+
+async function Board({ searchParams }: Pick<PageProps<"/community">, "searchParams">) {
+  await connection();
+  const raw = (await searchParams).f;
+  const parsed = parseFormation(typeof raw === "string" ? raw : "");
+  const formation = parsed.ok ? parsed.value : null;
+  const [member, counts] = await Promise.all([currentMember(), formationCounts()]);
+  const posts = await listPosts(member?.id ?? null, formation);
+  const top = counts[0];
+  return (
+    <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
+      <section aria-label="스쿼드 평가 게시판">
+        <p className="text-lg font-bold">
+          {top ? <>지금까지 <span className="num">{top.formation}</span> 스쿼드가 가장 많이 올라왔어요({top.count}개).</> : "아직 올라온 스쿼드가 없어요. 첫 글을 올려 보세요."}
+        </p>
+        <form className="mt-4 flex flex-wrap items-center gap-3" role="search">
+          <label htmlFor="ff" className="font-semibold"><Term name="포메이션" /></label>
+          <select id="ff" name="f" defaultValue={formation ?? ""} className="h-11 px-3 border-2 border-line bg-white font-semibold num">
+            <option value="">전체</option>
+            {counts.map((c) => <option key={c.formation} value={c.formation}>{c.formation} ({c.count})</option>)}
+          </select>
+          <button className="btn-ghost">보기</button>
+          <p className="text-[15px] text-muted" aria-live="polite">{posts.length}개{posts.length === PAGE && ` (최근 ${PAGE}개까지)`}</p>
+        </form>
+        <ul className="mt-4 space-y-4">
+          {posts.map((p) => (
+            <li key={p.id} className="panel p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-bold"><Link href={`/community/${p.id}`} className="hover:underline underline-offset-4">{p.title}</Link></h2>
+                {p.formation && <span className="num font-bold">{p.formation}</span>}
+              </div>
+              <p className="mt-1 text-[15px] text-muted">{nick(p.nickname)} · {fmtDate(p.createdAt)}{p.spids.length > 0 && ` · 선수 ${p.spids.length}명 첨부`}</p>
+              <p className="mt-2 line-clamp-3 whitespace-pre-line">{p.body}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <LikeButton post={p} member={member} />
+                <Link href={`/community/${p.id}#comments`} className="text-[15px] text-muted underline underline-offset-4">댓글 <span className="num">{p.comments}</span>개</Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {posts.length === 0 && formation && <p className="mt-4 text-muted">{formation} 스쿼드는 아직 없어요.</p>}
+      </section>
+      <AccountBox member={member} back="/community" />
+    </div>
+  );
+}

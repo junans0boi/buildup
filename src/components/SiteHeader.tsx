@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AuthStatus } from "./AuthStatus";
 
 // 화면이 만들어지는 대로 메뉴를 늘린다. mockups/squad.html의 메뉴가 최종 목표.
 export function SiteHeader() {
@@ -17,7 +19,12 @@ export function SiteHeader() {
         <Link href="/tier" className="text-[15px] font-bold text-white/75 hover:text-white">선수 티어</Link>
         <Link href="/enhance" className="text-[15px] font-bold text-white/75 hover:text-white">육성 계산기</Link>
         <Link href="/shop" className="text-[15px] font-bold text-white/75 hover:text-white">현질 계산</Link>
-        <Link href="/fun"className="text-[15px] font-bold text-white/75 hover:text-white">재미</Link>
+        <Link href="/fun" className="text-[15px] font-bold text-white/75 hover:text-white">재미</Link>
+        <Link href="/community" className="text-[15px] font-bold text-white/75 hover:text-white">커뮤니티</Link>
+        <div className="ml-auto shrink-0">
+          {/* 로그인 상태는 요청마다 쿠키를 읽어서 정적 껍데기와 따로 그린다 */}
+          <Suspense fallback={null}><AuthStatus /></Suspense>
+        </div>
       </nav>
     </header>
   );
