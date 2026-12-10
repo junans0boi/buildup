@@ -3,19 +3,25 @@ import type { MatchDetail, Shot, Side } from "@/lib/nexon/record";
 /** shootDetail.result 값. 실제 응답 경기 17개의 슛·유효슛·골 합계와 맞춰 확인했다(문서에는 없음). */
 export const SHOT = { onTarget: 1, off: 2, goal: 3 } as const;
 
-/** 슛 종류(type) 이름. 응답에 이름이 없어 자주 나오는 것만 이름을 붙이고 나머지는 "그 밖의 슛"으로 묶는다. */
+/** 슛 지도 필터에 쓰는 자주 나오는 슛 종류. 나머지는 필터에서 "그 밖의 슛"으로 묶는다. */
 export const SHOT_TYPES: Record<number, string> = { 1: "일반", 2: "감아차기", 3: "헤더", 6: "낮은 슛" };
-export const shotTypeLabel = (type: number) => SHOT_TYPES[type] ?? "그 밖의 슛";
+/** 슛 종류(type) 전체 이름. 출처: NEXON Open API match-detail 스키마 shootDetail.type 설명. */
+const SHOT_TYPE_NAMES: Record<number, string> = {
+  1: "일반", 2: "감아차기", 3: "헤더", 4: "로빙 슛", 5: "플레어 슛", 6: "낮은 슛",
+  7: "발리", 8: "프리킥", 9: "페널티킥", 10: "무회전 슛", 11: "바이시클 킥", 12: "파워 샷",
+};
+export const shotTypeLabel = (type: number) => SHOT_TYPE_NAMES[type] ?? "그 밖의 슛";
 
-const HALF2 = 2 ** 24;
+const PERIOD = 2 ** 24;
+/** 구간별 시작 분: 전반, 후반, 연장 전반, 연장 후반, 승부차기 */
+const PERIOD_START = [0, 45, 90, 105, 120];
 /**
- * goalTime → 경기 분. 후반은 2^24가 더해져 있고 남은 값은 후반 시작부터 센 초라고 가정했다.
- * shortcut: 비공식 추정(문서에 설명 없음, 실제 응답 값으로만 맞춰 봄). 전·후반 추가시간·연장은 따로 구분하지 않는다.
+ * goalTime → 경기 분. 출처: NEXON Open API match-detail 스키마 goalTime 설명.
+ * 2^24 x k 구간이 시간대(k=0 전반 ~ 4 승부차기)이고, 그만큼 뺀 나머지 초에 시작 분을 더한다.
  */
 export function goalMinute(time: number): number {
-  const second = time >= HALF2;
-  const sec = second ? time - HALF2 : time;
-  return (second ? 45 : 0) + Math.floor(sec / 60);
+  const k = Math.min(PERIOD_START.length - 1, Math.floor(time / PERIOD));
+  return PERIOD_START[k] + Math.floor((time - k * PERIOD) / 60);
 }
 
 export interface Played {

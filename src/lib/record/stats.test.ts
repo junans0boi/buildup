@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDetail, Shot, Side } from "../nexon/record";
-import { formatMatchDate, goalMinute, goalTypes, pickSides, summarize, summarizeShots } from "./stats";
+import { formatMatchDate, goalMinute, goalTypes, pickSides, shotTypeLabel, summarize, summarizeShots } from "./stats";
 
 const shot = (type: number, result: number): Shot => ({ time: 0, x: 0.9, y: 0.5, type, result, assist: false, inPenalty: true });
 const side = (ouid: string, result: Side["result"], goals: number, endType = 0, shots: Shot[] = []): Side => ({
@@ -24,6 +24,11 @@ describe("goalMinute", () => {
   it("전반은 초를 분으로, 후반은 2^24를 빼고 45분을 더한다", () => {
     expect(goalMinute(1547)).toBe(25);
     expect(goalMinute(2 ** 24 + 564)).toBe(54);
+  });
+  it("연장 전반·후반·승부차기는 2^24 x 2·3·4를 빼고 90·105·120분을 더한다 (넥슨 문서)", () => {
+    expect(goalMinute(2 ** 24 * 2 + 300)).toBe(95);
+    expect(goalMinute(2 ** 24 * 3 + 120)).toBe(107);
+    expect(goalMinute(2 ** 24 * 4)).toBe(120);
   });
 });
 
@@ -54,4 +59,11 @@ describe("summarize", () => {
 
 it("날짜 표시", () => {
   expect(formatMatchDate("2026-12-05T18:14:13")).toBe("12월 5일 18:14");
+});
+
+describe("shotTypeLabel", () => {
+  it("넥슨 문서의 슛 종류 이름을 쓴다", () => {
+    expect([1, 4, 8, 9, 12].map(shotTypeLabel)).toEqual(["일반", "로빙 슛", "프리킥", "페널티킥", "파워 샷"]);
+    expect(shotTypeLabel(99)).toBe("그 밖의 슛");
+  });
 });

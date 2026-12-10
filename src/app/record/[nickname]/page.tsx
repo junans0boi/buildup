@@ -7,6 +7,7 @@ import { createPool } from "@/db/pool";
 import { DailyLimitError } from "@/lib/nexon/client";
 import { NicknameNotFoundError, createRecordApi, type PassStat } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
+import { gradeTone } from "@/lib/enhance/model";
 import { formatAchieved, formatMatchDate, goalMinute, goalTypes, mainController, passRate, pickSides, SHOT, summarize, summarizeShots, type Played } from "@/lib/record/stats";
 import { SearchForm } from "../SearchForm";
 import { ShotMap } from "../ShotMap";
@@ -113,8 +114,6 @@ function Shield() {
 }
 
 const RES_CLASS = { 승: "w", 무: "d", 패: "l" } as const;
-// shortcut: 강화 등급 색 구간(1~3 동, 4~7 은, 8~10 금, 11강 이상 백금)은 목업 기준 비공식 추정.
-const gradeClass = (g: number) => (g <= 3 ? "bronze" : g <= 7 ? "silver" : g <= 10 ? "gold" : "plat");
 // 포지션 번호 → 색 계열. 0 GK, 1~8 수비, 9~19 미드, 20~27 공격.
 const posClass = (p: number) => (p === 0 ? "gk" : p <= 8 ? "df" : p <= 19 ? "mf" : "fw");
 
@@ -362,7 +361,7 @@ function MatchRow({ p, open, top, playerNames, positionNames }: { p: Played; ope
                   <li key={`${pl.spId}-${pl.position}`} className="panel p-3 min-w-0">
                     <p className="font-bold truncate">{playerNames.get(pl.spId) ?? `선수 ${pl.spId}`} <span className="num text-lime-ink">{pl.rating.toFixed(1)}</span></p>
                     <p className="mt-0.5 text-muted text-[15px]">
-                      <span className={`pos ${posClass(pl.position)}`}>{posName}</span> <span className={`grade ${gradeClass(pl.grade)}`}>{pl.grade}강</span>{" "}
+                      <span className={`pos ${posClass(pl.position)}`}>{posName}</span> <span className={`grade ${gradeTone(pl.grade)}`}>{pl.grade}강</span>{" "}
                       {[pl.goal > 0 && `${pl.goal}골`, pl.assist > 0 && `${pl.assist}도움`, pl.shoot > 0 && `슛 ${pl.shoot}개 중 ${pl.effectiveShoot}개 유효슛`].filter(Boolean).join(", ")}
                     </p>
                   </li>

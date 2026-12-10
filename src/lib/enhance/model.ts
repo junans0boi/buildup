@@ -123,3 +123,7 @@ export function simulate(start: number, goal: number, cfg: EnhanceConfig, rng: R
   }
   return n;
 }
+
+/** 강화 배지 색 구간: 1강 무색, 2~4 동, 5~7 은, 8~10 금, 11강 이상 백금. FCGG·FC INFO 배지 색과 같다(docs/reference-audit.md). */
+export const gradeTone = (level: number) =>
+  level >= 11 ? "plat" : level >= 8 ? "gold" : level >= 5 ? "silver" : level >= 2 ? "bronze" : "";
