@@ -11,7 +11,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.mts",
     "collect:meta": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-meta.mts",
-    "collect:ranker": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-ranker.mts"
+    "collect:ranker": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-ranker.mts",
+    "collect:datacenter": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-datacenter.mts",
+    "collect:datacenter:probe": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-datacenter.mts --probe"
   },
   "dependencies": {
     "@auth/pg-adapter": "1.11.3",
