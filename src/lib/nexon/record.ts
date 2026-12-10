@@ -200,7 +200,7 @@ export class NicknameNotFoundError extends Error {
 
 export function createRecordApi(client: NexonClient, db: CacheDb) {
   const base = "/fconline/v1";
-  return {
+  const api = {
     async findOuid(nickname: string): Promise<string> {
       return cached(db, `${V}:ouid:${nickname}`, TTL.ouid, async () => {
         try {
@@ -214,9 +214,22 @@ export function createRecordApi(client: NexonClient, db: CacheDb) {
     },
     profile: (ouid: string) => cached(db, `${V}:basic:${ouid}`, TTL.profile, async () => parseBasic(await client.get<unknown>(`${base}/user/basic`, { ouid }))),
     maxDivisions: (ouid: string) => cached(db, `${V}:maxdiv:${ouid}`, TTL.maxDivision, async () => parseMaxDivisions(await client.get<unknown>(`${base}/user/maxdivision`, { ouid }))),
-    matchIds: (ouid: string, matchtype: number, limit: number) =>
-      cached(db, `${V}:matches:${ouid}:${matchtype}:${limit}`, TTL.matchList, async () => parseMatchIds(await client.get<unknown>(`${base}/user/match`, { ouid, matchtype: String(matchtype), offset: "0", limit: String(limit) }))),
+    matchIds: (ouid: string, matchtype: number, limit: number, offset = 0) =>
+      cached(db, `${V}:matches:${ouid}:${matchtype}:${limit}${offset ? `@${offset}` : ""}`, TTL.matchList, async () => parseMatchIds(await client.get<unknown>(`${base}/user/match`, { ouid, matchtype: String(matchtype), offset: String(offset), limit: String(limit) }))),
     matchDetail: (matchid: string) => cached(db, `${V}:detail:${matchid}`, TTL.matchDetail, async () => parseMatchDetail(await client.get<unknown>(`${base}/match-detail`, { matchid }))),
+    /**
+     * 최근 n판(최대 100). 20 → 50 → 100판으로 늘릴 때 앞 구간의 목록 캐시를 그대로 쓰도록 offset으로 끊어 받는다.
+     * 구간 사이에 새 경기가 끼면 같은 id가 겹칠 수 있어 중복을 뺀다.
+     */
+    async recentMatchIds(ouid: string, matchtype: number, n: number): Promise<string[]> {
+      const pages = MATCH_PAGES.filter(([offset]) => offset < n);
+      const lists = await Promise.all(pages.map(([offset, limit]) => api.matchIds(ouid, matchtype, Math.min(limit, n - offset), offset)));
+      return [...new Set(lists.flat())].slice(0, n);
+    },
   };
+  return api;
 }
+/** [offset, limit] 구간. 전적 첫 화면 20판, 더 보기 50·100판. */
+const MATCH_PAGES = [[0, 20], [20, 30], [50, 50]] as const;
+export const MATCH_COUNTS = [20, 50, 100] as const;
 export type RecordApi = ReturnType<typeof createRecordApi>;

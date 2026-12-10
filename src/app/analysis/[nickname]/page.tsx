@@ -4,20 +4,23 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Term } from "@/components/Term";
 import { createPool } from "@/db/pool";
+import { concededPatterns, concededTip } from "@/lib/analysis/conceded";
 import { controllerLabel, diagnose, formationOf, GAP, groupBy, MIN_CONCEDED, MIN_GAMES, MIN_RANKER_APPEARANCES, MIN_SAMPLE, rankerKey, rankerMetrics, strengthText, teamMetrics, weaknessText, type Metric, type RankerMap } from "@/lib/analysis/diagnose";
 import { DailyLimitError } from "@/lib/nexon/client";
 import type { RankerStats } from "@/lib/nexon/ranker";
-import { NicknameNotFoundError, createRecordApi } from "@/lib/nexon/record";
+import { MATCH_COUNTS, NicknameNotFoundError, createRecordApi } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
-import { MATCH_TYPES, pickSides, summarize, type Played } from "@/lib/record/stats";
+import { MATCH_TYPES, pickSides, playerStats, summarize, type Played } from "@/lib/record/stats";
+import { LOAD_NOTE, LookupHelp, loadSeconds } from "../../record/LookupHelp";
+import { PlayerTable } from "../../record/PlayerTable";
 import { SearchForm } from "../../record/SearchForm";
 import { WinRateCalc } from "../WinRateCalc";
 
 export const metadata: Metadata = { title: "플레이 분석 - 빌드업" };
 
 const OFFICIAL = 50;
-// 공식경기는 전적 화면과 같은 20판(캐시 공유). 다른 종류는 성적 표만 그려서 10판으로 호출을 아낀다.
-const COUNT = { main: 20, other: 10 };
+// 공식경기는 전적 화면과 같은 20·50·100판(캐시 공유). 다른 종류는 성적 표만 그려서 10판으로 호출을 아낀다.
+const OTHER_COUNT = 10;
 
 const decode = (s: string) => {
   try {
@@ -27,7 +30,7 @@ const decode = (s: string) => {
   }
 };
 
-async function load(nickname: string) {
+async function load(nickname: string, count: number) {
   const pool = createPool();
   try {
     const api = createRecordApi(nexon(), pool);
@@ -35,7 +38,7 @@ async function load(nickname: string) {
     const profile = await api.profile(ouid);
     const byType = await Promise.all(
       MATCH_TYPES.map(async (t) => {
-        const ids = await api.matchIds(ouid, t.id, t.id === OFFICIAL ? COUNT.main : COUNT.other);
+        const ids = t.id === OFFICIAL ? await api.recentMatchIds(ouid, t.id, count) : await api.matchIds(ouid, t.id, OTHER_COUNT);
         const details = await Promise.all(ids.map((id) => api.matchDetail(id)));
         const played = details.flatMap((m) => pickSides(m, ouid) ?? []);
         return { ...t, played, skipped: ids.length - played.length };
@@ -45,51 +48,71 @@ async function load(nickname: string) {
     const spIds = [...new Set(official.flatMap((p) => p.me.players.map((x) => x.spId)))];
     const rk = await pool.query("select spid, position, stats, create_date from ranker_stat where match_type = $1 and match_count > 0 and spid = any($2::int[])", [OFFICIAL, spIds]);
     const ranker: RankerMap = new Map(rk.rows.map((r) => [rankerKey(r.spid as number, r.position as number), r.stats as RankerStats]));
-    return { profile, byType, official, skipped, ranker };
+    const [playerRows, posRows] = await Promise.all([
+      pool.query("select spid, name from meta_player where spid = any($1::int[])", [spIds]),
+      pool.query("select id, name from meta_position"),
+    ]);
+    return {
+      profile,
+      byType,
+      official,
+      skipped,
+      ranker,
+      playerNames: new Map<number, string>(playerRows.rows.map((r) => [r.spid, r.name])),
+      positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
+    };
   } finally {
     await pool.end();
   }
 }
 type Loaded = Awaited<ReturnType<typeof load>>;
 
-export default function AnalysisPage({ params }: PageProps<"/analysis/[nickname]">) {
+export default function AnalysisPage({ params, searchParams }: PageProps<"/analysis/[nickname]">) {
   return (
     <main>
-      <Suspense fallback={<Shell nickname="" note="경기 기록을 모으는 중이에요. 처음 분석하는 닉네임은 30초쯤 걸려요." />}>
-        <Result params={params} />
+      <Suspense fallback={<Shell nickname="" note={`경기 기록을 모으는 중이에요. 공식경기 말고도 경기 종류마다 ${OTHER_COUNT}판씩 더 봐요. ${LOAD_NOTE}`} />}>
+        <Result params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Result({ params }: Pick<PageProps<"/analysis/[nickname]">, "params">) {
+async function Result({ params, searchParams }: Pick<PageProps<"/analysis/[nickname]">, "params" | "searchParams">) {
   await connection(); // 요청 때마다 Open API·DB를 쓴다
   const nickname = decode((await params).nickname);
+  const rawN = Number((await searchParams).n);
+  const count = MATCH_COUNTS.find((n) => n === rawN) ?? MATCH_COUNTS[0];
+  const self = `/analysis/${encodeURIComponent(nickname)}?n=${count}`;
   let data: Loaded;
   try {
-    data = await load(nickname);
+    data = await load(nickname, count);
   } catch (e) {
-    if (e instanceof NicknameNotFoundError) return <Shell nickname={nickname} note="닉네임을 찾을 수 없어요. 띄어쓰기와 대소문자를 확인하고 다시 검색해 주세요." />;
-    if (e instanceof DailyLimitError) return <Shell nickname={nickname} note="오늘 조회할 수 있는 횟수를 모두 썼어요. 내일 다시 이용해 주세요." />;
+    if (e instanceof NicknameNotFoundError) return <Shell nickname={nickname} note="닉네임을 찾을 수 없어요. 위 칸에서 고쳐 다시 검색해 주세요." help={{ notFound: true, retryHref: self }} />;
+    if (e instanceof DailyLimitError) return <Shell nickname={nickname} note="오늘 조회할 수 있는 횟수를 모두 썼어요. 내일 다시 이용해 주세요." help={{ notFound: false, retryHref: self }} />;
     console.error("플레이 분석 실패", e);
-    return <Shell nickname={nickname} note="기록을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요." />;
+    return <Shell nickname={nickname} note="기록을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요." help={{ notFound: false, retryHref: self }} />;
   }
-  return <Analysis nickname={nickname} data={data} />;
+  return <Analysis nickname={nickname} count={count} data={data} />;
 }
 
-function Shell({ nickname, note }: { nickname: string; note: string }) {
+function Shell({ nickname, note, help }: { nickname: string; note: string; help?: { notFound: boolean; retryHref: string } }) {
   return (
     <section className="band band-cut">
       <div className="max-w-page mx-auto px-5 pt-10 pb-20">
         <SearchForm defaultValue={nickname} base="/analysis" button="분석하기" />
         <p className="mt-8 text-lg font-bold" role="status">{note}</p>
+        {help && <LookupHelp {...help} />}
       </div>
     </section>
   );
 }
 
-function Analysis({ nickname, data }: { nickname: string; data: Loaded }) {
-  const { profile, byType, official, skipped, ranker } = data;
+function Analysis({ nickname, count, data }: { nickname: string; count: number; data: Loaded }) {
+  const { profile, byType, official, skipped, ranker, playerNames, positionNames } = data;
+  const nick = encodeURIComponent(nickname);
+  const conceded = concededPatterns(official);
+  // 받은 판 수가 요청보다 적으면 더 오래된 경기가 없다.
+  const more = official.length + skipped < count ? [] : MATCH_COUNTS.filter((n) => n > count);
   const sum = summarize(official);
   const enough = sum.realCount >= MIN_GAMES;
   const team = teamMetrics(official);
@@ -116,9 +139,9 @@ function Analysis({ nickname, data }: { nickname: string; data: Loaded }) {
             <li>3. 처방대로 해 보기</li>
             <li>4. 승률 계산해 보기</li>
           </ol>
-          <p className="mt-4 text-[15px] text-white/70">
-            <Link href={`/record/${encodeURIComponent(nickname)}`} className="underline underline-offset-4 hover:text-lime">경기별 자세한 기록은 전적 검색에서 볼 수 있어요.</Link>{" "}
-            <Link href={`/analysis/${encodeURIComponent(nickname)}/history`} className="underline underline-offset-4 hover:text-lime">스쿼드를 언제 어떻게 바꿨는지는 스쿼드 히스토리에서 볼 수 있어요.</Link>
+          <p className="mt-6 flex flex-wrap gap-3">
+            <Link href={`/record/${nick}`} className="btn-ghost text-white">경기별 전적</Link>
+            <Link href={`/analysis/${nick}/history`} className="btn-ghost text-white">스쿼드 히스토리</Link>
           </p>
         </div>
       </section>
@@ -128,6 +151,14 @@ function Analysis({ nickname, data }: { nickname: string; data: Loaded }) {
           최근 <Term name="공식경기" /> <span className="num">{sum.total}</span>판 중 끝까지 한 <span className="num">{sum.realCount}</span>판을 봤어요{skipped > 0 && `(상대 기록이 없거나 같은 계정끼리 붙은 ${skipped}판은 뺐어요)`}. 기준은 두 가지예요. 하나는 <b>같은 경기에서 만난 상대들</b>의 합계(비슷한 실력끼리 붙으니까요), 다른 하나는 <b>같은 선수를 같은 포지션에 쓴 <Term name="랭커" /></b>의 경기당 평균이에요.
           {" "}내 선수 출전 <span className="num">{rk.appearances}</span>번 중 <span className="num">{rk.covered}</span>번에 랭커 기록이 있었어요{rk.covered < MIN_RANKER_APPEARANCES ? `. ${MIN_RANKER_APPEARANCES}번보다 적어 랭커 비교는 뺐어요.` : "."}
         </p>
+        {more.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {more.map((n) => (
+              <Link key={n} href={`/analysis/${nick}?n=${n}`} className="btn-ghost">공식경기 {n}판으로 보기</Link>
+            ))}
+            <p className="text-[15px] text-muted">판이 많을수록 우연이 줄어요. 처음 여는 판은 한 판씩 불러와서 {more.map((n) => `${n}판은 최대 약 ${loadSeconds(n)}초`).join(", ")} 걸려요.</p>
+          </div>
+        )}
 
         {enough && (
           <>
@@ -197,6 +228,47 @@ function Analysis({ nickname, data }: { nickname: string; data: Loaded }) {
           </>
         )}
 
+        <section className="panel p-6" aria-labelledby="g-h">
+          <h2 id="g-h" className="panel-head text-xl">먼저 막아야 할 실점{conceded.top.length > 0 && ` ${conceded.top.length}가지`}</h2>
+          <p className="mt-1 text-[15px] text-muted">끝까지 한 공식경기에서 먹은 골 <span className="num">{conceded.total}</span>골을 시간대(15분), 슛 유형, 위치로 묶었어요. 각 묶음에서 가장 많은 것을 골 수 순서로 보여 드려요.</p>
+          {conceded.top.length === 0 ? (
+            <p className="mt-4 text-muted">먹은 골이 {MIN_CONCEDED}골보다 적어 묶어 보기엔 적어요.</p>
+          ) : (
+            <>
+              <ol className="mt-4 divide-y divide-line border-y border-line">
+                {conceded.top.map((g, i) => (
+                  <li key={g.dim} className="py-4 grid md:grid-cols-[52px_1fr_1fr] gap-x-6 gap-y-2">
+                    <span className="skew w-12 h-12 grid place-items-center bg-warn text-white num text-2xl font-bold" aria-label={`${i + 1}순위`}>{i + 1}</span>
+                    <div>
+                      <p className="text-lg font-black">{g.dim}: {g.key}</p>
+                      <p className="text-muted">먹은 골 {conceded.total}골 중 <span className="num">{g.count}</span>골(<span className="num">{g.share}%</span>)이에요.</p>
+                    </div>
+                    <div className="tipbox self-start"><p className="text-[15px]">{concededTip(g)}</p></div>
+                  </li>
+                ))}
+              </ol>
+              <details className="mt-4 text-[15px]">
+                <summary className="cursor-pointer font-bold">묶음별 실점 모두 보기</summary>
+                <dl className="mt-3 grid md:grid-cols-3 gap-6">
+                  {([["시간대", conceded.byTime], ["유형", conceded.byType], ["위치", conceded.byZone]] as const).map(([dim, rows]) => (
+                    <div key={dim}>
+                      <dt className="font-bold">{dim}</dt>
+                      {rows.map((r) => <dd key={r.key} className="flex justify-between"><span>{r.key}</span><span className="num">{r.count}골 ({r.share}%)</span></dd>)}
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-2 text-muted">시간은 경기 기록의 시간값을 분으로 바꾼 추정이고, 위치의 &ldquo;정면&rdquo;은 골 에어리어 폭 안쪽이에요(비공식). 15분 묶음은 6개라 고르게 먹으면 한 묶음이 17% 안팎이에요.</p>
+              </details>
+            </>
+          )}
+        </section>
+
+        <section className="panel p-6" aria-labelledby="p-h">
+          <h2 id="p-h" className="panel-head text-xl">내 선수별 성적표</h2>
+          <p className="mt-1 text-[15px] text-muted">끝까지 한 공식경기 <span className="num">{sum.realCount}</span>판에서 뛴 선수예요. 교체로 들어와 뛴 경기도 출전에 넣었고, 출전 3판 미만은 흐리게 보여요. 이름을 누르면 선수 정보로 가요.</p>
+          <PlayerTable rows={playerStats(official)} name={(id) => playerNames.get(id) ?? `선수 ${id}`} positionNames={positionNames} />
+        </section>
+
         <section className="panel p-6" aria-labelledby="s-h">
           <h2 id="s-h" className="panel-head text-xl">전술과 상대별 성적</h2>
           <p className="mt-1 text-[15px] text-muted">
@@ -218,7 +290,7 @@ function Analysis({ nickname, data }: { nickname: string; data: Loaded }) {
             <div>
               <h3 className="font-bold">경기 종류별 승률</h3>
               <Groups rows={byType.filter((t) => t.played.length > 0).map((t) => ({ key: t.label, ...summarize(t.played) }))} />
-              <p className="mt-2 text-[15px] text-muted">공식경기는 최근 {COUNT.main}판, 나머지는 최근 {COUNT.other}판까지 봤어요.</p>
+              <p className="mt-2 text-[15px] text-muted">공식경기는 최근 {count}판, 나머지는 최근 {OTHER_COUNT}판까지 봤어요.</p>
             </div>
           </div>
           <p className="mt-4 text-[15px] text-muted">괄호는 경기 수예요. 5판보다 적으면 우연이 클 수 있어서 흐리게 보여 드려요. 비긴 경기도 판 수에 넣었어요.</p>

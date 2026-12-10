@@ -6,15 +6,17 @@ import { Term } from "@/components/Term";
 import { createPool } from "@/db/pool";
 import { bestLineups, diffLineup, MIN_LINEUP_GAMES, squadHistory, type Change } from "@/lib/analysis/history";
 import { DailyLimitError } from "@/lib/nexon/client";
-import { NicknameNotFoundError, createRecordApi, type PlayerLine } from "@/lib/nexon/record";
+import { NicknameNotFoundError, createRecordApi } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
 import { MATCH_TYPES, formatMatchDate, pickSides } from "@/lib/record/stats";
+import { LookupHelp } from "../../../record/LookupHelp";
+import { Pitch } from "../../../record/Pitch";
 import { SearchForm } from "../../../record/SearchForm";
 import "../../../record/record.css"; // 경기 종류 탭(.type-tab)을 전적 화면과 같이 쓴다
 
 export const metadata: Metadata = { title: "스쿼드 히스토리 - 빌드업" };
 
-// shortcut: 최근 50판만 본다(user/match 한 번에 최대 100). 처음 조회하는 닉네임은 경기 상세를 최대 50번 불러서 한도를 아끼려고 줄였다. 서비스 키로 바꾸면 100으로 늘린다.
+// shortcut: 최근 50판만 본다(최대 100). 처음 조회하는 닉네임은 경기 상세를 최대 50번 불러서 한도를 아끼려고 줄였다. 서비스 키로 바꾸면 100으로 늘린다.
 const COUNT = 50;
 
 const decode = (s: string) => {
@@ -30,7 +32,7 @@ async function load(nickname: string, type: number) {
   try {
     const api = createRecordApi(nexon(), pool);
     const ouid = await api.findOuid(nickname);
-    const [profile, ids] = await Promise.all([api.profile(ouid), api.matchIds(ouid, type, COUNT)]);
+    const [profile, ids] = await Promise.all([api.profile(ouid), api.recentMatchIds(ouid, type, COUNT)]);
     const details = await Promise.all(ids.map((id) => api.matchDetail(id)));
     const played = details.flatMap((m) => pickSides(m, ouid) ?? []);
     const spIds = [...new Set(played.flatMap((p) => p.me.players.map((x) => x.spId)))];
@@ -69,24 +71,26 @@ async function Result({ params, searchParams }: Pick<PageProps<"/analysis/[nickn
   const nickname = decode((await params).nickname);
   const rawType = Number((await searchParams).type);
   const type = MATCH_TYPES.some((t) => t.id === rawType) ? rawType : 50;
+  const self = `/analysis/${encodeURIComponent(nickname)}/history?type=${type}`;
   let data: Loaded;
   try {
     data = await load(nickname, type);
   } catch (e) {
-    if (e instanceof NicknameNotFoundError) return <Shell nickname={nickname} note="닉네임을 찾을 수 없어요. 띄어쓰기와 대소문자를 확인하고 다시 검색해 주세요." />;
-    if (e instanceof DailyLimitError) return <Shell nickname={nickname} note="오늘 조회할 수 있는 횟수를 모두 썼어요. 내일 다시 이용해 주세요." />;
+    if (e instanceof NicknameNotFoundError) return <Shell nickname={nickname} note="닉네임을 찾을 수 없어요. 위 칸에서 고쳐 다시 검색해 주세요." help={{ notFound: true, retryHref: self }} />;
+    if (e instanceof DailyLimitError) return <Shell nickname={nickname} note="오늘 조회할 수 있는 횟수를 모두 썼어요. 내일 다시 이용해 주세요." help={{ notFound: false, retryHref: self }} />;
     console.error("스쿼드 히스토리 실패", e);
-    return <Shell nickname={nickname} note="기록을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요." />;
+    return <Shell nickname={nickname} note="기록을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요." help={{ notFound: false, retryHref: self }} />;
   }
   return <History nickname={nickname} type={type} data={data} />;
 }
 
-function Shell({ nickname, note }: { nickname: string; note: string }) {
+function Shell({ nickname, note, help }: { nickname: string; note: string; help?: { notFound: boolean; retryHref: string } }) {
   return (
     <section className="band band-cut">
       <div className="max-w-page mx-auto px-5 pt-10 pb-20">
         <SearchForm defaultValue={nickname} base="/analysis" suffix="/history" button="스쿼드 보기" />
         <p className="mt-8 text-lg font-bold" role="status">{note}</p>
+        {help && <LookupHelp {...help} />}
       </div>
     </section>
   );
@@ -125,7 +129,10 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
           </div>
           <p className="mt-4 text-[15px] text-white/70">
             상대 닉네임을 넣으면 상대가 요즘 세우는 선발과 <Term name="포메이션" />을 미리 볼 수 있어요.{" "}
-            <Link href={`/analysis/${encodeURIComponent(nickname)}`} className="underline underline-offset-4 hover:text-lime">플레이 분석으로 돌아가기</Link>
+          </p>
+          <p className="mt-4 flex flex-wrap gap-3">
+            <Link href={`/analysis/${encodeURIComponent(nickname)}`} className="btn-ghost text-white">플레이 분석</Link>
+            <Link href={`/record/${encodeURIComponent(nickname)}?type=${type}`} className="btn-ghost text-white">경기별 전적</Link>
           </p>
         </div>
       </section>
@@ -212,7 +219,7 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
                     <summary className="cursor-pointer font-bold">선발 11명 보기</summary>
                     <ul className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1">
                       {p.starters.map((s) => (
-                        <li key={s.spId}><span className="font-semibold">{positionNames.get(s.position) ?? s.position}</span> {name(s.spId)} <span className="num">{s.grade}강</span></li>
+                        <li key={s.spId}><span className="font-semibold">{positionNames.get(s.position) ?? s.position}</span> <PlayerLink spId={s.spId} name={name} /> <span className="num">{s.grade}강</span></li>
                       ))}
                     </ul>
                   </details>
@@ -246,38 +253,16 @@ function mergeFormations(list: { name: string; count: number }[]) {
 /** 조합을 지금 선발과 비교해 그 조합에만 있던 카드(강화가 다르면 그때 강화)를 적는다. */
 function lineupNote(changes: Change[], name: (spId: number) => string) {
   if (changes.length === 0) return "지금 쓰는 선발과 같아요.";
-  const then = changes.filter((c) => c.kind !== "out").map((c) => `${name(c.spId)} ${c.grade}강`);
-  return <>지금과 다른 선수: {then.join(", ")}</>;
+  const then = changes.filter((c) => c.kind !== "out");
+  return <>지금과 다른 선수: {then.map((c, i) => <span key={c.spId}>{i > 0 && ", "}<PlayerLink spId={c.spId} name={name} /> {c.grade}강</span>)}</>;
 }
+
+const PlayerLink = ({ spId, name }: { spId: number; name: (spId: number) => string }) => (
+  <Link href={`/player/${spId}`} className="underline-offset-4 hover:underline">{name(spId)}</Link>
+);
 
 function changeText(c: Change, name: (spId: number) => string) {
-  if (c.kind === "in") return <><b className="text-lime-ink">들어옴</b> {name(c.spId)} {c.grade}강</>;
-  if (c.kind === "out") return <><b className="text-warn">빠짐</b> {name(c.spId)} {c.grade}강</>;
-  return <><b>{c.grade > c.from ? "강화" : "강화 내려감"}</b> {name(c.spId)} {c.from}강 → {c.grade}강</>;
-}
-
-// 줄은 formationOf와 같은 구분(공격 20~27, 공격형 미드 17~19, 미드 12~16, 수비형 미드 9~11, 수비 1~8, GK 0). 줄 안에서는 왼쪽부터.
-const LINES: [number, number][] = [[20, 27], [17, 19], [12, 16], [9, 11], [1, 8], [0, 0]];
-const LEFT_TO_RIGHT = [8, 7, 6, 5, 4, 3, 2, 1, 11, 10, 9, 16, 15, 14, 13, 12, 19, 18, 17, 27, 22, 26, 25, 21, 24, 20, 23, 0];
-
-function Pitch({ starters, name, positionNames }: { starters: PlayerLine[]; name: (spId: number) => string; positionNames: Map<number, string> }) {
-  return (
-    <div className="bg-navy text-white p-4 space-y-4" aria-label="선발 배치">
-      {LINES.map(([lo, hi]) => {
-        const row = starters.filter((p) => p.position >= lo && p.position <= hi).sort((a, b) => LEFT_TO_RIGHT.indexOf(a.position) - LEFT_TO_RIGHT.indexOf(b.position));
-        if (row.length === 0) return null;
-        return (
-          <ul key={lo} className="flex justify-around gap-2">
-            {row.map((p) => (
-              <li key={p.spId} className="text-center min-w-0 flex-1">
-                <p className="font-bold text-lime text-[15px]">{positionNames.get(p.position) ?? p.position}</p>
-                <p className="text-[15px] break-keep">{name(p.spId)}</p>
-                <p className="num text-[15px] text-white/70">{p.grade}강</p>
-              </li>
-            ))}
-          </ul>
-        );
-      })}
-    </div>
-  );
+  if (c.kind === "in") return <><b className="text-lime-ink">들어옴</b> <PlayerLink spId={c.spId} name={name} /> {c.grade}강</>;
+  if (c.kind === "out") return <><b className="text-warn">빠짐</b> <PlayerLink spId={c.spId} name={name} /> {c.grade}강</>;
+  return <><b>{c.grade > c.from ? "강화" : "강화 내려감"}</b> <PlayerLink spId={c.spId} name={name} /> {c.from}강 → {c.grade}강</>;
 }

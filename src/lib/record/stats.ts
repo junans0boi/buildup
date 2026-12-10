@@ -117,3 +117,65 @@ export function formatAchieved(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일 달성` : iso;
 }
+
+/** 타임라인 끝(분). 연장 골이 있으면 연장 후반 끝(120분)까지 늘린다. 승부차기는 120분에 놓인다. */
+export const timelineEnd = (minutes: number[]) => (minutes.some((m) => m >= 90) ? 120 : 90);
+
+export interface PlayerStat {
+  spId: number;
+  /** 가장 많이 선 자리(교체로 들어와 자리가 28로 남으면 교체로 센다) */
+  position: number;
+  apps: number;
+  win: number;
+  draw: number;
+  lose: number;
+  winRate: number;
+  goals: number;
+  assists: number;
+  /** 출전 경기 평균 평점(소수 첫째 자리) */
+  rating: number;
+  shots: number;
+  effective: number;
+}
+
+/**
+ * 내 선수별 성적표. 몰수 경기는 뺀다(선수 기록이 비거나 중간에 끊긴 경기).
+ * 출전 = 선발(자리 28이 아님) 또는 교체로 들어와 평점이 있는 경우. 같은 카드(spId)는 강화가 달라도 한 줄로 합친다.
+ * 출전 많은 순, 같으면 평점 높은 순.
+ */
+export function playerStats(list: Played[]): PlayerStat[] {
+  const m = new Map<number, { pos: Map<number, number>; apps: number; win: number; draw: number; goals: number; assists: number; rating: number; shots: number; effective: number }>();
+  for (const p of list) {
+    if (p.me.endType !== 0 || p.opp.endType !== 0) continue;
+    for (const x of p.me.players) {
+      if (x.position === 28 && x.rating <= 0) continue;
+      const s = m.get(x.spId) ?? { pos: new Map(), apps: 0, win: 0, draw: 0, goals: 0, assists: 0, rating: 0, shots: 0, effective: 0 };
+      s.pos.set(x.position, (s.pos.get(x.position) ?? 0) + 1);
+      s.apps++;
+      if (p.me.result === "승") s.win++;
+      else if (p.me.result === "무") s.draw++;
+      s.goals += x.goal;
+      s.assists += x.assist;
+      s.rating += x.rating;
+      s.shots += x.shoot;
+      s.effective += x.effectiveShoot;
+      m.set(x.spId, s);
+    }
+  }
+  return [...m]
+    .map(([spId, s]) => ({
+      spId,
+      position: [...s.pos].sort((a, b) => b[1] - a[1])[0][0],
+      apps: s.apps,
+      win: s.win,
+      draw: s.draw,
+      lose: s.apps - s.win - s.draw,
+      winRate: Math.round((s.win / s.apps) * 100),
+      goals: s.goals,
+      assists: s.assists,
+      rating: Math.round((s.rating / s.apps) * 10) / 10,
+      shots: s.shots,
+      effective: s.effective,
+    }))
+    .sort((a, b) => b.apps - a.apps || b.rating - a.rating);
+}
