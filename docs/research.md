@@ -272,6 +272,24 @@ FC온라인은 FIFA 18과 같은 가중치를 쓴다. 근거는 세 가지다.
 
 결론: 첫 버전은 선수 DB, 특성·코치 사용률, 오늘 시세만 있으면 되므로 **100MB 이하**. 무료 DB(Supabase·Neon 약 0.5GB, Cloudflare D1 5GB)로 충분하다. 히스토리를 1년 쌓으면 2GB 안팎이 되므로, 그때 오래된 일 단위 값을 주 단위로 줄이거나 유료 등급으로 옮긴다.
 
+## 6-7. 참고 저장소 3곳 (2026-12-10, 코드는 읽기만 하고 복사하지 않음)
+
+| 저장소 | 라이선스 | 무엇 |
+|---|---|---|
+| contlg/fconline-player-search | MIT | 데이터센터 크롤링(Python, httpx·requests) + Tkinter 검색 GUI |
+| Donghary/fco-trading | 없음(저작권 보유, 아이디어만 참고) | 데이터센터 시세 트래커. GitHub Actions + Cloudflare Worker 예약 실행 |
+| SerengrintF/FCdata | 없음(아이디어만 참고) | 공식경기 분석. Open API(`user/match` 등)만 쓰고 데이터센터는 안 씀 |
+
+요청 형식
+- 선수 목록: `POST /datacenter/PlayerList` 폼 `strPlayerName, strSeason, strPosition, n4SalaryMin/Max, n4OvrMin/Max`. 행 `div.tr`의 onclick `.val('spid')`로 spid를 얻는다(contlg). 우리는 spid를 Open API 메타로 이미 가지고 있어 쓸 일이 없다.
+- 선수 상세: `POST /datacenter/PlayerAbility` 폼 `spid, n1Strong(강화), n1Grow, n4TeamColorId, n4TeamColorLv, n1Change` (두 저장소 모두. 우리 요청과 같다). 일부는 `n1strong` 소문자로만 보낸다.
+- 팀컬러: PlayerAbility 응답의 `div.tdefault` 선택 목록에 그 카드가 쓸 수 있는 팀컬러가 `selector_item tdefault{번호}`로, 관계 팀컬러가 `tspecial{번호}`로 있다. `10001~10099`는 강화 팀컬러("Lv.1 금빛 물결")라 따로 다룬다(fco-trading). 팀컬러 상세는 `GET /datacenter/TeamColorDetail?teamcolorid=` — `X-Requested-With: XMLHttpRequest`와 `Referer: .../datacenter/teamcolor`가 없으면 오류 페이지로 간다. 단계별 필요 인원·능력치 보정이 `div.level lv1` 블록에 있다.
+- 시세: `POST /datacenter/PlayerPriceGraph` 폼 `spid, n1strong`. 현재가는 `alt="1,234"`(또는 `div.add_info strong[title]`), 일별 시세는 본문 안 `"value": [...]`, `"time": [...]` 배열(최대 365일, 마지막이 어제).
+
+차단·장애 대응
+- contlg는 동시 15개 요청, 간격 없음, 오류는 모두 삼키고 넘어간다. 우리 방식(3초 간격, 막히면 즉시 멈춤)과 반대다. 따르지 않는다.
+- fco-trading은 요청 사이 0.1초, 목요일 정기 점검 때 데이터센터가 403을 준다고 기록했다. 점검 중에는 그 회차를 건너뛰고, 정해진 시간보다 오래 못 받으면 고장으로 본다. 현재가가 일시적으로 0으로 오는 경우가 있어 한 번 더 묻는다. → 우리는 403을 점검과 구분하지 않고 멈춘다. 멈췄을 때 점검 공지를 먼저 확인하도록 docs/distributed-collect.md에 적었다.
+
 ## 7. 참고 사이트
 - https://fc-info.com , https://fcgg.kr , https://fconline.nexon.com/datacenter
 - https://thomasstudio.kr (랭킹 12종, 구단전적, 스쿼드메이커, 상점 분석. "데이터 무단 수집 금지" 고지)
