@@ -12,6 +12,7 @@ export function SiteHeader() {
           <span className="hidden sm:inline text-[15px] text-white/60">빌드업</span>
         </Link>
         <Link href="/player" className="text-[15px] font-bold text-white/75 hover:text-white">선수 검색</Link>
+        <Link href="/enhance" className="text-[15px] font-bold text-white/75 hover:text-white">육성 계산기</Link>
       </nav>
     </header>
   );
