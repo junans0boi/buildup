@@ -7,7 +7,7 @@ import { byRelease } from "./season";
 export interface PlayerRow { spid: number; name: string; classId: number; pid: number; className: string | null; classImg: string | null }
 type Row = Record<string, unknown>;
 
-async function withPool<T>(fn: (query: (sql: string, values?: unknown[]) => Promise<{ rows: Row[] }>) => Promise<T>): Promise<T> {
+export async function withPool<T>(fn: (query: (sql: string, values?: unknown[]) => Promise<{ rows: Row[] }>) => Promise<T>): Promise<T> {
   const pool = createPool();
   try {
     return await fn((sql, values) => pool.query(sql, values));

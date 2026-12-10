@@ -238,6 +238,12 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
           <h2 id="next" className="panel-head text-lg">이 카드로 다음에 할 일</h2>
           <ul className="mt-3 grid sm:grid-cols-2 gap-3">
             <li>
+              <Link href={`/squad?p=${player.spid}${lv > 1 ? `.${lv}` : ""}`} className="block h-full p-4 border border-line hover:bg-bg">
+                <span className="font-bold">스쿼드에 넣기</span>
+                <span className="block text-[15px] text-muted">4-2-3-1 첫 자리(ST)에 놓고 OVR·집중훈련 추천을 봐요.</span>
+              </Link>
+            </li>
+            <li>
               <Link href="/enhance" className="block h-full p-4 border border-line hover:bg-bg">
                 <span className="font-bold">육성 계산기</span>
                 <span className="block text-[15px] text-muted">몇 강까지 올리면 BP가 얼마나 드는지 계산해요.</span>

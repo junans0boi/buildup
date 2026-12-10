@@ -7,6 +7,7 @@ import { MenuDetails } from "./MenuDetails";
 // show: 그 너비부터 헤더에 바로 보인다. 나머지는 "더보기"에, 768px 미만은 모두 "메뉴"에 들어간다.
 const MENU = [
   { href: "/player", label: "선수 검색", show: "md" },
+  { href: "/squad", label: "스쿼드메이커", show: "md" },
   { href: "/record", label: "전적 검색", show: "md" },
   { href: "/analysis", label: "플레이 분석", show: "md" },
   { href: "/tier", label: "선수 티어", show: "lg" },
