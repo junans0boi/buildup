@@ -17,5 +17,7 @@ export async function cached<T>(db: CacheDb, key: string, ttlSec: number | null,
      on conflict (cache_key) do update set body = excluded.body, fetched_at = now(), expires_at = excluded.expires_at`,
     [key, JSON.stringify(body), ttlSec],
   );
+  // 만료된 행은 남겨 두지 않는다(SPEC: Open API 데이터는 30일 안에 갱신).
+  await db.query("delete from api_cache where expires_at < now()");
   return body;
 }

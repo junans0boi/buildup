@@ -63,6 +63,7 @@ const memDb = () => {
   const db: CacheDb = {
     async query(text, values = []) {
       if (text.startsWith("select")) return { rows: rows.has(String(values[0])) ? [{ body: rows.get(String(values[0])) }] : [] };
+      if (text.startsWith("delete")) return { rows: [] };
       rows.set(String(values[0]), JSON.parse(String(values[1])));
       return { rows: [] };
     },

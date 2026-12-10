@@ -186,8 +186,8 @@ export function parseMatchDetail(d: unknown): MatchDetail {
 }
 
 // ── 호출 + 캐시 ──
-// TTL(초). 경기 기록은 2시간 늦게 반영되므로 목록은 짧게, 닉네임→ouid는 길게, 경기 상세는 바뀌지 않으니 영구.
-export const TTL = { ouid: 30 * 86400, profile: 3600, maxDivision: 3600, matchList: 300, matchDetail: null } as const;
+// TTL(초). 경기 기록은 2시간 늦게 반영되므로 목록은 짧게, 닉네임→ouid는 길게. 경기 상세는 바뀌지 않지만 SPEC(Open API 데이터 30일 안 갱신)에 맞춰 30일.
+export const TTL = { ouid: 30 * 86400, profile: 3600, maxDivision: 3600, matchList: 300, matchDetail: 30 * 86400 } as const;
 // 캐시 키의 v1은 저장 형태 버전. 파서 출력이 바뀌면 올린다.
 const V = "v2";
 
