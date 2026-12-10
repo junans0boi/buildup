@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Term } from "@/components/Term";
 import { createPool } from "@/db/pool";
@@ -31,6 +32,7 @@ export default function Home() {
       <p className="mt-3 text-muted max-w-[36em]">
         <Term name="OVR" />, <Term name="강화" />, <Term name="팀컬러" /> 같은 말은 마우스를 올리면 뜻이 나와요. 화면은 하나씩 만들고 있어요.
       </p>
+      <Link href="/player" className="btn-go mt-6">선수 찾기</Link>
       <Suspense fallback={<p className="mt-6 panel p-5 max-w-md">불러오는 중…</p>}>
         <PlayerCount />
       </Suspense>
