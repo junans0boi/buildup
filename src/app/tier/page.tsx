@@ -29,17 +29,19 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
     <>
       <section className="tipbox">
         <p className="max-w-[48em]">
-          티어는 <b>빌드업이 임의로 정한 비공식 기준</b>이에요. 넥슨이 매긴 등급이 아니에요. 랭커가 그 선수를 쓴 최근 {FULL_SAMPLE}경기의 한 경기 평균 기록으로 줄을 세워,{" "}
-          <b>위에서 {TIER_TOP.S * 100}%</b> 안이면 S, <b>{TIER_TOP.A * 100}%</b> 안이면 A, 그 아래는 B예요. 얼마나 많은 랭커가 쓰는지는 반영하지 못했어요.
+          <b>빌드업이 정한 비공식 티어</b>예요. 전적 검색에 나온 선수 <span className="num">{data.total.toLocaleString()}</span>명(자리 포함)만 조사해서, 여기 없는 선수도 랭커가 쓸 수 있어요.
         </p>
+        <details className="mt-1 max-w-[48em]">
+          <summary className="cursor-pointer font-semibold min-h-11 flex items-center">티어를 매기는 법</summary>
+          <p>
+            넥슨이 매긴 등급이 아니에요. 랭커가 그 선수를 쓴 최근 {FULL_SAMPLE}경기의 한 경기 평균 기록으로 줄을 세워,{" "}
+            <b>위에서 {TIER_TOP.S * 100}%</b> 안이면 S, <b>{TIER_TOP.A * 100}%</b> 안이면 A, 그 아래는 B예요. 얼마나 많은 랭커가 쓰는지는 반영하지 못했어요.
+          </p>
+        </details>
       </section>
 
-      <section className="panel p-6" aria-labelledby="t-h">
+      <section className="panel p-4 sm:p-6" aria-labelledby="t-h">
         <h2 id="t-h" className="panel-head text-xl">포지션별 티어표</h2>
-        <p className="mt-1 text-[15px] text-muted">
-          숫자는 NEXON Open API의 <Term name="공식경기" /> 상위 1만 명 <Term name="랭커" /> 통계예요.
-          {data.createDate && <> 넥슨 집계 시각 <span className="num">{data.createDate.slice(0, 16).replace("T", " ")}</span>.</>}
-        </p>
         <nav aria-label="포지션" className="tier-filter mt-4 flex flex-wrap gap-2 text-[15px] font-bold">
           {(Object.keys(GROUPS) as GroupKey[]).map((k) => (
             <Link key={k} href={`/tier?pos=${k}`} aria-current={k === group ? "page" : undefined}>{GROUPS[k].label}</Link>
@@ -91,8 +93,11 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
               })}
             </ol>
             <p className="mt-3 text-[15px] text-muted">
-              숫자는 모두 한 경기 평균이에요. 지금은 전적 검색에 나온 선수 <span className="num">{data.total.toLocaleString()}</span>명(자리 포함)만 조사해서,
-              여기 없는 선수도 랭커가 쓸 수 있어요. 위에서 <span className="num">{LIMIT}</span>명까지 보여 드려요.
+              숫자는 모두 한 경기 평균이에요. 위에서 <span className="num">{LIMIT}</span>명까지 보여 드려요.
+            </p>
+            <p className="mt-1 text-[15px] text-muted">
+              출처는 NEXON Open API의 <Term name="공식경기" /> 상위 1만 명 <Term name="랭커" /> 통계예요.
+              {data.createDate && <> 넥슨 집계 시각 <span className="num">{data.createDate.slice(0, 16).replace("T", " ")}</span>.</>}
             </p>
           </>
         ) : (
@@ -115,12 +120,12 @@ export default function TierPage(props: PageProps<"/tier">) {
   return (
     <main>
       <section className="band band-cut">
-        <div className="max-w-page mx-auto px-5 pt-10 pb-16">
+        <div className="max-w-page mx-auto px-5 pt-6 pb-10 sm:pt-10 sm:pb-16">
           <h1 className="text-[30px] sm:text-[38px] leading-tight font-black tracking-tight">랭커 선수 티어</h1>
-          <p className="mt-2 text-white/75 max-w-[40em]">랭커가 자리마다 쓴 선수가 경기에서 어땠는지 보여 드려요.</p>
+          <p className="mt-2 text-white/75 max-w-[40em] max-sm:hidden">랭커가 자리마다 쓴 선수가 경기에서 어땠는지 보여 드려요.</p>
         </div>
       </section>
-      <div className="max-w-page mx-auto px-5 pt-8 pb-16 space-y-10">
+      <div className="max-w-page mx-auto px-5 pt-5 sm:pt-8 pb-16 space-y-6 sm:space-y-10">
         <Suspense fallback={<p>불러오는 중…</p>}>
           <TierTable searchParams={props.searchParams} />
         </Suspense>

@@ -132,6 +132,10 @@ body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; fo
   font: 400 15px/1.5 "Pretendard Variable", sans-serif; text-align: left; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 50;
 }
 .term:hover .tip, .term:focus .tip { opacity: 1; }
+/* 좁은 화면: 용어 위치와 상관없이 화면 아래쪽에 전체 폭으로 띄운다. fixed라 숨어 있을 때 문서 폭도 늘리지 않는다. */
+@media (max-width: 639px) {
+  .term .tip { position: fixed; left: 12px; right: 12px; bottom: 12px; transform: none; width: auto; max-width: none; border: 2px solid var(--sky); box-shadow: 0 4px 16px rgba(14,26,43,.35); }
+}
 
 .mock-banner { background: #000; color: #fff; font-size: 13px; text-align: center; padding: 4px; }
 

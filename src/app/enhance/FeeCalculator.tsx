@@ -3,31 +3,33 @@
 import { useState } from "react";
 import { Term } from "@/components/Term";
 import { COUPONS, DISCOUNTS, sellFee } from "@/lib/enhance/fee";
+import { bp, josa } from "@/lib/format";
+import { BpInput } from "./BpInput";
 
-const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 const inputCls = "mt-1 w-full h-11 px-3 border-2 border-line bg-white font-semibold num text-base";
 
 export function FeeCalculator() {
-  const [sell, setSell] = useState(3420);
+  const [sell, setSell] = useState<number | null>(100_000_000);
   const [pcbang, setPcbang] = useState(false);
   const [top, setTop] = useState(false);
   const [coupon, setCoupon] = useState(0);
-  const r = sellFee(Math.max(0, sell), { pcbang, top, coupon });
+  const r = sellFee(sell ?? 0, { pcbang, top, coupon });
 
   return (
-    <section className="panel p-6" aria-labelledby="h-fee">
+    <section id="fee" className="panel p-6 scroll-mt-20" aria-labelledby="h-fee">
       <h2 id="h-fee" className="panel-head text-lg">4. <Term name="수수료" /> 계산기 <span className="text-sm text-warn">비공식</span></h2>
       <p className="mt-2 text-xl font-extrabold" aria-live="polite">
-        {fmt(sell)} BP에 팔면 <span className="num text-lime-ink">{fmt(r.receive)} BP</span>을 받아요.
+        {sell === null ? (
+          "팔 값을 넣으면 받는 돈을 알려 드려요."
+        ) : (
+          <>{bp(sell)}에 팔면 <span className="num text-lime-ink">{josa(bp(r.receive), "을/를")}</span> 받아요.</>
+        )}
       </p>
       <p className="text-[15px] text-muted">
-        수수료는 {+(r.rate * 100).toFixed(1)}%인 {fmt(r.fee)} BP예요. 쉽게 말해 100을 팔면 {+(100 - r.rate * 100).toFixed(1)}만 내 손에 들어와요.
+        수수료는 {+(r.rate * 100).toFixed(1)}%인 {josa(bp(r.fee), "이에요/예요")}. 쉽게 말해 100을 팔면 {+(100 - r.rate * 100).toFixed(1)}만 내 손에 들어와요.{sell !== null && ` 받는 돈을 끝자리까지 쓰면 ${r.receive.toLocaleString("ko-KR")} BP예요.`}
       </p>
       <div className="mt-4 grid sm:grid-cols-2 gap-4">
-        <label className="block">
-          <span className="font-semibold">팔 값 (BP)</span>
-          <input type="number" min={0} step={1} value={sell} onChange={(e) => setSell(+e.target.value || 0)} className={inputCls} />
-        </label>
+        <BpInput label="팔 값 (BP)" initial="1억" onChange={setSell} />
         <label className="block">
           <span className="font-semibold">수수료 쿠폰</span>
           <select className={inputCls} value={coupon} onChange={(e) => setCoupon(+e.target.value)}>
