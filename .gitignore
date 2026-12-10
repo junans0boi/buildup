@@ -12,3 +12,4 @@ next-env.d.ts
 .cache/
 /AGENTS.md
 /AGENTS.md
+/.claude/worktrees/
