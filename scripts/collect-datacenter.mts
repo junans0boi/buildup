@@ -1,11 +1,15 @@
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createRequester, DEFAULT_PROBE_SPID, probe, realDeps } from "../src/lib/datacenter/collect.ts";
+import { createRequester, DEFAULT_PROBE_SPID, MIN_GAP_MS, ORIGIN, probe, realDeps, USER_AGENT } from "../src/lib/datacenter/collect.ts";
+import { blockReason } from "../src/lib/datacenter/parse.ts";
+import { parsePriceGraph } from "../src/lib/price/parse.ts";
+import { priceRequest } from "../src/lib/price/price.ts";
 import { activeStop, clearStop, collectorName, DEFAULT_DAILY_CAP, runWorker, seed, status, todayCount } from "../src/lib/datacenter/worker.ts";
 import { createPool } from "../src/db/pool.ts";
 
 // 사용(docs/distributed-collect.md):
 //   pnpm collect:datacenter:probe [spid ...]   spid 1~3개(기본 해리 케인)의 원본 응답을 .cache/datacenter-samples/에 저장. DB 안 씀
+//   pnpm collect:datacenter:probe --price [spid] [강화]  시세(PlayerPriceGraph)와 그 강화의 PlayerInfo 원본 저장. DB 안 씀
 //   pnpm collect:dc:seed                       큐 채우기(A에서 1회). 넥슨에 요청하지 않음
 //   pnpm collect:dc:worker [--max=2000]        큐에서 가져와 수집. COLLECTOR_NAME 필요. --max는 이 기기의 하루 상한
 //   pnpm collect:dc:status                     기기별 오늘 처리 수, 큐, 중지 플래그, 최근 오류. 넥슨에 요청하지 않음
@@ -14,7 +18,36 @@ import { createPool } from "../src/db/pool.ts";
 const args = process.argv.slice(2);
 const has = (flag: string) => args.includes(flag);
 
-if (has("--probe")) {
+if (has("--probe") && has("--price")) {
+  // 시세 원본 확인용: PlayerPriceGraph POST 1회, 3초 뒤 같은 강화의 PlayerInfo GET 1회. DB 안 씀
+  const [spid = DEFAULT_PROBE_SPID, grade = 1] = args.filter((a) => !a.startsWith("--")).map(Number);
+  if (!Number.isInteger(spid) || spid <= 0 || !Number.isInteger(grade) || grade < 1 || grade > 13) throw new Error("사용: --price [spid] [강화 1~13]");
+  const dir = join(".cache", "datacenter-samples");
+  await mkdir(dir, { recursive: true });
+  const show = (file: string, status: number, body: string, problem: string | null) =>
+    console.log(`${join(dir, file)}: ${status}, ${Buffer.byteLength(body)}바이트${problem ? ` — ${problem}` : ""}`);
+  const res = await fetch(...priceRequest(spid, grade));
+  const body = await res.text();
+  await writeFile(join(dir, `PlayerPriceGraph-${spid}-${grade}.html`), body);
+  let problem = blockReason(res.status, body);
+  if (!problem) {
+    try {
+      const g = parsePriceGraph(body, spid, grade);
+      console.log(`추정 파서 결과: 현재가 ${g.price ?? "없음"}, 일별 ${g.history.length}일 (${g.history.at(0)?.join("=") ?? "-"} … ${g.history.at(-1)?.join("=") ?? "-"})`);
+    } catch (e) {
+      problem = `추정 파서 실패: ${(e as Error).message}`;
+    }
+  }
+  show(`PlayerPriceGraph-${spid}-${grade}.html`, res.status, body, problem);
+  if (blockReason(res.status, body)) process.exitCode = 1;
+  else {
+    await realDeps.sleep(MIN_GAP_MS);
+    const info = await realDeps.fetch(`${ORIGIN}/DataCenter/PlayerInfo?spid=${spid}&n1Strong=${grade}`, { redirect: "manual", headers: { "User-Agent": USER_AGENT } });
+    const html = await info.text();
+    await writeFile(join(dir, `PlayerInfo-${spid}-${grade}.html`), html);
+    show(`PlayerInfo-${spid}-${grade}.html`, info.status, html, blockReason(info.status, html));
+  }
+} else if (has("--probe")) {
   const spids = args.filter((a) => !a.startsWith("--")).map(Number);
   if (spids.some((n) => !Number.isInteger(n) || n <= 0)) throw new Error("spid는 양의 정수여야 합니다.");
   const dir = join(".cache", "datacenter-samples");

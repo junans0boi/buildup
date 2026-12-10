@@ -39,6 +39,8 @@
 .sqm .pc .chips span { height: 20px; min-width: 26px; padding: 0 5px; display: inline-grid; place-items: center; font: 700 12px/1 "Chakra Petch", sans-serif; background: rgba(10,19,32,.85); }
 .sqm .pc .chips .lv { background: var(--gc); color: var(--gt, #fff); }
 .sqm .pc .chips .tr { background: var(--lime); color: var(--navy); }
+.sqm .pc .chips .pr { color: #FFC940; white-space: nowrap; }
+.sqm .pc .chips .pr.no { color: rgba(255,255,255,.6); font-family: inherit; font-weight: 400; }
 .sqm .pc.empty .cd { background: rgba(10,19,32,.35); border: 2px dashed rgba(255,255,255,.45); clip-path: none; display: grid; place-items: center; }
 .sqm .pc.empty .plus { font: 500 36px/1 "Chakra Petch"; color: rgba(255,255,255,.85); }
 .sqm .pc.empty .p { left: 50%; transform: translateX(-50%); top: 8px; }

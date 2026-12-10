@@ -1,11 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { LOADING, priceKey, PriceSource, usePrices } from "@/components/Price";
 import { Term } from "@/components/Term";
 import { SUCCESS } from "@/lib/enhance/data";
 import { bp, josa } from "@/lib/format";
 import { attemptQuantiles, costPerAttempt, cumOvr, effectiveGauge, expectedAttempts, expectedCost, gradeTone, PROTECT_FROM, type EnhanceConfig } from "@/lib/enhance/model";
+import type { PriceView } from "@/lib/price/actions";
+import type { CardHit } from "./actions";
 import { BpInput } from "./BpInput";
+import { CardSearch } from "./CardSearch";
 import { EnhanceStage } from "./EnhanceStage";
 import { EnhanceHelp } from "./Help";
 
@@ -21,7 +25,19 @@ export function Enhancer() {
   const [protect, setProtect] = useState(0);
   const [event, setEvent] = useState(0);
   // 재료값은 사람마다 크게 달라 기본값을 두지 않는다(예전 기본 1,000 BP는 첫 결론을 오해하게 했다)
-  const [price, setPrice] = useState<number | null>(null);
+  const [typed, setTyped] = useState<{ v: number | null; for: string }>({ v: null, for: "" });
+  const [target, setTarget] = useState<CardHit | null>(null);
+  const [matCard, setMatCard] = useState<CardHit | null>(null);
+  const [matLv, setMatLv] = useState(1);
+  // 고른 카드의 시세. 재료가 같은 선수면 그 강화의 강화 대상 시세, 다른 선수면 고른 재료 카드 시세
+  const matPair: [number, number] | null = protect === 0 && material > 0 ? (target ? [target.spid, material] : null) : matCard ? [matCard.spid, matLv] : null;
+  const prices = usePrices([...(target ? [[target.spid, start], [target.spid, goal]] as [number, number][] : []), ...(matPair ? [matPair] : [])]);
+  const view = (pair: [number, number] | null) => (pair ? prices[priceKey(...pair)] ?? LOADING : null);
+  const matView = view(matPair), startView = view(target && [target.spid, start]), goalView = view(target && [target.spid, goal]);
+  const autoKey = matPair ? priceKey(...matPair) : "";
+  const autoPrice = matView?.price ?? null;
+  // 직접 넣은 값이 시세보다 앞선다. 재료를 바꾸면 다시 시세로 채운다
+  const price = !autoKey || typed.for === autoKey ? typed.v : autoPrice;
   const [protectPrice, setProtectPrice] = useState<number | null>(null);
   const hasPrice = price !== null;
 
@@ -53,6 +69,7 @@ export function Enhancer() {
           {lv(start)}에서 {lv(goal)}까지 평균 <span className="num text-lime-ink">{fmt(exp)}번</span>{" "}
           {hasPrice ? <>시도하고, 약 <span className="num text-lime-ink">{bp(expCost)}</span>가 들어요.</> : "시도해요."}
         </p>
+        {goalView?.price != null && <p className="mt-1 font-bold">성공하면 {target?.name} {lv(goal)} 시세는 <span className="num">{bp(goalView.price)}</span>{startView?.price != null && <> (지금 {lv(start)} {bp(startView.price)})</>}예요.</p>}
         <p className="mt-2 text-[15px] text-muted">
           운이 보통이면(중앙값) {q50 === null ? "수십만" : fmt(q50)}번, 운이 나쁘면(10번 중 9번은 끝나는 횟수) {q90 === null ? "수십만" : fmt(q90)}번 안에 끝나요.
           {!hasPrice
@@ -88,8 +105,31 @@ export function Enhancer() {
                 {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>같은 선수 {i + 1}강 카드</option>)}
               </select>
             </label>
+            <div className="sm:col-span-2 p-4 bg-[#F2F5F8] space-y-3">
+              <p className="font-bold">시세로 채우기 <span className="font-normal text-muted text-[15px]">선택. 카드를 고르면 재료 값에 시세를 넣어 드려요.</span></p>
+              <CardSearch label="강화할 선수" card={target} onPick={(c) => { setTarget(c); setTyped({ v: null, for: "" }); }} />
+              {target && startView && goalView && (
+                <p className="text-[15px]">{lv(start)} 시세 <PriceText v={startView} />, 성공하면 {lv(goal)} 시세 <PriceText v={goalView} /></p>
+              )}
+              {protect === 0 && material > 0 ? (
+                !target && <p className="text-[15px] text-muted">재료가 같은 선수 {material}강이라, 강화할 선수를 고르면 그 {material}강 시세로 채워요.</p>
+              ) : (
+                <div className="grid sm:grid-cols-[1fr_120px] gap-3 items-end">
+                  <CardSearch label="재료 선수" card={matCard} onPick={(c) => { setMatCard(c); setTyped({ v: null, for: "" }); }} />
+                  <label className="block">
+                    <span className="font-semibold">재료 강화</span>
+                    <select className={inputCls} value={matLv} onChange={(e) => { setMatLv(+e.target.value); setTyped({ v: null, for: "" }); }}>
+                      {Array.from({ length: 13 }, (_, i) => <option key={i} value={i + 1}>{i + 1}강</option>)}
+                    </select>
+                  </label>
+                </div>
+              )}
+              {matView && <p className="text-[15px]">재료 1장 시세 <PriceText v={matView} />{typed.for === autoKey && autoKey ? " (직접 넣은 값으로 계산 중)" : ""}</p>}
+              {(target || matView) && <PriceSource views={[startView, goalView, matView].filter((v) => v !== null)} className="text-[13px] text-muted" />}
+            </div>
             <div className="sm:col-span-2">
-              <BpInput label="재료 1장 값 (BP)" placeholder="값을 넣으면 계산해요. 예: 3,000만" onChange={setPrice} />
+              <BpInput key={`${autoKey}-${autoPrice ?? ""}`} label="재료 1장 값 (BP)" placeholder="값을 넣으면 계산해요. 예: 3,000만"
+                initial={autoKey && autoPrice !== null ? autoPrice.toLocaleString("ko-KR") : ""} onChange={(v) => setTyped({ v, for: autoKey })} />
             </div>
             <fieldset className="sm:col-span-2">
               <legend className="font-semibold"><Term name="등급 보호" /> 확률</legend>
@@ -185,4 +225,9 @@ export function Enhancer() {
       </section>
     </>
   );
+}
+
+/** 시세 하나. 없으면 "없음(이유)": 앞에 "… 시세"가 붙는다. */
+function PriceText({ v }: { v: PriceView }) {
+  return v.price === null ? <span className="text-muted">없음({v.reason})</span> : <b className="num">{bp(v.price)}</b>;
 }

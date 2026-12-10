@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { LOADING, priceKey, PriceSource, usePrices } from "@/components/Price";
+import { bigNum } from "@/lib/format";
 import type { OvrPosition } from "@/lib/ovr";
+import type { PriceView } from "@/lib/price/actions";
 import type { SquadCard } from "@/lib/squad/queries";
 import { blankSetup, enforce, planFor, setCount, setMax, unlock11, usedSlots, type Setup, type TrainMode } from "@/lib/squad/setup";
 import { communityHref, FORMATIONS, PAY_CAP, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
@@ -41,9 +44,12 @@ function Maker(props: Props) {
   const [lvOpen, setLvOpen] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [flash, setFlash] = useState("");
-  const [show, setShow] = useState({ lv: true, pay: true, set: true, tr: true });
+  const [show, setShow] = useState({ lv: true, pay: true, price: true, set: true, tr: true });
   const [copied, setCopied] = useState(false);
   const slots = FORMATIONS[formation];
+  // 시세는 선발 11명만 받는다(구단가치 합계도 선발 기준)
+  const prices = usePrices(players.flatMap((m) => (m ? [[m.spid, m.lv] as [number, number]] : [])));
+  const priceOf = (m: Member): PriceView => prices[priceKey(m.spid, m.lv)] ?? LOADING;
 
   const closeModal = () => { setModal(null); setFlash(""); setLvOpen(false); };
 
@@ -77,6 +83,10 @@ function Maker(props: Props) {
   const filled = slots.map((s, i) => ({ s, i, o: ovr(i) })).filter((x): x is { s: (typeof slots)[number]; i: number; o: number } => x.o !== null);
   const avg = filled.length ? (filled.reduce((a, x) => a + x.o, 0) / filled.length).toFixed(1) : "-";
   const lineAvg = (k: string) => { const v = filled.filter((x) => lcls(x.s.pos) === k).map((x) => x.o); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+  const placed = players.filter((m): m is Member => !!m);
+  const priced = placed.map(priceOf);
+  const value = priced.reduce((a, v) => a + (v.price ?? 0), 0);
+  const noPrice = placed.filter((m) => priceOf(m).price === null);
   const trained = players.filter((m) => m && usedSlots(m.train)).length;
   const noTrain = filled.filter((x) => !usedSlots(players[x.i]!.train));
 
@@ -116,7 +126,7 @@ function Maker(props: Props) {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px]">
           <span className="font-bold text-white/70 max-sm:hidden">카드에 보기</span>
-          {([["lv", "강화"], ["pay", "급여"], ["set", "세팅"], ["tr", "집중훈련 반영 OVR"]] as const).map(([k, l]) => (
+          {([["lv", "강화"], ["pay", "급여"], ["price", "시세"], ["set", "세팅"], ["tr", "집중훈련 반영 OVR"]] as const).map(([k, l]) => (
             <button type="button" key={k} className={`tbtn !h-9 ${show[k] ? "on" : ""}`} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{l}</button>
           ))}
           <span className="flex items-center gap-2 lg:ml-auto">
@@ -158,12 +168,13 @@ function Maker(props: Props) {
                       {show.pay && <span className="pay">{c?.ability?.pay ?? "-"}</span>}
                       {show.set && setCount(m) > 0 && <span className="st" title={`세팅 ${setCount(m)}/${setMax(m.lv)}`}>{setCount(m)}/{setMax(m.lv)}</span>}
                       {n > 0 && <span className="tr" title={`집중훈련 ${n}칸`}>집{n}</span>}
+                      {show.price && (() => { const v = priceOf(m); return <span className={`pr ${v.price === null ? "no" : ""}`} title={v.price === null ? `시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{v.price === null ? (v === LOADING ? "…" : "시세 없음") : bigNum(v.price)}</span>; })()}
                     </span>
                   </button>
                 );
               })}
               {sel !== null && selM && selCard && (
-                <Pop m={selM} card={selCard} pos={posOf(sel)} x={slots[sel].x} y={disp(slots[sel].y)} ovr={ovr(sel)} lvOpen={lvOpen} flash={flash}
+                <Pop m={selM} card={selCard} price={priceOf(selM)} pos={posOf(sel)} x={slots[sel].x} y={disp(slots[sel].y)} ovr={ovr(sel)} lvOpen={lvOpen} flash={flash}
                   toggleLv={() => setLvOpen((v) => !v)} setLv={(n) => setLv(sel, n)} open={(t) => openPlayer(sel, t)}
                   swap={() => setModal({ kind: "pick", where: "xi", i: sel })} remove={() => { setPlayers((ps) => ps.map((m, j) => (j === sel ? null : m))); setSel(null); }} close={() => setSel(null)} />
               )}
@@ -202,9 +213,20 @@ function Maker(props: Props) {
                   </div>); })}
               </dl>
             </div>
+            <div className="side-card">
+              <h3>구단가치 <span className="text-white/55 font-normal">선발 {placed.length}명</span></h3>
+              <p className="mt-1 num text-[30px] font-bold leading-tight">{placed.length - noPrice.length > 0 ? bigNum(value) : "-"} <span className="text-white/55 text-[18px]">BP</span></p>
+              {noPrice.length > 0 && (
+                <ul className="mt-1.5 text-[14px] text-white/70 space-y-0.5">
+                  <li className="font-bold text-white/85">{noPrice.length}명은 시세 없음{placed.length - noPrice.length > 0 ? "이라 합계에서 빠졌어요" : ""}</li>
+                  {noPrice.slice(0, 4).map((m) => { const v = priceOf(m); return <li key={m.spid}>{short(cards[m.spid]?.name ?? "")} {m.lv}강: {v.price === null ? v.reason : ""}</li>; })}
+                  {noPrice.length > 4 && <li>외 {noPrice.length - 4}명</li>}
+                </ul>
+              )}
+              {placed.length > 0 && <PriceSource views={priced} className="mt-1.5 text-[13px] text-white/55" />}
+            </div>
             <div className="side-card max-sm:hidden">
-              <div className="flex justify-between"><h3>구단가치</h3><Basis k="none" /></div><p className="mt-1 font-bold">시세 수집 전</p>
-              <div className="mt-3 pt-3 border-t border-white/10 flex justify-between"><h3>팀컬러</h3><Basis k="none" /></div><p className="mt-1 font-bold">계산 준비 중</p>
+              <div className="flex justify-between"><h3>팀컬러</h3><Basis k="none" /></div><p className="mt-1 font-bold">계산 준비 중</p>
             </div>
             <div className="side-card">
               <h3>빌드업 제안</h3>
@@ -243,7 +265,7 @@ function Maker(props: Props) {
 }
 
 interface PopProps {
-  m: Member; card: SquadCard; pos: OvrPosition; x: number; y: number; ovr: number | null; lvOpen: boolean; flash: string;
+  m: Member; card: SquadCard; price: PriceView; pos: OvrPosition; x: number; y: number; ovr: number | null; lvOpen: boolean; flash: string;
   toggleLv: () => void; setLv: (n: number) => void; open: (t: Tab) => void; swap: () => void; remove: () => void; close: () => void;
 }
 const PopCell = ({ v, title, lock }: { v: string | null; title: string; lock: boolean }) => v
@@ -260,7 +282,8 @@ function Pop(p: PopProps) {
     <div className="pop" role="menu" aria-label={`${card.name} 메뉴`}
       style={{ left: `max(4px, min(calc(100% - 296px), calc(${p.x}% - 146px)))`, top: below ? `calc(${p.y}% + 82px)` : `calc(${p.y}% - 390px)` }}>
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1"><p className="font-bold truncate">{card.name}</p><p className="text-[13px] text-white/60 num">{p.pos} OVR {p.ovr ?? "-"}, 세팅 {setCount(m)}/{setMax(m.lv)}, 집훈 {usedSlots(m.train)}/{trainingSlots(m.lv)}</p></div>
+        <div className="min-w-0 flex-1"><p className="font-bold truncate">{card.name}</p><p className="text-[13px] text-white/60 num">{p.pos} OVR {p.ovr ?? "-"}, 세팅 {setCount(m)}/{setMax(m.lv)}, 집훈 {usedSlots(m.train)}/{trainingSlots(m.lv)}</p>
+          <p className="text-[13px] text-white/80">{m.lv}강 시세 {p.price.price === null ? <>없음 <span className="text-white/55">({p.price.reason})</span></> : <b className="num">{bigNum(p.price.price)} BP</b>}</p></div>
         <LvBadge lv={m.lv} open={p.lvOpen} onToggle={p.toggleLv} />
       </div>
       {p.flash && <p className="mt-2 text-[13px] text-[#FFC940]">{p.flash}</p>}
