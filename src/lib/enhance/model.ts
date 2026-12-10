@@ -147,3 +147,41 @@ export function simulate(start: number, goal: number, cfg: EnhanceConfig, rng: R
 /** 강화 배지 색 구간: 1강 무색, 2~4 동, 5~7 은, 8~10 금, 11강 이상 백금. FCGG·FC INFO 배지 색과 같다(docs/reference-audit.md). */
 export const gradeTone = (level: number) =>
   level >= 11 ? "plat" : level >= 8 ? "gold" : level >= 5 ? "silver" : level >= 2 ? "bronze" : "";
+
+/** 강화 기록: i번째 시도의 출발·도착 강화 */
+export type Path = { from: number[]; to: number[] };
+
+/** start강에서 goal강까지 한 번 강화해 본 기록. maxSteps에서 멈춘다(도착 못 하면 마지막 to < goal). */
+export function simulatePath(start: number, goal: number, cfg: EnhanceConfig, rng: Rng, maxSteps = 1_000_000): Path {
+  const path: Path = { from: [], to: [] };
+  for (let cur = start; cur < goal && path.from.length < maxSteps; ) {
+    const to = step(cur, cfg, rng);
+    path.from.push(cur);
+    path.to.push(to);
+    cur = to;
+  }
+  return path;
+}
+
+/**
+ * 긴 강화 기록에서 보여 줄 장면(시도 번호, 0부터)을 max개 이하로 고른다.
+ * 마지막으로 떨어진 뒤 목표까지 오른 성공(최종 등반)은 모두 넣고, 남는 자리는 실패를 고르게 뽑아 채운다.
+ */
+export function highlights({ from, to }: Path, max = 10): number[] {
+  const n = from.length;
+  if (n <= max) return Array.from({ length: n }, (_, i) => i);
+  let lastDrop = -1;
+  for (let i = n - 1; i >= 0; i--) if (to[i] < from[i]) { lastDrop = i; break; }
+  const key: number[] = [];
+  for (let i = lastDrop + 1; i < n; i++) if (to[i] > from[i]) key.push(i);
+  const keep = new Set(key.slice(-max));
+  const fails: number[] = [];
+  const others: number[] = [];
+  for (let i = 0; i < n; i++) if (!keep.has(i)) (to[i] <= from[i] ? fails : others).push(i);
+  const pick = (pool: number[], k: number) => {
+    for (let j = 0; j < k && j < pool.length; j++) keep.add(pool[Math.floor(((j + 0.5) * pool.length) / Math.min(k, pool.length))]);
+  };
+  pick(fails, max - keep.size);
+  pick(others, max - keep.size);
+  return [...keep].sort((a, b) => a - b);
+}
