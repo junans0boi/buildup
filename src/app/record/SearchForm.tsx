@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-export function SearchForm({ defaultValue = "", base = "/record", button = "전적 보기" }: { defaultValue?: string; base?: string; button?: string }) {
+export function SearchForm({ defaultValue = "", base = "/record", button = "전적 보기", suffix = "" }: { defaultValue?: string; base?: string; button?: string; suffix?: string }) {
   const router = useRouter();
   return (
     <form
@@ -11,7 +11,7 @@ export function SearchForm({ defaultValue = "", base = "/record", button = "전�
       onSubmit={(e) => {
         e.preventDefault();
         const nick = String(new FormData(e.currentTarget).get("nick") ?? "").trim();
-        if (nick) router.push(`${base}/${encodeURIComponent(nick)}`);
+        if (nick) router.push(`${base}/${encodeURIComponent(nick)}${suffix}`);
       }}
     >
       <label htmlFor="nick" className="block text-[15px] font-bold text-white/80">FC온라인 닉네임</label>

@@ -117,7 +117,8 @@ function Analysis({ nickname, data }: { nickname: string; data: Loaded }) {
             <li>4. 승률 계산해 보기</li>
           </ol>
           <p className="mt-4 text-[15px] text-white/70">
-            <Link href={`/record/${encodeURIComponent(nickname)}`} className="underline underline-offset-4 hover:text-lime">경기별 자세한 기록은 전적 검색에서 볼 수 있어요.</Link>
+            <Link href={`/record/${encodeURIComponent(nickname)}`} className="underline underline-offset-4 hover:text-lime">경기별 자세한 기록은 전적 검색에서 볼 수 있어요.</Link>{" "}
+            <Link href={`/analysis/${encodeURIComponent(nickname)}/history`} className="underline underline-offset-4 hover:text-lime">스쿼드를 언제 어떻게 바꿨는지는 스쿼드 히스토리에서 볼 수 있어요.</Link>
           </p>
         </div>
       </section>
