@@ -1,0 +1,83 @@
+/* 강화 무대: 어두운 경기장 + 가운데 카드 + 아래 결과 막대. 성공은 금빛 불꽃, 실패는 청록 연기. */
+.stage {
+  --fx: #FFC83D;
+  position: relative; display: grid; justify-items: center; gap: 14px;
+  padding: 44px 16px 0; overflow: hidden; color: #fff; isolation: isolate;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 42%, rgba(255,255,255,.10), transparent 70%),
+    linear-gradient(180deg, #0B1220 0%, #121D31 55%, #070B14 100%);
+}
+.stage[data-result="down"], .stage[data-result="stay"] { --fx: #2EC4B6; }
+.stage-lights {
+  position: absolute; inset: 14px 0 auto; height: 10px; z-index: -1;
+  background: radial-gradient(circle, rgba(255,255,255,.85) 0 2px, transparent 3px) 0 50% / 22px 10px repeat-x;
+  opacity: .55;
+}
+.stage-chip {
+  position: absolute; top: 32px; right: 12px; padding: 4px 10px; font-size: 13px; font-weight: 700;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+}
+.stage-title { font-size: 26px; font-weight: 900; letter-spacing: -.02em; text-shadow: 0 2px 12px rgba(0,0,0,.6); animation: stage-title .5s ease-out; }
+.stage[data-result="up"] .stage-title { color: #FFE08A; }
+.stage[data-result="down"] .stage-title, .stage[data-result="stay"] .stage-title { color: #9FF3EA; }
+.stage-floor {
+  position: absolute; left: 50%; bottom: 92px; width: 280px; height: 34px; translate: -50% 0; z-index: -1;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.22), transparent 70%);
+}
+
+/* 카드 */
+.stage-card {
+  position: relative; display: grid; grid-template-rows: auto auto 1fr auto; justify-items: start;
+  width: 150px; height: 208px; padding: 12px 12px 10px; color: var(--navy);
+  clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%);
+  background: linear-gradient(160deg, #F4F6F9, #B9C3CF);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.25) inset;
+}
+.stage-card.bronze { background: linear-gradient(160deg, #F1C9A5, #A9643A); }
+.stage-card.silver { background: linear-gradient(160deg, #F3F6FA, #8E9BAA); }
+.stage-card.gold { background: linear-gradient(160deg, #FFF1B8, #D9A21B); }
+.stage-card.plat { background: linear-gradient(160deg, #E9FBFF, #7FC6D9 55%, #C9A8F5); }
+.stage-ovr { font: 800 30px/1 "Chakra Petch", sans-serif; }
+.stage-pos { font-size: 12px; font-weight: 800; }
+.stage-face {
+  justify-self: center; align-self: end; width: 74px; height: 86px;
+  background: radial-gradient(circle at 50% 30%, rgba(14,26,43,.55) 0 22px, transparent 23px),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(14,26,43,.55) 0 98%, transparent 100%);
+}
+.stage-name { justify-self: stretch; text-align: center; font-weight: 800; font-size: 14px; background: rgba(255,255,255,.75); padding: 3px 0 14px; }
+.stage-badge { position: absolute; right: 10px; bottom: 44px; min-width: 30px; height: 28px; font-size: 17px; box-shadow: 0 0 0 2px #fff; }
+.stage[data-result="up"] .stage-card { animation: stage-pop .6s cubic-bezier(.2,1.6,.4,1); }
+.stage[data-result="down"] .stage-card, .stage[data-result="stay"] .stage-card { animation: stage-shake .45s ease-in-out; filter: saturate(.6) brightness(.85); }
+
+/* 효과: 성공은 사방으로 튀는 불꽃, 실패는 퍼지는 연기 조각 */
+.stage-fx { position: absolute; left: 50%; top: 150px; width: 0; height: 0; pointer-events: none; }
+.stage-fx i {
+  position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; opacity: 0;
+  background: var(--fx); box-shadow: 0 0 14px 4px var(--fx);
+  rotate: calc(var(--k) * 36deg);
+}
+.stage[data-result="up"] .stage-fx i { animation: stage-spark .8s ease-out forwards; }
+.stage[data-result="down"] .stage-fx i, .stage[data-result="stay"] .stage-fx i {
+  width: 26px; height: 18px; border-radius: 2px; background: rgba(46,196,182,.35); box-shadow: 0 0 24px 10px rgba(46,196,182,.35);
+  animation: stage-smoke .9s ease-out forwards;
+}
+.stage[data-result="idle"] .stage-fx { display: none; }
+
+.stage-skip { font-size: 14px; color: #C9D4E3; background: rgba(255,255,255,.08); padding: 4px 10px; }
+
+/* 아래 결과 막대(게임 화면 하단 정보 줄) */
+.stage-bar {
+  justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px;
+  margin: 4px -16px 0; padding: 14px 16px; background: rgba(0,0,0,.55); border-top: 1px solid rgba(255,255,255,.12);
+}
+.stage-bar dt { font-size: 12px; color: #A9B6C8; text-align: center; }
+.stage-bar dd { margin: 2px 0 0; font-weight: 800; font-size: 17px; text-align: center; }
+.stage-bar em { font-style: normal; font-size: 13px; margin-left: 4px; color: #C9D4E3; }
+.stage-bar em[data-d="1"] { color: #7CFFB2; }
+.stage-bar em[data-d="-1"] { color: #FF8A8E; }
+
+@keyframes stage-title { from { opacity: 0; transform: scale(1.4); } to { opacity: 1; transform: none; } }
+@keyframes stage-pop { 0% { transform: scale(.9); filter: brightness(2); } 60% { transform: scale(1.08); } 100% { transform: none; filter: none; } }
+@keyframes stage-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-8px) rotate(-2deg); } 50% { transform: translateX(8px) rotate(2deg); } 75% { transform: translateX(-4px); } }
+@keyframes stage-spark { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-150px) scale(.3); } }
+@keyframes stage-smoke { 0% { opacity: .9; transform: translateY(0) scale(.6); } 100% { opacity: 0; transform: translateY(-90px) scale(2.2); } }

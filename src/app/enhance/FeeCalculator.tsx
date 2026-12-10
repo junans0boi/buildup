@@ -17,7 +17,7 @@ export function FeeCalculator() {
 
   return (
     <section id="fee" className="panel p-6 scroll-mt-20" aria-labelledby="h-fee">
-      <h2 id="h-fee" className="panel-head text-lg">4. <Term name="수수료" /> 계산기 <span className="text-sm text-warn">비공식</span></h2>
+      <h2 id="h-fee" className="panel-head text-lg"><Term name="수수료" /> 계산기 <span className="text-sm text-warn">비공식</span></h2>
       <p className="mt-2 text-xl font-extrabold" aria-live="polite">
         {sell === null ? (
           "팔 값을 넣으면 받는 돈을 알려 드려요."

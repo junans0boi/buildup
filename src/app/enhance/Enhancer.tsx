@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import { Term } from "@/components/Term";
 import { SUCCESS } from "@/lib/enhance/data";
 import { bp, josa } from "@/lib/format";
-import { attemptQuantiles, costPerAttempt, cumOvr, effectiveGauge, expectedAttempts, expectedCost, gradeTone, PROTECT_FROM, step, type EnhanceConfig } from "@/lib/enhance/model";
+import { attemptQuantiles, costPerAttempt, cumOvr, effectiveGauge, expectedAttempts, expectedCost, gradeTone, PROTECT_FROM, type EnhanceConfig } from "@/lib/enhance/model";
 import { BpInput } from "./BpInput";
+import { EnhanceStage } from "./EnhanceStage";
+import { EnhanceHelp } from "./Help";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 const inputCls = "mt-1 w-full h-11 px-3 border-2 border-line bg-white font-semibold num text-base";
@@ -38,45 +40,14 @@ export function Enhancer() {
     [start, cfg, price, protectPrice],
   );
 
-  // 직접 강화해 보기
-  const [cur, setCur] = useState(start);
-  const [att, setAtt] = useState(0);
-  const [spent, setSpent] = useState(0);
-  const [msg, setMsg] = useState("시작 강화에서 출발해요.");
-  const reset = () => {
-    setCur(start);
-    setAtt(0);
-    setSpent(0);
-    setMsg("시작 강화에서 출발해요.");
-  };
-  const tryN = (n: number) => {
-    let c = cur;
-    let a = att;
-    let sp = spent;
-    let m = "";
-    for (let i = 0; i < n && c < goal; i++) {
-      const to = step(c, cfg, Math.random);
-      sp += costAt(c);
-      a++;
-      m = to > c ? `${a}번째 성공, ${to}강이 됐어요${to - c === 2 ? " (크리티컬)" : ""}.` : to < c ? `${a}번째 실패, ${to}강으로 내려갔어요.` : `${a}번째 실패, ${to}강에 머물러요.`;
-      c = to;
-    }
-    setCur(c);
-    setAtt(a);
-    setSpent(sp);
-    setMsg(c >= goal ? `${goal}강 도착. ${fmt(a)}번 만에 성공했어요.` : m);
-  };
   const onStart = (v: number) => {
     setStart(v);
-    setCur(v);
-    setAtt(0);
-    setSpent(0);
-    setMsg("시작 강화에서 출발해요.");
     if (goal <= v) setGoal(v + 1);
   };
 
   return (
     <>
+      <EnhanceHelp />
       <section className="panel p-6" aria-label="결론" aria-live="polite">
         <p className="text-xl sm:text-2xl font-extrabold leading-snug">
           {lv(start)}에서 {lv(goal)}까지 평균 <span className="num text-lime-ink">{fmt(exp)}번</span>{" "}
@@ -106,7 +77,7 @@ export function Enhancer() {
             </label>
             <label className="block">
               <span className="font-semibold">목표 강화</span>
-              <select className={inputCls} value={goal} onChange={(e) => { setGoal(+e.target.value); reset(); }}>
+              <select className={inputCls} value={goal} onChange={(e) => setGoal(+e.target.value)}>
                 {goals.map((k) => <option key={k} value={k}>{k}강</option>)}
               </select>
             </label>
@@ -182,21 +153,9 @@ export function Enhancer() {
           </fieldset>
         </section>
 
-        <section className="panel p-6" aria-labelledby="h-sim">
-          <h2 id="h-sim" className="panel-head text-lg">2. 직접 강화해 보기</h2>
-          <p className="mt-1 text-[15px] text-muted">버튼을 누를 때마다 위 조건대로 한 번씩 강화해요. 실패해도 카드는 사라지지 않고, 낮은 강화로 내려가요.</p>
-          <div className="mt-5 flex items-center gap-4">
-            <span className={`grade text-lg h-9 min-w-[56px] ${gradeTone(cur)}`}>{cur}강</span>
-            <p className="text-[15px]">시도 <span className="num font-bold text-lg">{fmt(att)}</span>번{hasPrice && <>, 쓴 돈 <span className="num font-bold text-lg">{bp(spent)}</span></>}</p>
-          </div>
-          <span className="bar block mt-3"><i style={{ width: `${Math.min(100, Math.max(0, ((cur - 1) / (goal - 1)) * 100))}%` }} /></span>
-          <p className="mt-2 font-semibold" aria-live="polite">{msg}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button className="btn-go disabled:opacity-40" disabled={cur >= goal} onClick={() => tryN(1)}>강화 시도</button>
-            <button className="btn-ghost text-navy disabled:opacity-40" disabled={cur >= goal} onClick={() => tryN(1_000_000)}>목표까지 자동</button>
-            <button className="h-11 px-3 text-muted font-semibold underline underline-offset-4" onClick={reset}>처음으로</button>
-          </div>
-        </section>
+        <div className="lg:sticky lg:top-20">
+          <EnhanceStage key={`${start}-${goal}`} start={start} goal={goal} cfg={cfg} costAt={costAt} hasPrice={hasPrice} expected={exp} />
+        </div>
       </div>
 
       <section className="panel p-6" aria-labelledby="h-tab">

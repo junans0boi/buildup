@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CRITICAL, RECOVERY_NONE, RECOVERY_SAME, SUCCESS } from "./data";
 import { sellFee } from "./fee";
-import { attemptQuantiles, costPerAttempt, effectiveGauge, expectedAttempts, expectedCost, gradeTone, seededRng, simulate, step, transitions, type EnhanceConfig } from "./model";
+import { attemptQuantiles, costPerAttempt, effectiveGauge, expectedAttempts, expectedCost, gradeTone, highlights, seededRng, simulate, simulatePath, step, transitions, type EnhanceConfig } from "./model";
 
 const base: EnhanceConfig = { material: 0, gauge: 100, protect: 0 };
 
@@ -174,5 +174,35 @@ describe("레퍼런스 대조: FCGG 강화 시뮬 (2026-12-10 화면 값)", () =
   });
   it.each([[5, 6, 0.5, 19.5], [4, 5, 0.5, 6.8], [7, 8, 0.5, 781]])("%i->%i 게이지 100%%, 보호 %s -> %s회", (s, e, protect, fcgg) => {
     expect(Math.abs(expectedAttempts(s, e, { ...base, protect }) / fcgg - 1)).toBeLessThan(0.01);
+  });
+});
+
+describe("강화 장면 고르기", () => {
+  const cfg: EnhanceConfig = { ...base, protect: 0 };
+  it("기록이 짧으면 전부 보여 준다", () => {
+    const p = { from: [5, 6, 5], to: [6, 5, 6] };
+    expect(highlights(p)).toEqual([0, 1, 2]);
+  });
+  it("긴 기록(5->8)은 10장면 이하, 순서대로, 마지막은 목표 도착", () => {
+    const p = simulatePath(5, 8, cfg, seededRng(1));
+    expect(p.from.length).toBeGreaterThan(50);
+    expect(p.to.at(-1)).toBe(8);
+    const h = highlights(p);
+    expect(h.length).toBe(10);
+    expect(h).toEqual([...h].sort((a, b) => a - b));
+    expect(new Set(h).size).toBe(h.length);
+    expect(h.at(-1)).toBe(p.from.length - 1);
+  });
+  it("마지막으로 떨어진 뒤의 성공은 모두 들어가고, 실패 장면도 섞인다", () => {
+    const p = simulatePath(5, 8, cfg, seededRng(2));
+    const h = highlights(p);
+    let lastDrop = -1;
+    p.from.forEach((f, i) => p.to[i] < f && (lastDrop = i));
+    for (let i = lastDrop + 1; i < p.from.length; i++) if (p.to[i] > p.from[i]) expect(h).toContain(i);
+    expect(h.some((i) => p.to[i] <= p.from[i])).toBe(true);
+  });
+  it("maxSteps에서 멈춘다", () => {
+    const p = simulatePath(12, 13, { ...base, gauge: 1 }, seededRng(3), 500);
+    expect(p.from.length).toBe(500);
   });
 });
