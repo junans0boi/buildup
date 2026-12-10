@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { parseFormation, parseSpids } from "../community/rules";
+import { communityHref, FORMATIONS, nexonPositions, parseSquad, squadHref, withFormation, withSlot } from "./squad";
+
+describe("FORMATIONS", () => {
+  it.each(Object.keys(FORMATIONS))("%s는 11자리, GK 1명, 커뮤니티 형식에 맞는다", (f) => {
+    expect(FORMATIONS[f]).toHaveLength(11);
+    expect(FORMATIONS[f].filter((s) => s.pos === "GK")).toHaveLength(1);
+    expect(parseFormation(f)).toEqual({ ok: true, value: f });
+  });
+});
+
+describe("parseSquad / squadHref", () => {
+  it("케인 8강 ST", () => {
+    const sq = parseSquad({ p: "866202126.8" });
+    expect(sq.formation).toBe("4-2-3-1");
+    expect(sq.players[0]).toEqual({ spid: 866202126, lv: 8 });
+    expect(sq.players.slice(1).every((x) => x === null)).toBe(true);
+    expect(squadHref(sq)).toBe("/squad?p=866202126.8");
+  });
+  it("틀린 값은 버린다", () => {
+    expect(parseSquad({ f: "toString" }).formation).toBe("4-2-3-1");
+    const sq = parseSquad({ f: "9-9-9", p: "abc,123,866202126.99,866202126" });
+    expect(sq.formation).toBe("4-2-3-1");
+    expect(sq.players.slice(0, 4)).toEqual([null, null, { spid: 866202126, lv: 1 }, { spid: 866202126, lv: 1 }]);
+  });
+  it("자리 수보다 많으면 자른다", () => {
+    expect(parseSquad({ p: Array(20).fill("101000001").join(",") }).players).toHaveLength(11);
+  });
+  it("빈 자리는 쉼표로 남기고 끝 쉼표는 지운다, s·q도 붙인다", () => {
+    const sq = withSlot(parseSquad({}), 2, { spid: 101000001, lv: 1 });
+    expect(squadHref(sq, { s: 2, q: "케인" })).toBe("/squad?p=%2C%2C101000001&s=2&q=%EC%BC%80%EC%9D%B8");
+    expect(parseSquad({ p: ",,101000001" }).players[2]).toEqual({ spid: 101000001, lv: 1 });
+  });
+  it("포메이션을 바꿔도 자리 번호대로 남는다", () => {
+    const sq = withFormation(parseSquad({ p: "866202126.5" }), "3-4-3");
+    expect(squadHref(sq)).toBe("/squad?f=3-4-3&p=866202126.5");
+  });
+});
+
+describe("communityHref", () => {
+  it("커뮤니티 글쓰기의 f·spids 형식", () => {
+    const href = communityHref(parseSquad({ p: "866202126.8,,101000001" }))!;
+    const u = new URL(href, "http://x");
+    expect(u.pathname).toBe("/community/new");
+    expect(parseFormation(u.searchParams.get("f"))).toEqual({ ok: true, value: "4-2-3-1" });
+    expect(parseSpids(u.searchParams.get("spids"))).toEqual({ ok: true, value: [866202126, 101000001] });
+  });
+  it("선수가 없으면 null", () => {
+    expect(communityHref(parseSquad({}))).toBeNull();
+  });
+});
+
+describe("nexonPositions", () => {
+  it("좌우 구분 포지션을 묶는다", () => {
+    expect(nexonPositions("CB")).toEqual(["CB", "LCB", "RCB"]);
+    expect(nexonPositions("LW")).toEqual(["LW"]);
+  });
+});
