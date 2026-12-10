@@ -7,20 +7,14 @@ import { createPool } from "@/db/pool";
 import { DailyLimitError } from "@/lib/nexon/client";
 import { NicknameNotFoundError, createRecordApi, type PassStat } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
-import { formatAchieved, formatMatchDate, goalMinute, goalTypes, mainController, passRate, pickSides, SHOT, summarize, summarizeShots, type Played } from "@/lib/record/stats";
+import { MATCH_TYPES, formatAchieved, formatMatchDate, goalMinute, goalTypes, mainController, passRate, pickSides, SHOT, summarize, summarizeShots, type Played } from "@/lib/record/stats";
 import { SearchForm } from "../SearchForm";
 import { ShotMap } from "../ShotMap";
 
 export const metadata: Metadata = { title: "전적 - 빌드업" };
 
 const COUNT = 20;
-const TYPES = [
-  { id: 50, label: "공식경기" },
-  { id: 52, label: "감독모드" },
-  { id: 40, label: "클래식 1on1" },
-  { id: 60, label: "공식 친선" },
-  { id: 30, label: "리그 친선" },
-];
+const TYPES = MATCH_TYPES;
 
 const decode = (s: string) => {
   try {
