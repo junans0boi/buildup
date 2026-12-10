@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDetail, Shot, Side } from "../nexon/record";
-import { formatMatchDate, goalMinute, goalTypes, pickSides, shotTypeLabel, summarize, summarizeShots } from "./stats";
+import { formatMatchDate, goalMinute, goalTypes, pickSides, playerStats, shotTypeLabel, summarize, summarizeShots, timelineEnd } from "./stats";
 
 const shot = (type: number, result: number): Shot => ({ time: 0, x: 0.9, y: 0.5, type, result, assist: false, inPenalty: true });
 const side = (ouid: string, result: Side["result"], goals: number, endType = 0, shots: Shot[] = []): Side => ({
@@ -65,5 +65,33 @@ describe("shotTypeLabel", () => {
   it("넥슨 문서의 슛 종류 이름을 쓴다", () => {
     expect([1, 4, 8, 9, 12].map(shotTypeLabel)).toEqual(["일반", "로빙 슛", "프리킥", "페널티킥", "파워 샷"]);
     expect(shotTypeLabel(99)).toBe("그 밖의 슛");
+  });
+});
+
+describe("timelineEnd", () => {
+  it("연장 골이 있으면 120분까지", () => {
+    expect(timelineEnd([10, 89])).toBe(90);
+    expect(timelineEnd([10, 95])).toBe(120);
+    expect(timelineEnd([])).toBe(90);
+  });
+});
+
+describe("playerStats", () => {
+  const pl = (spId: number, position: number, rating: number, goal = 0, assist = 0, shoot = 0, effectiveShoot = 0) => ({ spId, position, grade: 5, rating, goal, assist, shoot, effectiveShoot, dribbleTry: 0, dribbleSuccess: 0 });
+  const g = (result: Side["result"], players: ReturnType<typeof pl>[], endType = 0) => pickSides(game({ ...side("me", result, 0, endType), players }, side("op", "패", 0)), "me")!;
+  const rows = playerStats([
+    g("승", [pl(1, 25, 8, 2, 0, 4, 3), pl(2, 28, 0), pl(3, 28, 6.5, 0, 1)]), // 2번은 교체로 안 들어옴
+    g("패", [pl(1, 25, 6, 0, 1, 2, 1), pl(2, 20, 7)]),
+    g("승", [pl(1, 25, 9, 5)], 1), // 몰수승은 뺀다
+  ]);
+  it("출전·승률·골·도움·평균 평점·슛을 모은다", () => {
+    expect(rows[0]).toEqual({ spId: 1, position: 25, apps: 2, win: 1, draw: 0, lose: 1, winRate: 50, goals: 2, assists: 1, rating: 7, shots: 6, effective: 4 });
+  });
+  it("교체로 안 들어온 경기는 출전이 아니고, 교체로 들어오면 센다", () => {
+    expect(rows.find((r) => r.spId === 2)).toMatchObject({ apps: 1, position: 20, win: 0 });
+    expect(rows.find((r) => r.spId === 3)).toMatchObject({ apps: 1, position: 28, assists: 1, winRate: 100 });
+  });
+  it("출전 많은 순, 같으면 평점 순", () => {
+    expect(rows.map((r) => r.spId)).toEqual([1, 2, 3]);
   });
 });

@@ -100,3 +100,24 @@ describe("캐시와 API", () => {
     await expect(createRecordApi(client, memDb()).findOuid("없는닉")).rejects.toBeInstanceOf(NicknameNotFoundError);
   });
 });
+
+describe("recentMatchIds", () => {
+  it("20 → 50 → 100판을 offset 구간으로 받고, 앞 구간 캐시를 다시 쓴다", async () => {
+    const asked: string[] = [];
+    const fetchImpl = (async (url: URL) => {
+      const offset = Number(url.searchParams.get("offset"));
+      const limit = Number(url.searchParams.get("limit"));
+      asked.push(`${offset}+${limit}`);
+      // 구간 경계에 새 경기가 끼어 19가 두 번 오는 경우
+      return new Response(JSON.stringify(Array.from({ length: limit }, (_, i) => `m${offset === 20 && i === 0 ? 19 : offset + i}`)), { status: 200 });
+    }) as unknown as typeof fetch;
+    const client = createNexonClient({ apiKey: "test", fetchImpl, store: memoryStore(), minIntervalMs: 0 });
+    const api = createRecordApi(client, memDb());
+    expect(await api.recentMatchIds("o", 50, 20)).toHaveLength(20);
+    const fifty = await api.recentMatchIds("o", 50, 50);
+    expect(fifty).toHaveLength(49);
+    expect(new Set(fifty).size).toBe(49);
+    expect(await api.recentMatchIds("o", 50, 100)).toHaveLength(99);
+    expect(asked).toEqual(["0+20", "20+30", "50+50"]);
+  });
+});
