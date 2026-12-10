@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { STAT_NAMES } from "../ovr";
+import { abilityHtml } from "./fixtures";
 import { collect, createRequester, probe, StopError, USER_AGENT, type Db, type Deps } from "./collect";
 
-const ABILITY = STAT_NAMES.map((n) => `<li><span>${n}</span><span>80</span></li>`).join("");
+const ABILITY = abilityHtml(() => "80");
 const INFO = (spid: number) => `<div class="_area_player_ability"></div>DataCenter.GetPlayerAbility(${spid}, 1);<span class="player">케인 <strong>0</strong>`;
 
 /** 가짜 시계·fetch. 응답은 respond가 정한다. 보낸 요청과 그때 시각을 남긴다. */

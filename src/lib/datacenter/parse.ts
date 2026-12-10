@@ -7,9 +7,6 @@ export class FormatError extends Error {}
 
 const decode = (s: string) =>
   s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-/** 태그를 지우고 공백으로 나눈 글 조각. */
-const tokens = (html: string) =>
-  decode(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ")).split(/\s+/).filter(Boolean);
 const toInt = (s: string) => Number(s.replace(/,/g, ""));
 
 export interface PlayerInfo {
@@ -41,39 +38,59 @@ export function parsePlayerInfo(html: string, spid: number): PlayerInfo {
 }
 
 export interface PlayerAbility {
-  /** 1강 기준 세부 능력치 34종. 키는 src/lib/ovr의 한글 이름. */
+  /** 1강·팀컬러 없음 기준 세부 능력치 34종. 키는 src/lib/ovr의 한글 이름. */
   stats: Record<StatName, number>;
-  // shortcut: 아래 항목은 PlayerAbility 샘플이 없어 아직 null이다. probe 뒤 README의 "probe 다음 할 일"대로 채운다.
-  positions: string[] | null;
-  pay: number | null;
+  /** 넥슨이 계산해 보여 주는 포지션별 OVR(ovr_set). 키는 ST, LW, CF … GK. */
+  positionOvr: Record<string, number>;
+  /** 카드 대표 포지션(예: ST). */
+  position: string;
+  pay: number;
   height: number | null;
   weight: number | null;
-  foot: string | null;
-  traits: string[] | null;
+  /** 왼발·오른발 수준(1~5)과 주발. */
+  foot: { left: number; right: number; main: "L" | "R" } | null;
+  traits: string[];
 }
 
+const one = (re: RegExp, html: string) => re.exec(html)?.[1]?.trim() ?? null;
+
 /**
- * POST /datacenter/PlayerAbility 응답(HTML 조각).
- * shortcut: 실제 응답 샘플 없이 "능력치 이름 바로 뒤의 숫자"로 읽는다. probe 샘플로 확인하고 맞지 않으면 고친다.
+ * POST /datacenter/PlayerAbility 응답(HTML 조각). 2026-12-10 해리 케인 probe 샘플로 구조를 확인했다.
+ * 능력치는 `<li class="ab" data-positon=…><div class="txt">이름</div><div class="value …"> 값` 목록에서 읽는다.
+ * (글자만 훑으면 특성 "중거리 슛 선호"가 능력치 "중거리 슛"과 겹친다.)
  * 34종이 모두 정확히 한 번씩, 1~200 정수로 나오지 않으면 형식이 다르다고 보고 throw한다.
  */
 export function parsePlayerAbility(html: string, spid: number): PlayerAbility {
-  if (/<html[\s>]/i.test(html)) throw new FormatError(`PlayerAbility(${spid}): HTML 조각이 아니라 전체 페이지가 왔습니다(오류·점검·차단 페이지 가능).`);
-  const t = tokens(html);
+  const fail = (why: string) => new FormatError(`PlayerAbility(${spid}): ${why}`);
+  if (/<html[\s>]/i.test(html)) throw fail("HTML 조각이 아니라 전체 페이지가 왔습니다(오류·점검·차단 페이지 가능).");
+  const found = new Map<string, number[]>();
+  for (const m of html.matchAll(/<li class="ab"\s+data-positon="[^"]*">\s*<div class="txt">([^<]+)<\/div>\s*<div class="value[^"]*">\s*(\d+)/g)) {
+    // 넥슨은 "발리슛", "GK 반응속도"처럼 띄어쓰기가 우리 이름과 달라 공백을 빼고 맞춘다.
+    const k = decode(m[1]).replace(/\s+/g, "");
+    found.set(k, [...(found.get(k) ?? []), Number(m[2])]);
+  }
   const stats = {} as Record<StatName, number>;
   for (const name of STAT_NAMES) {
-    const parts = name.split(" ");
-    const hits: number[] = [];
-    for (let i = 0; i + parts.length < t.length; i++) {
-      // 'GK 위치 선정' 안의 '위치 선정', '슬라이딩 태클' 안의 '태클'은 세지 않는다.
-      if (!(STAT_NAMES as readonly string[]).includes(`${t[i - 1]} ${name}`) && parts.every((p, k) => t[i + k] === p)) hits.push(i + parts.length);
-    }
-    if (hits.length !== 1) throw new FormatError(`PlayerAbility(${spid}): '${name}'가 ${hits.length}번 나옵니다(1번이어야 함).`);
-    const v = Number(t[hits[0]]);
-    if (!Number.isInteger(v) || v < 1 || v > 200) throw new FormatError(`PlayerAbility(${spid}): '${name}' 값이 숫자가 아닙니다(${t[hits[0]]}).`);
-    stats[name] = v;
+    const v = found.get(name.replace(/\s+/g, "")) ?? [];
+    if (v.length !== 1) throw fail(`'${name}'가 ${v.length}번 나옵니다(1번이어야 함).`);
+    if (v[0] < 1 || v[0] > 200) throw fail(`'${name}' 값이 범위 밖입니다(${v[0]}).`);
+    stats[name] = v[0];
   }
-  return { stats, positions: null, pay: null, height: null, weight: null, foot: null, traits: null };
+  const positionOvr = Object.fromEntries([...html.matchAll(/<div class="position (\w+) value">(\d+)<\/div>/g)].map((m) => [m[1].toUpperCase(), Number(m[2])]));
+  if (Object.keys(positionOvr).length < 10) throw fail("포지션별 OVR(ovr_set)이 없습니다.");
+  const position = one(/<div class="playerCardInfoSide">[\s\S]*?<div class="position">\s*([A-Z]+)\s*<\/div>/, html);
+  const pay = Number(one(/<div class="pay">[\s\S]*?<span>(\d+)<\/span>/, html));
+  if (!position || !Number.isInteger(pay) || pay <= 0) throw fail("대표 포지션이나 급여를 찾지 못했습니다.");
+  const num = (cls: string) => {
+    const v = one(new RegExp(`<span class="etc ${cls}">(\\d+)`), html);
+    return v ? Number(v) : null;
+  };
+  const f = /<span class="etc foot">\s*(?:<strong>)?\s*L(\d)\s*(?:<\/strong>)?\s*[–-]\s*(?:<strong>)?\s*R(\d)/.exec(html);
+  const footBlock = one(/<span class="etc foot">([\s\S]*?)<\/span>/, html) ?? "";
+  const foot = f ? { left: Number(f[1]), right: Number(f[2]), main: (/<strong>\s*L/.test(footBlock) ? "L" : "R") as "L" | "R" } : null;
+  const skill = one(/<div class="skill_wrap">([\s\S]*?)<\/div>\s*<\/div>/, html) ?? one(/<div class="skill_wrap">([\s\S]*)/, html) ?? "";
+  const traits = [...skill.matchAll(/<span class="desc">([^<]+)<\/span>/g)].map((m) => decode(m[1].trim()));
+  return { stats, positionOvr, position, pay, height: num("height"), weight: num("weight"), foot, traits };
 }
 
 /**

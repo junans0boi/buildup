@@ -122,11 +122,12 @@ export async function targetSpids(db: Db, extra: number[]): Promise<number[]> {
 
 export async function saveAbility(db: Db, spid: number, a: PlayerAbility) {
   await db.query(
-    `insert into datacenter_player (spid, stats, positions, pay, height, weight, foot, traits, collected_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, now())
-     on conflict (spid) do update set stats = excluded.stats, positions = excluded.positions, pay = excluded.pay, height = excluded.height,
-       weight = excluded.weight, foot = excluded.foot, traits = excluded.traits, collected_at = now()`,
-    [spid, JSON.stringify(a.stats), a.positions, a.pay, a.height, a.weight, a.foot, a.traits],
+    `insert into datacenter_player (spid, stats, position, position_ovr, pay, height, weight, foot, foot_left, foot_right, traits, collected_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
+     on conflict (spid) do update set stats = excluded.stats, position = excluded.position, position_ovr = excluded.position_ovr, pay = excluded.pay,
+       height = excluded.height, weight = excluded.weight, foot = excluded.foot, foot_left = excluded.foot_left, foot_right = excluded.foot_right,
+       traits = excluded.traits, collected_at = now()`,
+    [spid, JSON.stringify(a.stats), a.position, JSON.stringify(a.positionOvr), a.pay, a.height, a.weight, a.foot?.main ?? null, a.foot?.left ?? null, a.foot?.right ?? null, a.traits],
   );
 }
 

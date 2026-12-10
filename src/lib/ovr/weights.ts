@@ -40,4 +40,5 @@ export const OVR_WEIGHTS: Record<OvrPosition, Weights> = {
 };
 
 /** 공식 표시 OVR과 직접 대조해 일치를 확인한 포지션(반다이크 spid 854203376). 나머지는 FIFA 18 표 그대로라 미검증. */
-export const VERIFIED_POSITIONS: readonly OvrPosition[] = ["ST", "CB", "CAM"];
+// 2026-12-10 넥슨 데이터센터 PlayerAbility(해리 케인 26TOTS)의 포지션별 OVR과 SW 빼고 모두 일치.
+export const VERIFIED_POSITIONS: readonly OvrPosition[] = ["ST", "CF", "LF", "RF", "LW", "RW", "CAM", "LM", "RM", "CM", "CDM", "LWB", "RWB", "LB", "RB", "CB", "GK"];

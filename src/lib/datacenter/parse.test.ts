@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAT_NAMES } from "../ovr";
+import { abilityHtml } from "./fixtures";
 import { blockReason, FormatError, parsePlayerAbility, parsePlayerInfo } from "./parse";
 
 // 실제 샘플(.cache/datacenter-samples/PlayerInfo-866202126.html, 저장소에 넣지 않음)에서 필요한 부분만 옮겼다.
@@ -41,21 +42,29 @@ describe("parsePlayerInfo", () => {
   });
 });
 
-const abilityHtml = (v: (i: number) => string) =>
-  `<ul>${STAT_NAMES.map((n, i) => `<li><span class="txt">${n}</span><span class="value">${v(i)}</span></li>`).join("")}</ul>`;
-
-describe("parsePlayerAbility (샘플 전 임시 형식)", () => {
-  it("능력치 이름 뒤 숫자를 34종 모두 읽는다", () => {
+describe("parsePlayerAbility", () => {
+  it("능력치 34종, 포지션별 OVR, 포지션·급여·체격·발·특성을 읽는다", () => {
     const a = parsePlayerAbility(abilityHtml((i) => String(60 + i)), 1);
     expect(a.stats["속력"]).toBe(60);
-    expect(a.stats["가속력"]).toBe(61); // '속력'과 섞이지 않는다
-    expect(a.stats["GK 위치 선정"]).toBe(60 + STAT_NAMES.length - 1);
-    expect(a.pay).toBeNull();
+    expect(a.stats["가속력"]).toBe(61);
+    expect(a.stats["중거리 슛"]).toBe(60 + STAT_NAMES.indexOf("중거리 슛")); // 특성 "중거리 슛 선호"와 섞이지 않는다
+    expect(a.stats["발리 슛"]).toBe(60 + STAT_NAMES.indexOf("발리 슛"));
+    expect(a.positionOvr).toMatchObject({ ST: 80, SW: 93, GK: 95 });
+    expect(a).toMatchObject({ position: "ST", pay: 34, height: 188, weight: 86, foot: { left: 5, right: 5, main: "R" }, traits: ["중거리 슛 선호"] });
   });
-  it("항목이 빠지거나 숫자가 아니거나 전체 페이지면 throw", () => {
+  it("항목이 빠지거나 두 번 나오거나 전체 페이지면 throw", () => {
     expect(() => parsePlayerAbility("<div>헤더</div>", 1)).toThrow(FormatError);
-    expect(() => parsePlayerAbility(abilityHtml(() => "-"), 1)).toThrow(FormatError);
+    expect(() => parsePlayerAbility(abilityHtml((i) => String(60 + i), abilityHtml(() => "70")), 1)).toThrow(FormatError);
     expect(() => parsePlayerAbility(`<html>${abilityHtml(() => "70")}</html>`, 1)).toThrow(FormatError);
+  });
+  const real = "/Volumes/WorkSpace/Project/buildup/.cache/datacenter-samples/PlayerAbility-866202126.html";
+  it.skipIf(!existsSync(real))("로컬 원본 샘플: 우리 OVR 공식이 넥슨 포지션별 OVR과 같다(SW 제외)", async () => {
+    const { calcOvr, VERIFIED_POSITIONS } = await import("../ovr");
+    const a = parsePlayerAbility(readFileSync(real, "utf8"), 866202126);
+    for (const p of VERIFIED_POSITIONS) {
+      const key = ({ LF: "CF", RF: "CF" } as Record<string, string>)[p] ?? p;
+      expect([p, calcOvr(a.stats, p)]).toEqual([p, a.positionOvr[key]]);
+    }
   });
 });
 

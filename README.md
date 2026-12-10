@@ -34,8 +34,7 @@ pnpm collect:datacenter --max=50 101000001 # 상한 조정, spid 추가
 - 다시 돌리지 않는다. 그날은 끝이다. 출력된 이유와 `.cache/datacenter-samples/`의 응답을 보고 판단한다.
 - 차단이면 수집과 해당 화면을 내리고 Open API 기능만 유지한다(SPEC.md 결정 6). 넥슨이 요청하면 `datacenter_player`를 지운다.
 
-probe 다음 할 일(`PlayerAbility-866202126.html`을 보고)
-1. `parsePlayerAbility`(`src/lib/datacenter/parse.ts`)의 능력치 읽기가 맞는지 확인한다. 지금은 "능력치 이름 바로 뒤 숫자"로 임시 구현돼 있고, 맞지 않으면 throw한다.
-2. 같은 함수의 `shortcut:` 항목(포지션, 급여, 키, 몸무게, 주발, 특성)을 응답 구조에 맞춰 채운다.
-3. 샘플에서 잘라낸 조각으로 `parse.test.ts`에 테스트를 넣고, `ovrByPosition` 결과가 공식 페이지의 포지션 OVR과 같은지 대조한다.
-4. 응답이 쿠키 없이는 비어 있거나 오류면 일반 수집을 돌리지 말고 방침을 다시 정한다.
+probe 결과(2026-12-10, 해리 케인)
+- 파서를 실제 응답 구조에 맞췄다(`src/lib/datacenter/parse.ts`). 능력치 34종, 넥슨 포지션별 OVR, 대표 포지션, 급여, 키·몸무게, 양발, 특성을 읽는다.
+- 우리 OVR 공식(`src/lib/ovr/`)이 넥슨 포지션별 OVR과 SW를 빼고 모두 같다. SW는 넥슨 값을 그대로 저장한다.
+- 형식이 바뀌면 파서가 throw하고 수집기는 멈춘다. 그때는 다시 `probe`로 샘플을 받아 고친다.
