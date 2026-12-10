@@ -3,41 +3,61 @@ import { CRITICAL, CUM_OVR, MAX_LEVEL, RECOVERY_NONE, RECOVERY_SAME, SUCCESS } f
 export type EnhanceConfig = {
   /** 동일 선수 재료의 강화. 0이면 다른 선수 재료(일반 복구표) */
   material: number;
-  /** 강화 부스트 게이지 1~100(%). 성공 확률 = 표 값 x 게이지 */
+  /** 재료로 채운 강화 부스트 게이지 1~100(%). 성공 확률 = 표 값 x 게이지 */
   gauge: number;
   /**
-   * 보호권 사용 여부. 비공식: 보호권 효과가 공식 확인되지 않아
-   * shortcut: "실패해도 강화가 떨어지지 않고 그대로"로 가정, 효과 확인되면 교체.
+   * BP 강화 등급 보호 확률 0~1. 실패했을 때 이 확률로 강화가 그대로 남는다(넥슨 공지 n4ArticleSN=5083: 보호 확률 0~100% 직접 설정).
+   * PROTECT_FROM강 미만 시도에는 적용되지 않는다.
    */
-  protect: boolean;
+  protect: number;
+  /**
+   * 이벤트 부스트(%). 비공식: 재료 게이지에 (1 + event/100)을 곱한다(FCGG "재료 2.4칸 + 이벤트 0.6칸"과 같은 방식).
+   * 넥슨 공지는 "게이지 25% 증가"라고만 써서 곱인지 합인지 확인되지 않는다.
+   */
+  event?: number;
 };
+
+/** 보호를 쓸 수 있는 첫 시도 = 5강->6강. 넥슨 공지 n4ArticleSN=6028(대상 클래스 5->6~7->8 확대), 그 밖의 선수는 8->9부터(5083). */
+export const PROTECT_FROM = 5;
 
 export type Transition = { to: number; p: number };
 
 const clampGauge = (g: number) => Math.min(100, Math.max(1, g));
 
+/** 실제 적용 게이지(%) = 재료 게이지 x (1 + 이벤트%), 100 상한 */
+export const effectiveGauge = (cfg: EnhanceConfig) => clampGauge(clampGauge(cfg.gauge) * (1 + (cfg.event ?? 0) / 100));
+
+/** i강 시도에 실제로 걸리는 보호 확률 */
+export const protectAt = (i: number, cfg: EnhanceConfig) => (i >= PROTECT_FROM ? Math.min(1, Math.max(0, cfg.protect)) : 0);
+
 /** i강 시도 1회의 결과 분포. to는 도착 강화(13 상한). 확률 합은 1. */
 export function transitions(i: number, cfg: EnhanceConfig): Transition[] {
-  const p = (SUCCESS[i] * clampGauge(cfg.gauge)) / 10000;
-  const c = (cfg.material > 0 ? (CRITICAL[`${i},${cfg.material}`] ?? 0) : 0) / 100;
+  const p = (SUCCESS[i] * effectiveGauge(cfg)) / 10000;
+  const q = protectAt(i, cfg);
+  // 공지 5083: 보호를 쓰면 같은 선수를 재료로 넣을 수 없다
+  const material = q > 0 ? 0 : cfg.material;
+  const c = (material > 0 ? (CRITICAL[`${i},${material}`] ?? 0) : 0) / 100;
   const out: Transition[] = [{ to: i + 1, p: p * (1 - c) }];
   if (c > 0) out.push({ to: Math.min(MAX_LEVEL, i + 2), p: p * c });
-  if (cfg.protect) out.push({ to: i, p: 1 - p });
-  else {
-    const rec = (cfg.material > 0 && RECOVERY_SAME[`${i},${cfg.material}`]) || RECOVERY_NONE[i];
-    rec.forEach((v, j) => v > 0 && out.push({ to: j + 1, p: ((1 - p) * v) / 100 }));
+  if (q > 0) out.push({ to: i, p: (1 - p) * q });
+  if (q < 1) {
+    const rec = (material > 0 && RECOVERY_SAME[`${i},${material}`]) || RECOVERY_NONE[i];
+    rec.forEach((v, j) => v > 0 && out.push({ to: j + 1, p: ((1 - p) * (1 - q) * v) / 100 }));
   }
   return out;
 }
 
-/** start강에서 goal강까지 평균 시도 횟수. (I-Q)E=1 을 가우스 소거로 푼다. */
-export function expectedAttempts(start: number, goal: number, cfg: EnhanceConfig): number {
+/** start강에서 goal강까지 평균 시도 횟수 */
+export const expectedAttempts = (start: number, goal: number, cfg: EnhanceConfig) => expectedCost(start, goal, cfg, () => 1);
+
+/** start강에서 goal강까지 평균 비용. costAt(i) = i강 시도 1회 비용. (I-Q)E=c 를 가우스 소거로 푼다. */
+export function expectedCost(start: number, goal: number, cfg: EnhanceConfig, costAt: (i: number) => number): number {
   if (goal <= start) return 0;
   const n = goal - 1;
   const A = Array.from({ length: n }, () => Array<number>(n + 1).fill(0));
   for (let i = 1; i <= n; i++) {
     A[i - 1][i - 1] += 1;
-    A[i - 1][n] = 1;
+    A[i - 1][n] = costAt(i);
     for (const t of transitions(i, cfg)) if (t.to <= n) A[i - 1][t.to - 1] -= t.p;
   }
   for (let c = 0; c < n; c++) {
@@ -81,9 +101,9 @@ export function attemptQuantiles(start: number, goal: number, cfg: EnhanceConfig
   return res;
 }
 
-/** 시도 1회당 드는 돈 = 재료값 + (보호권 쓰면) 보호권값 */
-export const costPerAttempt = (materialPrice: number, protectPrice: number, cfg: EnhanceConfig) =>
-  materialPrice + (cfg.protect ? protectPrice : 0);
+/** i강 시도 1회 비용 = 재료값 + 100% 보호 비용 x 보호 확률. 보호 비용은 확률에 비례(공지 5083: 50%면 절반). */
+export const costPerAttempt = (i: number, materialPrice: number, protectPrice: number, cfg: EnhanceConfig) =>
+  materialPrice + protectPrice * protectAt(i, cfg);
 
 export const cumOvr = (level: number) => CUM_OVR[level] ?? 0;
 
