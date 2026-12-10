@@ -16,7 +16,8 @@ export function SiteHeader() {
         <Link href="/analysis" className="text-[15px] font-bold text-white/75 hover:text-white">플레이 분석</Link>
         <Link href="/tier" className="text-[15px] font-bold text-white/75 hover:text-white">선수 티어</Link>
         <Link href="/enhance" className="text-[15px] font-bold text-white/75 hover:text-white">육성 계산기</Link>
-        <Link href="/fun" className="text-[15px] font-bold text-white/75 hover:text-white">재미</Link>
+        <Link href="/shop" className="text-[15px] font-bold text-white/75 hover:text-white">현질 계산</Link>
+        <Link href="/fun"className="text-[15px] font-bold text-white/75 hover:text-white">재미</Link>
       </nav>
     </header>
   );
