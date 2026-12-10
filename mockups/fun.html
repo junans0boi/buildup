@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>재미 — 빌드업</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="mock-banner">목업 화면입니다. 숫자는 모두 예시입니다.</div>
+
+<header class="bg-navy text-white sticky top-0 z-40">
+  <nav class="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+    <a href="index.html" class="flex items-baseline gap-2 shrink-0">
+      <span class="font-num text-2xl font-bold tracking-wide">BUILD<span class="text-lime">UP</span></span>
+      <span class="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+    </a>
+    <ul class="hidden lg:flex text-[15px] font-bold"><li><a href="player.html" class="block px-3 py-5 text-white/75 hover:text-white">선수 찾기</a></li><li><a href="squad.html" class="block px-3 py-5 text-white/75 hover:text-white">스쿼드 짜기</a></li><li><a href="record.html" class="block px-3 py-5 text-white/75 hover:text-white">전적 보기</a></li><li><a href="teamcolor.html" class="block px-3 py-5 text-white/75 hover:text-white">팀컬러</a></li><li><a href="manager.html" class="block px-3 py-5 text-white/75 hover:text-white">감독모드</a></li><li><a href="enhance.html" class="block px-3 py-5 text-white/75 hover:text-white">육성 계산기</a></li><li><a href="market.html" class="block px-3 py-5 text-white/75 hover:text-white">시세</a></li>
+      <li class="relative"><details class="group"><summary class="list-none cursor-pointer px-3 py-5 text-white border-b-4 border-lime">더보기</summary>
+        <ul class="absolute right-0 top-full w-44 bg-navy-2 py-2 shadow-lg"><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" aria-current="page" class="block px-4 py-2 text-lime">재미</a></li></ul></details></li>
+    </ul>
+    <form class="ml-auto hidden xl:block" action="player.html" role="search">
+      <label class="sr-only" for="q-top">선수 이름으로 찾기</label>
+      <input id="q-top" name="q" placeholder="선수 이름" class="w-44 h-10 px-4 bg-navy-2 border border-white/15 text-white placeholder:text-white/50">
+    </form>
+    <details class="lg:hidden ml-auto relative"><summary class="list-none cursor-pointer h-11 px-4 inline-flex items-center border border-white/30 font-bold">메뉴</summary>
+      <ul class="absolute right-0 top-full mt-2 w-48 bg-navy-2 py-2 shadow-lg text-[15px] font-bold"><li><a href="player.html" class="block px-4 py-2 hover:bg-navy">선수 찾기</a></li><li><a href="squad.html" class="block px-4 py-2 hover:bg-navy">스쿼드 짜기</a></li><li><a href="record.html" class="block px-4 py-2 hover:bg-navy">전적 보기</a></li><li><a href="teamcolor.html" class="block px-4 py-2 hover:bg-navy">팀컬러</a></li><li><a href="manager.html" class="block px-4 py-2 hover:bg-navy">감독모드</a></li><li><a href="enhance.html" class="block px-4 py-2 hover:bg-navy">육성 계산기</a></li><li><a href="market.html" class="block px-4 py-2 hover:bg-navy">시세</a></li><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" aria-current="page" class="block px-4 py-2 text-lime">재미</a></li></ul></details>
+  </nav>
+</header>
+
+<section class="band band-cut">
+  <div class="max-w-page mx-auto px-5 pt-10 pb-16">
+    <h1 class="text-[30px] sm:text-[38px] leading-tight font-black tracking-tight">재미</h1>
+    <p class="mt-2 text-white/75 max-w-[40em]">쉬어 가는 곳이에요. 상점 연습실, 반응 속도 게임, 선수 키우기, 현질 안 했다면. 전부 가짜 데이터와 가짜 확률이에요.</p>
+  </div>
+</section>
+<main class="max-w-page mx-auto px-5 pt-8 pb-16 space-y-8">
+  <div class="tipbox"><p class="font-semibold">여기 결과는 실제 게임과 아무 상관이 없어요.</p><p class="text-[15px]">진짜 확률과 시세는 다른 화면에서 확인하세요. 아래는 연습과 구경용이에요.</p></div>
+  <nav aria-label="재미 바로가기"><ul class="flex flex-wrap gap-2 font-semibold">
+    <li><a href="#practice" class="inline-flex items-center h-11 px-4 border-2 border-line">상점 연습실</a></li><li><a href="#mini" class="inline-flex items-center h-11 px-4 border-2 border-line">미니게임</a></li><li><a href="#grow" class="inline-flex items-center h-11 px-4 border-2 border-line">선수 키우기</a></li><li><a href="#nopay" class="inline-flex items-center h-11 px-4 border-2 border-line">현질 안 했다면</a></li></ul></nav>
+
+  <section id="practice" class="panel" aria-labelledby="h1">
+    <h2 id="h1" class="panel-head text-xl px-6 pt-5">상점 연습실</h2>
+    <div class="p-6">
+      <p class="text-lg font-bold">가짜 <span class="term" tabindex="0">FC<span class="tip" role="tooltip">상점에서 쓰는 돈이에요. 여기서는 연습용 가짜 FC라서 진짜 돈이 나가지 않아요.</span></span>로 뽑기를 미리 해 봐요.</p>
+      <p class="mt-1 text-[15px] text-muted">칸을 누르면 한 번에 100 FC가 줄어요. 확률은 이 연습용으로 정한 예시(일반 70%, 희귀 25%, 최고 5%)예요.</p>
+      <div class="mt-4 flex flex-wrap items-center gap-4"><p>남은 가짜 FC <span id="fc" class="num text-2xl font-bold">1,000</span></p><button id="fc-reset" class="h-11 px-4 border-2 border-line font-semibold">다시 시작</button></div>
+      <div id="cells" class="mt-4 grid grid-cols-3 gap-2 max-w-sm"></div>
+      <p id="fc-res" class="mt-4 text-lg font-bold" aria-live="polite">칸을 골라 보세요.</p>
+      <p id="fc-sum" class="text-[15px] text-muted"></p>
+    </div>
+  </section>
+
+  <section id="mini" class="panel" aria-labelledby="h2">
+    <h2 id="h2" class="panel-head text-xl px-6 pt-5">미니게임: 반응 속도</h2>
+    <div class="p-6">
+      <p class="text-lg font-bold">네모가 초록으로 바뀌면 바로 눌러요.</p>
+      <p class="mt-1 text-[15px] text-muted">너무 일찍 누르면 다시 해야 해요. 점수는 저장하지 않아요.</p>
+      <button id="rx" class="mt-4 w-full max-w-sm h-24 border-2 border-line bg-bg text-xl font-black">시작하려면 누르세요</button>
+      <p id="rx-best" class="mt-3 text-[15px] text-muted" aria-live="polite">가장 빠른 기록: 아직 없어요</p>
+    </div>
+  </section>
+
+  <section id="grow" class="panel" aria-labelledby="h3">
+    <h2 id="h3" class="panel-head text-xl px-6 pt-5">선수 키우기</h2>
+    <div class="p-6">
+      <p class="text-lg font-bold">15세 유망주를 5주 동안 키워 봐요.</p>
+      <p class="mt-1 text-[15px] text-muted">주마다 훈련 하나를 고르면 <span class="term" tabindex="0">OVR<span class="tip" role="tooltip">선수의 종합 점수예요. 같은 선수도 포지션마다 달라요.</span></span>이 올라요. 오르는 폭은 예시예요.</p>
+      <div class="mt-4 panel p-5 max-w-md">
+        <p class="font-bold">예시 유망주, ST, 15세</p>
+        <p class="mt-1">OVR <span id="g-ovr" class="num text-3xl font-extrabold">52</span> <span id="g-wk" class="text-[15px] text-muted num">0 / 5주</span></p>
+        <span class="bar block mt-2"><i id="g-bar" style="width:0%"></i></span>
+      </div>
+      <div id="g-btns" class="mt-4 flex flex-wrap gap-2">
+        <button data-t="슛 훈련" data-a="3" class="gb h-11 px-4 border-2 border-line font-semibold">슛 훈련</button>
+        <button data-t="체력 훈련" data-a="2" class="gb h-11 px-4 border-2 border-line font-semibold">체력 훈련</button>
+        <button data-t="휴식" data-a="1" class="gb h-11 px-4 border-2 border-line font-semibold">휴식</button>
+        <button id="g-reset" class="h-11 px-3 text-muted font-semibold underline underline-offset-4">처음부터</button>
+      </div>
+      <p id="g-res" class="mt-4 text-[15px]" aria-live="polite">훈련을 골라 보세요.</p>
+    </div>
+  </section>
+
+  <section id="nopay" class="panel" aria-labelledby="h4">
+    <h2 id="h4" class="panel-head text-xl px-6 pt-5">현질 안 했다면 예시</h2>
+    <div class="p-6">
+      <p class="text-lg font-bold">예시 3건에 34,650 FC를 썼고, 받은 선수는 기댓값의 70%였어요.</p>
+      <p class="mt-1 text-[15px] text-muted">풀이: <span class="term" tabindex="0">기댓값<span class="tip" role="tooltip">확률을 곱해서 평균으로 얼마쯤 받을지 계산한 값이에요.</span></span>이 43 BP인데 실제로는 30 BP어치를 받았다는 뜻이에요. FC와 BP는 단위가 달라서 서로 바꾸지 않고, 같은 상품의 기댓값과만 비교해요.</p>
+      <ul class="mt-4 grid md:grid-cols-3 gap-4">
+        <li class="panel p-5"><p class="text-[15px] text-muted">선수팩 예시</p><p class="num text-xl font-bold">9,900 FC</p><p class="mt-1">받은 카드 <span class="num font-bold">7</span> BP, 기댓값 <span class="num">12</span> BP</p><p class="mt-1 font-bold text-warn">기댓값의 58%</p></li>
+        <li class="panel p-5"><p class="text-[15px] text-muted">상자 예시</p><p class="num text-xl font-bold">4,950 FC</p><p class="mt-1">받은 카드 <span class="num font-bold">9</span> BP, 기댓값 <span class="num">6</span> BP</p><p class="mt-1 font-bold text-lime-ink">기댓값의 150%</p></li>
+        <li class="panel p-5"><p class="text-[15px] text-muted">스페셜 상점 예시</p><p class="num text-xl font-bold">19,800 FC</p><p class="mt-1">받은 카드 <span class="num font-bold">14</span> BP, 기댓값 <span class="num">25</span> BP</p><p class="mt-1 font-bold text-warn">기댓값의 56%</p></li>
+      </ul>
+      <p class="mt-4 text-[15px] text-muted">이 카드들은 가짜 예시예요. 내 구매 기록을 불러오는 기능은 없어요.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="bg-navy text-white/60 text-[15px]">
+  <div class="max-w-page mx-auto px-5 py-10 grid md:grid-cols-[1fr_1.6fr] gap-8">
+    <div>
+      <p class="font-num text-white text-2xl font-bold">BUILD<span class="text-lime">UP</span></p>
+      <p class="mt-1">FC온라인 초보 구단주를 위한 선수 키우기 도우미</p>
+      <p class="mt-4 text-white/80">만든 사람 <span class="font-bold text-white">SteadyToVivid Studio</span> (이준환)</p>
+      <p><a href="https://Steady2vivid.kro.kr" class="underline underline-offset-4 hover:text-lime">https://Steady2vivid.kro.kr</a></p>
+      <p>&copy; 2026 SteadyToVivid Studio</p>
+    </div>
+    <div class="space-y-2">
+      <p>이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API를 사용해 만들었습니다. Data based on NEXON Open API</p>
+      <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
+      <p><span class="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.</p>
+      <ul class="pt-3 flex flex-wrap gap-x-5 gap-y-1 font-bold text-white/85">
+        <li><a href="policy.html" class="hover:text-lime">데이터 이용 정책</a></li>
+        <li><a href="#" class="hover:text-lime">개인정보처리방침</a></li>
+        <li><a href="#" class="hover:text-lime">오픈소스 라이선스</a></li>
+        <li><a href="#" class="hover:text-lime">문의하기</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id), fmt = n => n.toLocaleString("ko-KR");
+// 상점 연습실
+let fc = 1000, got = { 일반: 0, 희귀: 0, 최고: 0 };
+function cells() { $("cells").innerHTML = Array.from({ length: 9 }, (_, i) => `<button class="cell h-16 border-2 border-line bg-white font-bold num" aria-label="${i + 1}번 칸">${i + 1}</button>`).join(""); }
+function pickCell(b) {
+  if (fc < 100 || b.disabled) return;
+  const r = Math.random(), g = r < 0.05 ? "최고" : r < 0.30 ? "희귀" : "일반";
+  fc -= 100; got[g]++; b.disabled = true; b.textContent = g; b.classList.add(g === "최고" ? "bg-lime" : "bg-bg");
+  $("fc").textContent = fmt(fc); $("fc-res").textContent = g + " 등급이 나왔어요.";
+  $("fc-sum").textContent = "지금까지 일반 " + got.일반 + ", 희귀 " + got.희귀 + ", 최고 " + got.최고 + (fc < 100 ? ". 가짜 FC를 다 썼어요. 다시 시작할 수 있어요." : "");
+}
+$("cells").onclick = e => { const b = e.target.closest(".cell"); if (b) pickCell(b); };
+$("fc-reset").onclick = () => { fc = 1000; got = { 일반: 0, 희귀: 0, 최고: 0 }; $("fc").textContent = "1,000"; $("fc-res").textContent = "칸을 골라 보세요."; $("fc-sum").textContent = ""; cells(); };
+cells();
+// 반응 속도
+let st = "idle", t0 = 0, tm = 0, best = 0; const rx = $("rx");
+rx.onclick = () => {
+  if (st === "idle") { st = "wait"; rx.textContent = "기다리세요..."; rx.className = rx.className.replace("bg-bg", "bg-white"); tm = setTimeout(() => { st = "go"; t0 = performance.now(); rx.textContent = "지금 누르세요"; rx.classList.replace("bg-white", "bg-lime"); }, 1000 + Math.random() * 2000); }
+  else if (st === "wait") { clearTimeout(tm); st = "idle"; rx.textContent = "너무 일찍 눌렀어요. 다시 해 보세요"; rx.classList.replace("bg-white", "bg-bg"); }
+  else { const ms = Math.round(performance.now() - t0); st = "idle"; best = best ? Math.min(best, ms) : ms; rx.textContent = ms + "ms. 다시 하려면 누르세요"; rx.classList.replace("bg-lime", "bg-bg"); $("rx-best").textContent = "가장 빠른 기록: " + best + "ms (200~300ms면 보통이에요)"; }
+};
+// 선수 키우기
+let wk = 0, ov = 52;
+const gb = () => document.querySelectorAll(".gb").forEach(b => b.disabled = wk >= 5);
+$("g-btns").onclick = e => {
+  const b = e.target.closest(".gb"); if (!b || wk >= 5) return;
+  wk++; ov += +b.dataset.a; $("g-ovr").textContent = ov; $("g-wk").textContent = wk + " / 5주"; $("g-bar").style.width = wk * 20 + "%";
+  $("g-res").textContent = wk + "주 차: " + b.dataset.t + "으로 OVR +" + b.dataset.a + (wk >= 5 ? ". 다 키웠어요. 마지막 OVR은 " + ov + "이에요(예시)." : "."); gb();
+};
+$("g-reset").onclick = () => { wk = 0; ov = 52; $("g-ovr").textContent = 52; $("g-wk").textContent = "0 / 5주"; $("g-bar").style.width = "0%"; $("g-res").textContent = "훈련을 골라 보세요."; gb(); };
+</script>
+</body>
+</html>

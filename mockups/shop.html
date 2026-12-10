@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>현질 효율 — 빌드업</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="overflow-x-clip">
+<div class="mock-banner">목업 화면입니다. 숫자는 모두 예시입니다.</div>
+
+<!-- 공통 헤더 -->
+<header class="bg-navy text-white sticky top-0 z-40">
+  <nav class="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+    <a href="index.html" class="flex items-baseline gap-2 shrink-0">
+      <span class="font-num text-2xl font-bold tracking-wide">BUILD<span class="text-lime">UP</span></span>
+      <span class="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+    </a>
+    <ul class="hidden lg:flex text-[15px] font-bold"><li><a href="player.html" class="block px-3 py-5 text-white/75 hover:text-white">선수 찾기</a></li><li><a href="squad.html" class="block px-3 py-5 text-white/75 hover:text-white">스쿼드 짜기</a></li><li><a href="record.html" class="block px-3 py-5 text-white/75 hover:text-white">전적 보기</a></li><li><a href="teamcolor.html" class="block px-3 py-5 text-white/75 hover:text-white">팀컬러</a></li><li><a href="manager.html" class="block px-3 py-5 text-white/75 hover:text-white">감독모드</a></li><li><a href="enhance.html" class="block px-3 py-5 text-white/75 hover:text-white">육성 계산기</a></li><li><a href="market.html" class="block px-3 py-5 text-white/75 hover:text-white">시세</a></li>
+      <li class="relative"><details class="group"><summary class="list-none cursor-pointer px-3 py-5 text-white border-b-4 border-lime">더보기</summary>
+        <ul class="absolute right-0 top-full w-44 bg-navy-2 py-2 shadow-lg"><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" aria-current="page" class="block px-4 py-2 text-lime">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details></li>
+    </ul>
+    <form class="ml-auto hidden xl:block" action="player.html" role="search">
+      <label class="sr-only" for="q-top">선수 이름으로 찾기</label>
+      <input id="q-top" name="q" placeholder="선수 이름" class="w-44 h-10 px-4 bg-navy-2 border border-white/15 text-white placeholder:text-white/50">
+    </form>
+    <details class="lg:hidden ml-auto relative"><summary class="list-none cursor-pointer h-11 px-4 inline-flex items-center border border-white/30 font-bold">메뉴</summary>
+      <ul class="absolute right-0 top-full mt-2 w-48 bg-navy-2 py-2 shadow-lg text-[15px] font-bold"><li><a href="player.html" class="block px-4 py-2 hover:bg-navy">선수 찾기</a></li><li><a href="squad.html" class="block px-4 py-2 hover:bg-navy">스쿼드 짜기</a></li><li><a href="record.html" class="block px-4 py-2 hover:bg-navy">전적 보기</a></li><li><a href="teamcolor.html" class="block px-4 py-2 hover:bg-navy">팀컬러</a></li><li><a href="manager.html" class="block px-4 py-2 hover:bg-navy">감독모드</a></li><li><a href="enhance.html" class="block px-4 py-2 hover:bg-navy">육성 계산기</a></li><li><a href="market.html" class="block px-4 py-2 hover:bg-navy">시세</a></li><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" aria-current="page" class="block px-4 py-2 text-lime">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details>
+  </nav>
+</header>
+
+<section class="band band-cut">
+  <div class="max-w-page mx-auto px-5 pt-10 pb-16">
+    <h1 class="text-[30px] sm:text-[38px] leading-tight font-black tracking-tight">현질 효율</h1>
+    <p class="mt-2 text-white/75 max-w-[40em]">FC를 쓰기 전에, 어느 상품이 가장 많이 돌려주는지 비교해요. 같은 FC로 얼마나 이득인지 한눈에 보여 드려요.</p>
+    <ol class="steps mt-6 max-w-2xl max-sm:flex-col" aria-label="지금 할 일">
+      <li aria-current="step">1. 내 FC 넣기</li>
+      <li>2. 효율 순위 보기</li>
+      <li>3. 선수팩 기댓값 확인</li>
+    </ol>
+  </div>
+</section>
+
+<main class="max-w-page mx-auto px-5 pt-8 pb-16 space-y-8">
+  <div id="tip" class="tipbox flex items-start justify-between gap-3">
+    <p>이 화면의 상품, 가격, 시세는 모두 <span class="font-semibold">예시</span>예요. 진짜 숫자는 넥슨 확률 공개 페이지의 확률과 공식 시세를 합쳐서 계산할 예정이에요.</p>
+    <button id="tip-x" class="shrink-0 h-11 px-3 font-semibold underline underline-offset-4">닫기</button>
+  </div>
+
+  <section class="panel p-6" aria-label="결론" aria-live="polite">
+    <p id="verdict" class="text-xl sm:text-2xl font-extrabold leading-snug"></p>
+    <p id="verdict2" class="mt-2 text-[15px] text-muted"></p>
+    <label class="mt-4 block max-w-xs"><span class="font-semibold">내가 가진 <span class="term" tabindex="0">FC<span class="tip" role="tooltip">넥슨 캐시를 바꿔서 쓰는 FC온라인 유료 재화. 10캐시가 1 FC예요.</span></span></span>
+      <input id="mine" type="number" min="0" step="100" value="10000" class="mt-1 w-full h-11 px-3 border-2 border-line bg-white font-semibold num text-base"></label>
+  </section>
+
+  <section class="panel p-6" aria-labelledby="h-rank">
+    <h2 id="h-rank" class="panel-head text-lg">1. 상품별 효율 순위</h2>
+    <p class="mt-1 text-[15px] text-muted">효율은 <span class="term" tabindex="0">기댓값<span class="tip" role="tooltip">여러 번 샀을 때 한 번에 평균으로 돌려받는 값. 운이 좋거나 나쁜 것까지 섞은 평균이에요.</span></span>(BP)을 가격(FC)으로 나눈 값이에요. 클수록 FC 1개로 더 많이 돌려받아요.</p>
+    <ol id="rank" class="mt-4 divide-y divide-line border-y border-line"></ol>
+    <p class="mt-3 text-[15px] text-muted">첫 상품(99,000캐시, 9,900 FC)만 다른 사이트에서 본 값이고, 나머지는 예시예요. 시세 시점이 다르면 같은 상품도 효율이 조금씩 달라져요.</p>
+  </section>
+
+  <div class="grid lg:grid-cols-2 gap-8 items-start">
+    <section class="panel p-6" aria-labelledby="h-pack">
+      <h2 id="h-pack" class="panel-head text-lg">2. 선수팩 기댓값</h2>
+      <p id="pack-v" class="mt-2 text-xl font-extrabold" aria-live="polite"></p>
+      <p id="pack-v2" class="text-[15px] text-muted"></p>
+      <label class="mt-4 block max-w-xs"><span class="font-semibold">팩 1개 가격 (FC, 예시)</span>
+        <input id="pack-fc" type="number" min="1" step="100" value="1000" class="mt-1 w-full h-11 px-3 border-2 border-line bg-white font-semibold num text-base"></label>
+      <ul id="pack" class="mt-4 divide-y divide-line border-y border-line"></ul>
+      <p class="mt-3 text-[15px] text-muted">확률은 넥슨 확률 공개 페이지의 예(순위별 0.00442%, 0.0442%, 0.442%)를 따랐어요. 평균 시세는 예시이니 직접 고쳐 보세요. 표에 없는 나머지 카드는 시세 0으로 계산해요.</p>
+    </section>
+
+    <section class="panel p-6" aria-labelledby="h-box">
+      <h2 id="h-box" class="panel-head text-lg">3. 상자 기댓값</h2>
+      <p id="box-v" class="mt-2 text-xl font-extrabold" aria-live="polite"></p>
+      <p id="box-v2" class="text-[15px] text-muted"></p>
+      <label class="mt-4 block max-w-xs"><span class="font-semibold">상자 1개 가격 (FC, 예시)</span>
+        <input id="box-fc" type="number" min="1" step="100" value="500" class="mt-1 w-full h-11 px-3 border-2 border-line bg-white font-semibold num text-base"></label>
+      <ul id="box" class="mt-4 divide-y divide-line border-y border-line"></ul>
+      <p class="mt-3 text-[15px] text-muted">상자의 확률과 시세는 모두 예시예요. 실제 상자 확률은 넥슨 확률 공개 페이지에서 가져올 예정이에요.</p>
+    </section>
+  </div>
+</main>
+
+<!-- 공통 푸터 -->
+<footer class="bg-navy text-white/60 text-[15px]">
+  <div class="max-w-page mx-auto px-5 py-10 grid md:grid-cols-[1fr_1.6fr] gap-8">
+    <div>
+      <p class="font-num text-white text-2xl font-bold">BUILD<span class="text-lime">UP</span></p>
+      <p class="mt-1">FC온라인 초보 구단주를 위한 선수 키우기 도우미</p>
+      <p class="mt-4 text-white/80">만든 사람 <span class="font-bold text-white">SteadyToVivid Studio</span> (이준환)</p>
+      <p><a href="https://Steady2vivid.kro.kr" class="underline underline-offset-4 hover:text-lime">https://Steady2vivid.kro.kr</a></p>
+      <p>&copy; 2026 SteadyToVivid Studio</p>
+    </div>
+    <div class="space-y-2">
+      <p>이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API를 사용해 만들었습니다. Data based on NEXON Open API</p>
+      <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
+      <p><span class="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.</p>
+      <ul class="pt-3 flex flex-wrap gap-x-5 gap-y-1 font-bold text-white/85">
+        <li><a href="policy.html" class="hover:text-lime">데이터 이용 정책</a></li>
+        <li><a href="#" class="hover:text-lime">개인정보처리방침</a></li>
+        <li><a href="#" class="hover:text-lime">오픈소스 라이선스</a></li>
+        <li><a href="#" class="hover:text-lime">문의하기</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 0) => n.toLocaleString("ko-KR", { maximumFractionDigits: d });
+const eok = m => fmt(m / 10000, 2) + "억 BP"; // 만 BP 단위 입력
+
+// [이름, 가격 FC, 기댓값 만 BP, 출처 표시]
+const PRODUCTS = [
+  ["99,000캐시 상품", 9900, 147280, "다른 사이트 값"],
+  ["예시 상품 A (선수팩 묶음)", 5000, 61000, "예시"],
+  ["예시 상품 B (강화 재료 묶음)", 2000, 29500, "예시"],
+  ["예시 상품 C (상자 묶음)", 12000, 118000, "예시"],
+  ["예시 상품 D (선수팩 1개)", 1000, 6500, "예시"],
+].map(([n, fc, ev, src]) => ({ n, fc, ev, src, eff: ev * 10000 / fc })).sort((a, b) => b.eff - a.eff);
+
+function ranking() {
+  const mine = Math.max(0, +$("mine").value || 0), ok = PRODUCTS.filter(p => p.fc <= mine), best = ok[0];
+  $("verdict").innerHTML = best
+    ? `내 FC <span class="num">${fmt(mine)}</span>개로 살 수 있는 것 중에는 <span class="text-lime-ink">${best.n}</span>이 가장 효율이 좋아요.`
+    : `내 FC <span class="num">${fmt(mine)}</span>개로는 아래 상품을 아직 살 수 없어요.`;
+  $("verdict2").textContent = best
+    ? `쉽게 말해, FC 1개를 쓰면 평균 ${fmt(best.eff)} BP어치를 돌려받아요. 아래 순위는 예시 기준이에요.`
+    : "FC를 더 모으거나 가격이 낮은 상품을 찾아보세요.";
+  const top = PRODUCTS[0].eff;
+  $("rank").innerHTML = PRODUCTS.map((p, i) => `<li class="py-4 grid grid-cols-[2rem_1fr] gap-x-3 gap-y-1">
+    <span class="num text-xl font-extrabold ${i ? "text-muted" : "text-lime-ink"}">${i + 1}</span>
+    <div class="min-w-0"><p class="font-bold">${p.n} <span class="text-[15px] font-semibold text-muted">(${p.src})</span>
+      ${i === 0 ? '<span class="inline-block ml-1 px-2 bg-lime text-navy text-[15px] font-bold">효율 1위</span>' : ""}
+      ${p.fc <= mine ? '<span class="inline-block ml-1 px-2 bg-sky/20 text-ink text-[15px] font-semibold">내 FC로 살 수 있어요</span>' : ""}</p>
+      <p class="text-[15px]">가격 <span class="num font-bold">${fmt(p.fc)} FC</span>, 기댓값 <span class="num font-bold">${eok(p.ev)}</span></p>
+      <p class="text-[15px]">FC 1개당 <span class="num font-bold text-lime-ink">${fmt(p.eff)} BP</span> <span class="text-muted">(1위의 ${Math.round(p.eff / top * 100)}%)</span></p>
+      <span class="bar block mt-1 max-w-xs"><i style="width:${p.eff / top * 100}%"></i></span></div></li>`).join("");
+}
+
+// [이름, 개수, 카드 1장 확률 %, 평균 시세 억 BP]
+const PACK = [["순위 1~10위", 10, .00442, 500], ["순위 11~20위", 10, .0442, 80], ["순위 21~245위", 225, .442, 6]];
+const BOX = [["큰 당첨", 1, 2, 300], ["중간 당첨", 1, 18, 20], ["기본 보상", 1, 80, 1]];
+
+function evTable(id, vid, fcid, rows) {
+  const ul = $(id);
+  if (!ul.children.length) ul.innerHTML = rows.map(([n, c, p, pr], i) => `<li class="py-3">
+    <p class="font-semibold">${n} <span class="text-[15px] text-muted font-normal">${c > 1 ? c + "장, 한 장당 " : ""}확률 <span class="num">${p}%</span>${c > 1 ? ` (합 <span class="num">${+(c * p).toFixed(4)}%</span>)` : ""}</span></p>
+    <label class="mt-1 flex items-center gap-2 text-[15px]">평균 시세 <input data-i="${i}" type="number" min="0" step="1" value="${pr}" class="w-28 h-11 px-3 border-2 border-line bg-white font-semibold num text-base" aria-label="${n} 평균 시세 (억 BP)"> 억 BP</label></li>`).join("");
+  const pr = [...ul.querySelectorAll("input")].map(x => Math.max(0, +x.value || 0));
+  const ev = rows.reduce((s, [, c, p], i) => s + c * p / 100 * pr[i], 0), fc = Math.max(1, +$(fcid).value || 1);
+  $(vid).innerHTML = `한 번 열 때 평균 <span class="num text-lime-ink">${fmt(ev, 2)}억 BP</span>어치가 나와요.`;
+  $(vid + "2").textContent = `쉽게 말해, 많이 열수록 한 번에 평균 ${fmt(ev, 2)}억 BP로 수렴해요. FC 1개당으로 보면 약 ${fmt(ev * 100000000 / fc)} BP예요. 한두 번은 이보다 훨씬 낮을 수 있어요.`;
+}
+const packUp = () => evTable("pack", "pack-v", "pack-fc", PACK), boxUp = () => evTable("box", "box-v", "box-fc", BOX);
+$("mine").oninput = ranking;
+$("pack").oninput = $("pack-fc").oninput = packUp;
+$("box").oninput = $("box-fc").oninput = boxUp;
+$("tip-x").onclick = () => $("tip").remove();
+ranking(); packUp(); boxUp();
+</script>
+</body>
+</html>

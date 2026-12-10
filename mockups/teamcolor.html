@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀컬러 — 빌드업</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<style>html,body{overflow-x:clip}</style>
+</head>
+<body>
+<div class="mock-banner">목업 화면입니다. 숫자는 모두 예시입니다.</div>
+
+<!-- 공통 헤더 (다른 목업은 그대로 복사, 현재 메뉴 링크에 aria-current="page" 와 text-white border-b-4 border-lime; 더보기·모바일 메뉴 항목은 text-lime) -->
+<header class="bg-navy text-white sticky top-0 z-40">
+  <nav class="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+    <a href="index.html" class="flex items-baseline gap-2 shrink-0">
+      <span class="font-num text-2xl font-bold tracking-wide">BUILD<span class="text-lime">UP</span></span>
+      <span class="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+    </a>
+    <ul class="hidden lg:flex text-[15px] font-bold"><li><a href="player.html" class="block px-3 py-5 text-white/75 hover:text-white">선수 찾기</a></li><li><a href="squad.html" class="block px-3 py-5 text-white/75 hover:text-white">스쿼드 짜기</a></li><li><a href="record.html" class="block px-3 py-5 text-white/75 hover:text-white">전적 보기</a></li><li><a href="teamcolor.html" aria-current="page" class="block px-3 py-5 text-white border-b-4 border-lime">팀컬러</a></li><li><a href="manager.html" class="block px-3 py-5 text-white/75 hover:text-white">감독모드</a></li><li><a href="enhance.html" class="block px-3 py-5 text-white/75 hover:text-white">육성 계산기</a></li><li><a href="market.html" class="block px-3 py-5 text-white/75 hover:text-white">시세</a></li>
+      <li class="relative"><details class="group"><summary class="list-none cursor-pointer px-3 py-5 text-white/75 hover:text-white">더보기</summary>
+        <ul class="absolute right-0 top-full w-44 bg-navy-2 py-2 shadow-lg"><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details></li>
+    </ul>
+    <form class="ml-auto hidden xl:block" action="player.html" role="search">
+      <label class="sr-only" for="q-top">선수 이름으로 찾기</label>
+      <input id="q-top" name="q" placeholder="선수 이름" class="w-44 h-10 px-4 bg-navy-2 border border-white/15 text-white placeholder:text-white/50">
+    </form>
+    <details class="lg:hidden ml-auto relative"><summary class="list-none cursor-pointer h-11 px-4 inline-flex items-center border border-white/30 font-bold">메뉴</summary>
+      <ul class="absolute right-0 top-full mt-2 w-48 bg-navy-2 py-2 shadow-lg text-[15px] font-bold"><li><a href="player.html" class="block px-4 py-2 hover:bg-navy">선수 찾기</a></li><li><a href="squad.html" class="block px-4 py-2 hover:bg-navy">스쿼드 짜기</a></li><li><a href="record.html" class="block px-4 py-2 hover:bg-navy">전적 보기</a></li><li><a href="teamcolor.html" aria-current="page" class="block px-4 py-2 text-lime">팀컬러</a></li><li><a href="manager.html" class="block px-4 py-2 hover:bg-navy">감독모드</a></li><li><a href="enhance.html" class="block px-4 py-2 hover:bg-navy">육성 계산기</a></li><li><a href="market.html" class="block px-4 py-2 hover:bg-navy">시세</a></li><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details>
+  </nav>
+</header>
+
+<section class="band band-cut">
+  <div class="max-w-page mx-auto px-5 pt-10 pb-16">
+    <h1 class="text-[30px] sm:text-[38px] leading-tight font-black tracking-tight">팀컬러</h1>
+    <p class="mt-2 text-white/75 max-w-[40em]">팀컬러를 고르고 자리와 예산을 넣으면, 그 돈으로 가장 효율 좋은 선수를 순서대로 보여 드려요.</p>
+    <ol class="steps mt-6 max-w-2xl max-sm:flex-col" aria-label="지금 할 일">
+      <li aria-current="step">1. 팀컬러 고르기</li>
+      <li>2. 자리와 예산 넣기</li>
+      <li>3. 추천 선수 보기</li>
+    </ol>
+  </div>
+</section>
+
+<main class="max-w-page mx-auto px-5 pt-8 pb-16 space-y-8">
+  <div id="tip" class="tipbox flex items-start gap-3">
+    <p class="grow"><span class="font-bold">처음이라면</span> 아래 목록에서 팀컬러를 누르고, 2번 상자에서 자리와 예산만 정하세요. 나머지는 자동으로 계산해요.</p>
+    <button id="tip-x" class="shrink-0 h-11 px-3 font-semibold underline underline-offset-4">닫기</button>
+  </div>
+
+  <div class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 items-start">
+    <!-- 도감 + 픽률 -->
+    <section class="panel p-6" aria-labelledby="h-dogam">
+      <h2 id="h-dogam" class="panel-head text-xl">1. 팀컬러 도감과 픽률</h2>
+      <p class="mt-3 text-[15px] text-muted">같은 팀이나 나라에서 뛴 선수를 모으면 능력치가 올라요. 오른쪽 막대는 랭커가 얼마나 쓰는지예요(예시).</p>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <div class="grow min-w-[10rem]">
+          <label for="q" class="block font-semibold">이름으로 찾기</label>
+          <input id="q" type="search" placeholder="예: 토트넘" class="w-full h-11 px-3 border-2 border-line bg-white">
+        </div>
+        <div>
+          <label for="kind" class="block font-semibold">종류</label>
+          <select id="kind" class="h-11 px-3 border-2 border-line bg-white font-semibold"><option value="">전체</option><option>클럽</option><option>국가</option></select>
+        </div>
+      </div>
+      <ul id="dogam" class="mt-4 divide-y divide-line border-y border-line"></ul>
+      <p id="dogam-empty" class="hidden mt-4">찾는 팀컬러가 없어요. 글자를 줄여서 다시 찾아 보세요.</p>
+      <p class="mt-3 text-[15px] text-muted">클럽은 그 팀에서 뛴 적이 있으면 시기와 상관없이 적용돼요. 단계별 보너스는 나무위키 참고값이라 공식 데이터로 확인하기 전까지 <span class="font-semibold">예시</span>예요.</p>
+    </section>
+
+    <!-- 추천 -->
+    <section class="panel p-6 border-t-4 border-t-lime" aria-labelledby="h-rec">
+      <h2 id="h-rec" class="panel-head text-xl">2. 자리와 예산으로 추천받기</h2>
+      <form id="f" class="mt-4 grid sm:grid-cols-2 gap-4" onsubmit="return false">
+        <div class="sm:col-span-2">
+          <label for="tc" class="block font-semibold"><span class="term" tabindex="0">팀컬러<span class="tip" role="tooltip">같은 팀이나 나라 선수를 모으면 전체 능력치가 오르는 효과예요.</span></span></label>
+          <select id="tc" class="w-full h-11 px-3 border-2 border-line bg-white font-semibold"></select>
+        </div>
+        <div>
+          <label for="pos" class="block font-semibold">자리</label>
+          <select id="pos" class="w-full h-11 px-3 border-2 border-line bg-white font-semibold">
+            <option value="ST">공격수 ST</option><option value="W">윙어 LW RW</option><option value="CAM">공격형 미드필더 CAM</option><option value="CDM" selected>수비형 미드필더 CDM</option><option value="FB">풀백 LB RB</option><option value="CB">중앙 수비수 CB</option><option value="GK">골키퍼 GK</option>
+          </select>
+        </div>
+        <div>
+          <label for="budget" class="block font-semibold">쓸 수 있는 돈 <span class="text-muted font-normal">(억 BP)</span></label>
+          <input id="budget" type="number" inputmode="numeric" min="0" step="10" value="400" class="w-full h-11 px-3 border-2 border-line bg-white num">
+        </div>
+        <div>
+          <label for="step" class="block font-semibold"><span class="term" tabindex="0">모을 인원<span class="tip" role="tooltip">같은 팀컬러 선수를 몇 명 넣을지예요. 3명, 6명, 8명, 11명에서 보너스가 커져요.</span></span></label>
+          <select id="step" class="w-full h-11 px-3 border-2 border-line bg-white font-semibold num"><option value="1">3명 (+1)</option><option value="3" selected>6명 (+3)</option><option value="3">8명 (+3)</option><option value="4">11명 (+4)</option></select>
+        </div>
+        <div>
+          <label for="sort" class="block font-semibold">정렬</label>
+          <select id="sort" class="w-full h-11 px-3 border-2 border-line bg-white font-semibold"><option value="ovr">능력이 높은 순</option><option value="eff">돈 대비 높은 순</option></select>
+        </div>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-line" aria-live="polite">
+        <p id="answer" class="text-lg font-bold"></p>
+        <p id="easy" class="mt-1 text-[15px] text-muted"></p>
+        <ol id="list" class="mt-4 space-y-3"></ol>
+        <p id="none" class="hidden">이 예산으로 살 수 있는 선수가 없어요. 돈을 늘리거나 다른 자리를 골라 보세요.</p>
+      </div>
+      <p class="mt-4 text-[15px] text-muted">선수 능력과 가격은 모두 <span class="font-semibold">예시</span>예요. 실제 데이터가 붙으면 그 자리 핵심 능력치(OVR 비중이 큰 것)까지 함께 따져요.</p>
+    </section>
+  </div>
+</main>
+
+<!-- 공통 푸터 (다른 목업은 그대로 복사) -->
+<footer class="bg-navy text-white/60 text-[15px]">
+  <div class="max-w-page mx-auto px-5 py-10 grid md:grid-cols-[1fr_1.6fr] gap-8">
+    <div>
+      <p class="font-num text-white text-2xl font-bold">BUILD<span class="text-lime">UP</span></p>
+      <p class="mt-1">FC온라인 초보 구단주를 위한 선수 키우기 도우미</p>
+      <p class="mt-4 text-white/80">만든 사람 <span class="font-bold text-white">SteadyToVivid Studio</span> (이준환)</p>
+      <p><a href="https://Steady2vivid.kro.kr" class="underline underline-offset-4 hover:text-lime">https://Steady2vivid.kro.kr</a></p>
+      <p>&copy; 2026 SteadyToVivid Studio</p>
+    </div>
+    <div class="space-y-2">
+      <p>이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API를 사용해 만들었습니다. Data based on NEXON Open API</p>
+      <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
+      <p><span class="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.</p>
+      <ul class="pt-3 flex flex-wrap gap-x-5 gap-y-1 font-bold text-white/85">
+        <li><a href="policy.html" class="hover:text-lime">데이터 이용 정책</a></li>
+        <li><a href="#" class="hover:text-lime">개인정보처리방침</a></li>
+        <li><a href="#" class="hover:text-lime">오픈소스 라이선스</a></li>
+        <li><a href="#" class="hover:text-lime">문의하기</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+const IMG = id => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${id}.png`;
+// [id, 이름, 종류, 픽률(예시 %)]
+const TC = [["t","토트넘","클럽",14],["m","맨체스터 시티","클럽",19],["r","레알 마드리드","클럽",17],["c","첼시","클럽",9],["k","대한민국","국가",12],["f","프랑스","국가",15],["e","잉글랜드","국가",8]];
+// [이름, 자리, OVR, 가격(억 BP), 팀컬러들, 사진id]
+const PL = [
+["해리 케인","ST",112,820,"te",202126],["엘링 홀란","ST",113,1100,"m"],["올리비에 지루","ST",101,160,"cf"],["킬리안 음바페","W",115,1450,"rf",231747],
+["손흥민","W",109,540,"tk",200104],["필 포든","W",105,480,"me"],["라힘 스털링","W",100,150,"cme"],
+["케빈 더브라위너","CAM",108,600,"m"],["제임스 매디슨","CAM",102,210,"te"],["메이슨 마운트","CAM",100,140,"ce"],["이강인","CAM",101,190,"k"],
+["로드리","CDM",107,520,"m"],["은골로 캉테","CDM",106,380,"cf"],["피에르에밀 호이비에르","CDM",102,170,"t"],
+["미키 판더펜","CB",104,300,"t"],["김민재","CB",106,420,"k"],["하파엘 바란","CB",103,230,"rf"],["존 스톤스","CB",104,280,"me"],["티아구 시우바","CB",102,120,"c"],
+["벤 칠웰","FB",99,90,"ce"],["데스티니 우도지","FB",98,85,"t"],["카일 워커","FB",101,130,"me"],["김진수","FB",96,40,"k"],
+["위고 요리스","GK",100,110,"tf"],["에데르송","GK",105,340,"m"],["티보 쿠르투아","GK",106,380,"r"],["조현우","GK",97,60,"k"]];
+const CHIP = { ST: "fw", W: "fw", CAM: "mf", CDM: "mf", FB: "df", CB: "df", GK: "gk" };
+const $ = id => document.getElementById(id);
+const T = (w, tip) => `<span class="term" tabindex="0">${w}<span class="tip" role="tooltip">${tip}</span></span>`;
+let tc = "t";
+
+function dogam() {
+  const q = $("q").value.trim(), k = $("kind").value;
+  const rows = TC.filter(t => t[1].includes(q) && (!k || t[2] === k)).sort((a, b) => b[3] - a[3]);
+  $("dogam-empty").classList.toggle("hidden", rows.length > 0);
+  $("dogam").innerHTML = rows.map(([id, n, kind, p]) => `<li><button data-id="${id}" aria-pressed="${id === tc}" class="w-full min-h-[56px] py-2 px-2 text-left grid grid-cols-[1fr_auto] gap-x-3 items-center ${id === tc ? "bg-bg" : ""} hover:bg-bg">
+    <span class="font-bold">${n} <span class="cls text-muted ml-1">${kind}</span></span><span class="num font-bold">${p}%</span>
+    <span class="bar col-span-2 mt-1"><i style="width:${p * 4}%"></i></span></button></li>`).join("");
+}
+function recommend() {
+  const name = TC.find(t => t[0] === tc)[1], pos = $("pos").value, bonus = +$("step").value, budget = +$("budget").value || 0;
+  const stepTxt = $("step").selectedOptions[0].text;
+  const all = PL.filter(p => p[1] === pos && p[4].includes(tc)).map(p => ({ n: p[0], ovr: p[2], price: p[3], pid: p[5], use: p[2] + bonus, eff: (p[2] + bonus) / p[3] * 100 }));
+  const ok = all.filter(p => p.price <= budget).sort((a, b) => $("sort").value === "eff" ? b.eff - a.eff : b.use - a.use || a.price - b.price);
+  $("none").classList.toggle("hidden", ok.length > 0 || all.length === 0);
+  if (!ok.length) {
+    $("answer").textContent = all.length ? "예산이 모자라요. 가장 싼 선수가 " + Math.min(...all.map(p => p.price)) + "억이에요." : `${name}에는 이 자리의 예시 선수가 아직 없어요.`;
+    $("easy").textContent = ""; $("list").innerHTML = ""; return;
+  }
+  const best = ok[0];
+  $("answer").innerHTML = `${name} ${stepTxt}이면 ${budget}억으로는 <span class="text-lime-ink">${best.n}</span>이 가장 좋아요.`;
+  $("easy").innerHTML = `${T("적용 OVR", "팀컬러 보너스를 더한 뒤의 종합 능력치예요. 전체 능력치가 오르니 OVR도 비슷하게 올라요.")} <span class="num">${best.use}</span>은 원래 <span class="num">${best.ovr}</span>에 보너스 <span class="num">+${bonus}</span>를 더한 값이에요.`;
+  $("list").innerHTML = ok.map((p, i) => `<li class="border border-line p-3 grid grid-cols-[28px_52px_minmax(0,1fr)] gap-3 items-center ${i === 0 ? "border-l-4 border-l-lime" : ""}">
+    <span class="num text-xl font-bold text-muted">${i + 1}</span>
+    <span class="w-[52px] h-[52px] rounded-full bg-bg border border-line overflow-hidden grid place-items-center font-bold">${p.pid ? `<img class="w-full h-full object-cover object-top" src="${IMG(p.pid)}" alt="" onerror="this.remove()">` : p.n[0]}</span>
+    <div class="min-w-0"><p class="font-bold"><span class="pos ${CHIP[pos]} mr-1">${pos}</span>${p.n}</p>
+      <p class="text-[15px]">적용 OVR <span class="num font-bold">${p.use}</span>, 가격 <span class="num font-bold">${p.price}억</span></p>
+      <p class="text-[15px] text-muted">100억당 <span class="num">${p.eff.toFixed(1)}</span>점. 예산의 <span class="num">${Math.round(p.price / budget * 100)}%</span>를 써요.</p>
+      <span class="bar block mt-1 max-w-[220px]"><i style="width:${Math.round(p.price / budget * 100)}%"></i></span></div></li>`).join("");
+}
+function fillTc() { $("tc").innerHTML = TC.map(t => `<option value="${t[0]}" ${t[0] === tc ? "selected" : ""}>${t[1]}</option>`).join(""); }
+
+$("dogam").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; tc = b.dataset.id; fillTc(); dogam(); recommend(); });
+$("tc").addEventListener("change", e => { tc = e.target.value; dogam(); recommend(); });
+["q", "kind"].forEach(i => $(i).addEventListener("input", dogam));
+["pos", "budget", "step", "sort"].forEach(i => $(i).addEventListener("input", recommend));
+$("tip-x").addEventListener("click", () => $("tip").remove());
+fillTc(); dogam(); recommend();
+</script>
+</body>
+</html>

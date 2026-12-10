@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스쿼드 짜기 — 빌드업</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="mock-banner">목업 화면입니다. 숫자는 모두 예시입니다.</div>
+
+<!-- 공통 헤더 (다른 목업은 그대로 복사, 현재 메뉴 링크에 aria-current="page" 와 text-white border-b-4 border-lime; 더보기·모바일 메뉴 항목은 text-lime) -->
+<header class="bg-navy text-white sticky top-0 z-40">
+  <nav class="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+    <a href="index.html" class="flex items-baseline gap-2 shrink-0">
+      <span class="font-num text-2xl font-bold tracking-wide">BUILD<span class="text-lime">UP</span></span>
+      <span class="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+    </a>
+    <ul class="hidden lg:flex text-[15px] font-bold"><li><a href="player.html" class="block px-3 py-5 text-white/75 hover:text-white">선수 찾기</a></li><li><a href="squad.html" aria-current="page" class="block px-3 py-5 text-white border-b-4 border-lime">스쿼드 짜기</a></li><li><a href="record.html" class="block px-3 py-5 text-white/75 hover:text-white">전적 보기</a></li><li><a href="teamcolor.html" class="block px-3 py-5 text-white/75 hover:text-white">팀컬러</a></li><li><a href="manager.html" class="block px-3 py-5 text-white/75 hover:text-white">감독모드</a></li><li><a href="enhance.html" class="block px-3 py-5 text-white/75 hover:text-white">육성 계산기</a></li><li><a href="market.html" class="block px-3 py-5 text-white/75 hover:text-white">시세</a></li>
+      <li class="relative"><details class="group"><summary class="list-none cursor-pointer px-3 py-5 text-white/75 hover:text-white">더보기</summary>
+        <ul class="absolute right-0 top-full w-44 bg-navy-2 py-2 shadow-lg"><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details></li>
+    </ul>
+    <form class="ml-auto hidden xl:block" action="player.html" role="search">
+      <label class="sr-only" for="q-top">선수 이름으로 찾기</label>
+      <input id="q-top" name="q" placeholder="선수 이름" class="w-44 h-10 px-4 bg-navy-2 border border-white/15 text-white placeholder:text-white/50">
+    </form>
+    <details class="lg:hidden ml-auto relative"><summary class="list-none cursor-pointer h-11 px-4 inline-flex items-center border border-white/30 font-bold">메뉴</summary>
+      <ul class="absolute right-0 top-full mt-2 w-48 bg-navy-2 py-2 shadow-lg text-[15px] font-bold"><li><a href="player.html" class="block px-4 py-2 hover:bg-navy">선수 찾기</a></li><li><a href="squad.html" aria-current="page" class="block px-4 py-2 text-lime">스쿼드 짜기</a></li><li><a href="record.html" class="block px-4 py-2 hover:bg-navy">전적 보기</a></li><li><a href="teamcolor.html" class="block px-4 py-2 hover:bg-navy">팀컬러</a></li><li><a href="manager.html" class="block px-4 py-2 hover:bg-navy">감독모드</a></li><li><a href="enhance.html" class="block px-4 py-2 hover:bg-navy">육성 계산기</a></li><li><a href="market.html" class="block px-4 py-2 hover:bg-navy">시세</a></li><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details>
+  </nav>
+</header>
+
+<section class="band band-cut">
+  <div class="max-w-page mx-auto px-5 pt-10 pb-16">
+    <h1 class="text-[30px] sm:text-[38px] leading-tight font-black tracking-tight">스쿼드 짜기</h1>
+    <p class="mt-2 text-white/75 max-w-[40em]">자리를 누르면 그 선수를 어떻게 키울지 바로 보여 드려요. 특성, 훈련코치, 집중훈련을 랭커들의 선택과 함께 알려드려요.</p>
+    <ol class="steps mt-6 max-w-2xl max-sm:flex-col" aria-label="지금 할 일">
+      <li class="done">1. 내 선수 찾기</li>
+      <li aria-current="step">2. 스쿼드 자리에 놓기</li>
+      <li>3. 추천대로 키우기</li>
+    </ol>
+  </div>
+</section>
+
+<main class="max-w-page mx-auto px-5 pt-8 pb-16">
+  <div class="grid lg:grid-cols-[minmax(0,1fr)_460px] gap-8 items-start">
+    <!-- 왼쪽: 포메이션 + 피치 + 합계 -->
+    <section aria-label="내 스쿼드">
+      <div class="flex flex-wrap items-center gap-3">
+        <label for="formation" class="font-semibold"><span class="term" tabindex="0">포메이션<span class="tip" role="tooltip">선수 11명을 어떤 모양으로 세울지 정한 배치. 숫자는 수비부터 공격까지 줄마다 선 인원이에요.</span></span></label>
+        <select id="formation" class="h-11 px-3  border-2 border-line bg-white font-semibold num">
+          <option selected>4-2-3-1</option><option>4-3-3</option><option>4-4-2</option><option>4-1-2-1-2</option>
+        </select>
+        <p class="text-[15px] text-muted">랭커 22%가 쓰는 배치예요.</p>
+      </div>
+
+      <div id="pitch" class="pitch relative mt-4 h-[600px] max-sm:h-[520px]">
+        <!-- top/left는 자리 중심. 4-2-3-1 -->
+        <button class="slot absolute -translate-x-1/2" style="top:3%;left:50%" data-slot="ST" aria-label="ST 해리 케인">
+          <span class="face"><img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p202126.png" alt="" onerror="this.remove()"></span><span>ST 케인</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:21%;left:14%" data-slot="LW" aria-label="LW 손흥민">
+          <span class="face"><img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" onerror="this.remove()"></span><span>LW 손흥민</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:25%;left:50%" data-slot="CAM" aria-label="CAM 빈 자리">
+          <span class="face text-2xl">+</span><span>CAM</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:21%;left:86%" data-slot="RW" aria-label="RW 킬리안 음바페">
+          <span class="face"><img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p231747.png" alt="" onerror="this.remove()"></span><span>RW 음바페</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:45%;left:34%" data-slot="CDM" aria-label="CDM 루카 모드리치">
+          <span class="face font-bold text-ink">모</span><span>CDM 모드리치</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:45%;left:66%" data-slot="CDM2" aria-label="CDM 빈 자리">
+          <span class="face text-2xl">+</span><span>CDM</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:63%;left:12%" data-slot="LB" aria-label="LB 빈 자리">
+          <span class="face text-2xl">+</span><span>LB</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:67%;left:37%" data-slot="CB" aria-label="CB 미키 판더펜">
+          <span class="face font-bold text-ink">판</span><span>CB 판더펜</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:67%;left:63%" data-slot="CB2" aria-label="CB 빈 자리">
+          <span class="face text-2xl">+</span><span>CB</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:63%;left:88%" data-slot="RB" aria-label="RB 빈 자리">
+          <span class="face text-2xl">+</span><span>RB</span></button>
+        <button class="slot absolute -translate-x-1/2" style="top:84%;left:50%" data-slot="GK" aria-label="GK 빈 자리">
+          <span class="face text-2xl">+</span><span>GK</span></button>
+      </div>
+
+      <!-- 합계 -->
+      <dl class="mt-6 panel px-6 divide-y divide-line">
+        <div class="py-5 grid sm:grid-cols-[150px_1fr] gap-x-6 gap-y-1">
+          <dt class="font-bold"><span class="term" tabindex="0">급여<span class="tip" role="tooltip">선수마다 정해진 몸값 점수. 11명과 후보의 급여 합이 한도를 넘으면 스쿼드를 저장할 수 없어요.</span></span> 합계</dt>
+          <dd>
+            <p class="num text-xl font-bold">164 <span class="text-base font-semibold text-muted">/ 한도 250</span></p>
+            <span class="bar block mt-1 max-w-sm"><i style="width:66%"></i></span>
+            <p class="mt-1 text-[15px] text-muted">빈 자리 6곳에 평균 14씩 쓸 수 있어요.</p>
+          </dd>
+        </div>
+        <div class="py-5 grid sm:grid-cols-[150px_1fr] gap-x-6 gap-y-1">
+          <dt class="font-bold"><span class="term" tabindex="0">구단가치<span class="tip" role="tooltip">스쿼드 선수들의 시세를 더한 값. BP는 게임 안 돈이에요.</span></span></dt>
+          <dd>
+            <p class="num text-xl font-bold">1,286만 BP</p>
+            <p class="text-[15px] text-muted">지금 놓은 선수 5명을 이적시장에서 산다면 드는 돈이에요.</p>
+          </dd>
+        </div>
+        <div class="py-5 grid sm:grid-cols-[150px_1fr] gap-x-6 gap-y-1">
+          <dt class="font-bold"><span class="term" tabindex="0">팀컬러<span class="tip" role="tooltip">같은 팀이나 나라에서 뛴 선수를 모으면 능력치가 오르는 효과. 3명, 6명, 8명, 11명에서 단계가 올라요.</span></span></dt>
+          <dd>
+            <p class="text-lg font-bold">토트넘 4명: 전체 능력치 <span class="num text-lime-ink">+1</span></p>
+            <p class="text-[15px] text-muted">케인, 손흥민, 모드리치, 판더펜이 토트넘에서 뛴 적이 있어요.</p>
+            <p class="mt-2 text-[15px]"><span class="font-semibold">2명 더 넣으면 전체 +3이 돼요.</span> 빈 CB나 GK에 토트넘 출신을 놓으면 가장 쉬워요.
+              <a href="player.html?club=tottenham" class="text-lime-ink font-semibold underline underline-offset-4 whitespace-nowrap">토트넘 출신 찾기</a></p>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- 오른쪽: 추천 패널. lg 미만에서는 바텀시트 -->
+    <aside id="panel" aria-label="선택한 자리 추천" aria-live="polite"
+      class="panel border-t-4 border-t-lime lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto
+             max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[85vh] max-lg:overflow-y-auto max-lg:shadow-[0_-8px_24px_rgba(23,33,27,.12)]
+             max-lg:translate-y-full transition-transform">
+      <div id="panel-body" class="p-6"></div>
+    </aside>
+  </div>
+</main>
+
+<!-- 공통 푸터 (다른 목업은 그대로 복사) -->
+<footer class="bg-navy text-white/60 text-[15px]">
+  <div class="max-w-page mx-auto px-5 py-10 grid md:grid-cols-[1fr_1.6fr] gap-8">
+    <div>
+      <p class="font-num text-white text-2xl font-bold">BUILD<span class="text-lime">UP</span></p>
+      <p class="mt-1">FC온라인 초보 구단주를 위한 선수 키우기 도우미</p>
+      <p class="mt-4 text-white/80">만든 사람 <span class="font-bold text-white">SteadyToVivid Studio</span> (이준환)</p>
+      <p><a href="https://Steady2vivid.kro.kr" class="underline underline-offset-4 hover:text-lime">https://Steady2vivid.kro.kr</a></p>
+      <p>&copy; 2026 SteadyToVivid Studio</p>
+    </div>
+    <div class="space-y-2">
+      <p>이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API를 사용해 만들었습니다. Data based on NEXON Open API</p>
+      <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
+      <p><span class="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.</p>
+      <ul class="pt-3 flex flex-wrap gap-x-5 gap-y-1 font-bold text-white/85">
+        <li><a href="policy.html" class="hover:text-lime">데이터 이용 정책</a></li>
+        <li><a href="#" class="hover:text-lime">개인정보처리방침</a></li>
+        <li><a href="#" class="hover:text-lime">오픈소스 라이선스</a></li>
+        <li><a href="#" class="hover:text-lime">문의하기</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+// 강화 단계별로 모든 능력치에 더해지는 값 (docs/competitors/training-tactics.md)
+const BONUS = [0, 0, 1, 2, 4, 6, 8, 11, 15, 17, 19, 21, 24, 27];
+const IMG = id => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${id}.png`;
+const T = (w, tip) => `<span class="term" tabindex="0">${w}<span class="tip" role="tooltip">${tip}</span></span>`;
+
+// [능력치, 1강 값, OVR 비중]. 비중 합 100.
+const P = {
+  ST: { name: "해리 케인", pid: 202126, pos: "ST", usual: 8, n: 412,
+    stats: [["골 결정력",126,18],["위치 선정",123,13],["헤더",121,10],["볼 컨트롤",118,10],["슛 파워",125,10],["반응 속도",117,8],["드리블",117,7],["짧은 패스",111,5],["몸싸움",116,5],["속력",115,5],["가속력",115,4],["중거리 슛",125,3],["발리 슛",123,2],["커브",112,0]],
+    feel: ["속력","가속력","슛 파워","중거리 슛","골 결정력","커브"], feelWhy: "케인은 느린 편이라 속력과 가속력을 올리면 수비 뒷공간 침투가 눈에 띄게 나아져요.",
+    traits: [[5,"예리한 감아차기",52,"박스 밖 감아차기가 더 정확해져요. 중거리 슛이 좋은 케인과 잘 맞아요."],[8,"파워 헤더",44,"크로스를 머리로 받을 때 공이 더 세게 나가요."],[11,"승부욕",29,"지고 있을 때 몸싸움과 슛이 덜 흔들려요."]],
+    newT: [["라인 브레이커",46,"스루패스를 받으러 뛰어들 때 순간적으로 빨라져요. 느린 케인의 약점을 메워요."],["크로스 포쳐",27,"크로스 떨어지는 자리에 먼저 도착해요. 헤더 골이 늘어요."],["아크로바틱 피니셔",14,"발리와 원터치 슛이 더 정확해져요."]],
+    coach: [["골 결정력 + 위치 선정",31,"OVR 비중이 가장 큰 두 능력치라 슛 성공률이 바로 올라요."],["속력 + 가속력",24,"뛰는 속도가 올라 역습 때 체감이 커요."],["골 결정력 + 슛 파워",17,"중거리 슛을 자주 쏜다면 이 조합이 나아요."]] },
+  LW: { name: "손흥민", pid: 200104, pos: "LW", usual: 5, n: 268,
+    stats: [["드리블",121,16],["볼 컨트롤",117,14],["골 결정력",121,10],["크로스",108,9],["짧은 패스",112,9],["위치 선정",119,9],["가속력",124,7],["반응 속도",116,7],["속력",123,6],["시야",110,6],["중거리 슛",122,4],["민첩성",118,3],["슛 파워",120,0],["커브",114,0]],
+    feel: ["속력","가속력","골 결정력","중거리 슛","슛 파워","커브"], feelWhy: "손흥민은 빠르게 치고 들어가 양발로 슛을 쏘는 선수라 속도와 슛을 올리는 쪽이 체감이 커요.",
+    traits: [[5,"예리한 감아차기",61,"왼쪽에서 안으로 들어오며 감아 차는 슛이 더 정확해져요."],[8,"스피드 드리블러",38,"공을 몰고 뛸 때 속도가 덜 떨어져요."],[11,"양발잡이 슈터",22,"어느 발로 차도 슛이 흔들리지 않아요."]],
+    newT: [["스피드스터",49,"드리블하며 빈 공간으로 달릴 때 더 빨라져요. 손흥민의 역습과 잘 맞아요."],["라인 브레이커",31,"수비 뒤로 들어가는 스루패스를 더 빨리 받아요."],["트릭스터",11,"개인기로 수비를 속이는 동작이 다양해져요."]],
+    coach: [["드리블 + 볼 컨트롤",34,"윙어 OVR에서 비중이 가장 큰 두 능력치예요."],["골 결정력 + 슛 파워",23,"측면에서 직접 슛을 많이 쏜다면 골이 늘어요."],["속력 + 가속력",19,"이미 빠르지만 더 빨라지면 수비가 따라오기 어려워요."]] },
+  RW: { name: "킬리안 음바페", pid: 231747, pos: "RW", usual: 5, n: 133,
+    stats: [["드리블",126,16],["볼 컨트롤",121,14],["골 결정력",124,10],["크로스",110,9],["짧은 패스",113,9],["위치 선정",120,9],["가속력",131,7],["반응 속도",119,7],["속력",132,6],["시야",112,6],["중거리 슛",117,4],["민첩성",124,3],["슛 파워",121,0],["커브",108,0]],
+    feel: ["골 결정력","중거리 슛","슛 파워","커브","속력","가속력"], feelWhy: "음바페는 이미 아주 빨라서 속도보다 슛 쪽을 올려야 체감이 커요.",
+    traits: [[5,"예리한 감아차기",47,"오른쪽에서 안으로 꺾어 차는 슛이 더 정확해져요."],[8,"스피드 드리블러",41,"공을 몰고 뛸 때도 최고 속도를 유지해요."],[11,"아웃사이드 슈팅",18,"발 바깥쪽으로 감아 차는 슛을 쓸 수 있어요."]],
+    newT: [["라인 브레이커",52,"뒷공간 침투가 많은 음바페에게 가장 많이 달아요."],["스피드스터",30,"드리블 중 공간 질주가 더 빨라져요."],["트릭스터",9,"개인기로 수비를 따돌리는 동작이 늘어나요."]],
+    coach: [["드리블 + 볼 컨트롤",29,"윙어 OVR을 가장 많이 올리는 조합이에요."],["골 결정력 + 위치 선정",26,"빠르게 들어간 뒤 마무리를 확실하게 해 줘요."],["골 결정력 + 슛 파워",15,"먼 거리 슛까지 노린다면 이 조합이 나아요."]] },
+};
+// 사진 없는 자리: 이름만 있거나 빈 자리
+const OTHER = {
+  CDM: { name: "루카 모드리치", pos: "CDM" }, CB: { name: "미키 판더펜", pos: "CB" },
+  CAM: { pos: "CAM", top: [["마르틴 외데고르",29],["주드 벨링엄",21],["카카",12]] },
+  CDM2: { pos: "CDM", top: [["로드리",33],["파트리크 비에이라",18],["클로드 마켈렐레",11]] },
+  LB: { pos: "LB", top: [["테오 에르난데스",27],["알폰소 데이비스",22],["애슐리 콜",14]] },
+  CB2: { pos: "CB", top: [["버질 판데이크",31],["리오 퍼디낸드",17],["후벵 디아스",13]] },
+  RB: { pos: "RB", top: [["트렌트 알렉산더아널드",28],["카푸",19],["카일 워커",15]] },
+  GK: { pos: "GK", top: [["티보 쿠르투아",26],["위고 요리스",12],["알리송",11]] },
+};
+
+let cur = null, lv = 1, tr = {};
+const slots = () => lv >= 11 ? 6 : 5;
+const used = () => Object.values(tr).filter(Boolean).length;
+const ovr = add => Math.floor(cur.stats.reduce((s, [k, v, w]) => s + (v + BONUS[lv] + (add ? tr[k] || 0 : 0)) * w, 0) / 100);
+const evid = (pct) => `<div class="mt-1 flex items-center gap-2 text-[15px] text-muted"><span class="bar w-[140px] shrink-0"><i style="width:${pct}%"></i></span><span class="num whitespace-nowrap">랭커 ${pct}% 사용</span></div>`;
+
+function preset(kind) {
+  const keys = kind === "ovr" ? [...cur.stats].sort((a, b) => b[2] - a[2]).map(s => s[0]) : cur.feel;
+  tr = {}; keys.slice(0, slots()).forEach(k => tr[k] = 2);
+}
+function ovrOf(kind) { const keep = tr; preset(kind); const o = ovr(true); tr = keep; return o; }
+
+function renderTraining() {
+  const box = document.getElementById("train");
+  const base = ovr(false), after = ovr(true), oMax = ovrOf("ovr"), oFeel = ovrOf("feel");
+  const note = oMax === oFeel
+    ? `두 추천 모두 OVR이 <span class="num">${oMax}</span>이에요. 대부분 조합이 OVR +1이라, 경기에서 느낌이 달라지는 체감 추천을 권해요.`
+    : `이 선수는 OVR 최대가 <span class="num">${oMax - oFeel}</span> 더 높아요. OVR을 우선하면 OVR 최대를, 경기 체감을 우선하면 체감 추천을 고르세요.`;
+  box.innerHTML = `
+    <div class="flex flex-wrap gap-2">
+      <button data-preset="ovr" class="h-10 px-4  border-2 border-line font-semibold hover:border-navy">OVR 최대</button>
+      <button data-preset="feel" class="h-10 px-4 bg-lime text-navy font-black hover:brightness-105">체감 추천</button>
+      <button data-preset="clear" class="h-10 px-3 text-muted font-semibold underline underline-offset-4">비우기</button>
+    </div>
+    <p class="mt-2 text-[15px] text-muted">${cur.feelWhy}</p>
+    <div class="mt-4 flex items-baseline justify-between gap-3">
+      <p class="font-semibold">${cur.pos} OVR 지금 <span class="num text-2xl font-extrabold">${base}</span>, 훈련 후 <span class="num text-2xl font-extrabold text-lime-ink">${after}</span></p>
+      <p class="num text-[15px] text-muted whitespace-nowrap">칸 ${used()} / ${slots()} 사용</p>
+    </div>
+    <p class="mt-1 text-[15px] text-muted">${note}</p>
+    <table class="mt-4 w-full text-[15px]">
+      <thead class="text-muted text-left"><tr><th class="font-semibold pb-1">능력치</th><th class="font-semibold pb-1 text-right">${T("OVR 비중", "OVR을 계산할 때 이 능력치가 차지하는 몫(100 중). 클수록 OVR이 잘 올라요.")}</th><th class="font-semibold pb-1 text-right">지금</th><th class="font-semibold pb-1 text-right pr-1">훈련</th></tr></thead>
+      <tbody class="divide-y divide-line">${cur.stats.map(([k, v, w]) => {
+        const t = tr[k] || 0, canUp = t < 2 && (t > 0 || used() < slots());
+        return `<tr><td class="py-1.5 ${t ? "font-semibold" : ""}">${k}</td><td class="num text-right text-muted">${w || "-"}</td><td class="num text-right">${v + BONUS[lv] + t}</td>
+          <td class="py-1 text-right whitespace-nowrap"><button data-k="${k}" data-d="-1" aria-label="${k} 내리기" class="w-8 h-8  border border-line disabled:opacity-30" ${t ? "" : "disabled"}>−</button>
+          <span class="num inline-block w-8 text-center font-bold ${t ? "text-lime-ink" : "text-muted"}">${t ? "+" + t : "0"}</span><button data-k="${k}" data-d="1" aria-label="${k} 올리기" class="w-8 h-8  border border-line disabled:opacity-30" ${canUp ? "" : "disabled"}>+</button></td></tr>`;
+      }).join("")}</tbody>
+    </table>
+    <p class="mt-2 text-[15px] text-muted">한 능력치에 +2까지, ${lv >= 11 ? "11강 이상이라 6칸" : "10강 이하라 5칸"}까지 넣을 수 있어요. 게임에서 안 되는 배분은 막아 둘게요.</p>`;
+}
+
+function render() {
+  const b = document.getElementById("panel-body");
+  const close = `<button id="close" class="lg:hidden float-right -mt-2 -mr-2 h-10 px-3  text-muted font-semibold">닫기</button>`;
+  if (!cur.stats) {
+    const o = cur;
+    b.innerHTML = close + (o.name
+      ? `<p class="text-[15px] text-muted">${o.pos}에 놓은 선수</p><h2 class="text-2xl font-extrabold">${o.name}</h2>
+         <p class="mt-4">이 선수는 아직 추천을 보여 드리지 않아요. 이 선수를 쓴 랭커가 30명이 안 돼서 근거가 약하거든요.</p>
+         <a href="player.html?pos=${o.pos}" class="mt-4 inline-block text-lime-ink font-semibold underline underline-offset-4">다른 선수로 바꾸기</a>`
+      : `<h2 class="text-2xl font-extrabold">${o.pos} 자리가 비어 있어요</h2>
+         <p class="mt-1 text-muted">이번 주 랭커들이 이 자리에 많이 쓴 선수예요.</p>
+         <ol class="mt-4 divide-y divide-line border-y border-line">${o.top.map(([n, p], i) => `<li class="py-3 grid grid-cols-[20px_1fr_auto] gap-3 items-center"><span class="num text-muted font-bold">${i + 1}</span><span class="font-semibold">${n}</span>${evid(p).replace("mt-1 ", "")}</li>`).join("")}</ol>
+         <a href="player.html?pos=${o.pos}" class="mt-5 btn-go">${o.pos} 선수 찾기</a>`);
+    return;
+  }
+  const p = cur;
+  b.innerHTML = close + `
+    <div class="flex items-center gap-4">
+      <span class="w-16 h-16 rounded-full bg-bg border-2 border-line overflow-hidden shrink-0"><img class="w-full h-full object-cover object-top" src="${IMG(p.pid)}" alt="" onerror="this.remove()"></span>
+      <div class="min-w-0">
+        <p class="text-[15px] text-muted">${p.pos}에 놓은 선수</p>
+        <h2 class="text-2xl font-extrabold leading-tight">${p.name}</h2>
+      </div>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <label for="lv" class="font-semibold">${T("강화", "같은 선수를 합쳐 1강부터 13강까지 올리는 단계. 오를수록 모든 능력치가 커져요.")}</label>
+      <select id="lv" class="h-10 px-3  border-2 border-line bg-white font-semibold num">${Array.from({ length: 13 }, (_, i) => `<option value="${i + 1}" ${i + 1 === lv ? "selected" : ""}>${i + 1}강</option>`).join("")}</select>
+      <a href="player.html?pos=${p.pos}" class="text-lime-ink font-semibold underline underline-offset-4">다른 선수로 바꾸기</a>
+    </div>
+    <p class="mt-3 text-[15px] text-muted">근거는 공식 ${T("코치헬퍼", "넥슨 공식 홈페이지의 육성 도우미. 상위 랭커들이 이 선수에게 무엇을 골랐는지 보여 줘요.")}에서 이 선수를 쓴 ${T("랭커", "공식경기 1대1 순위가 높은 구단주.")} <span class="num">${p.n}</span>명의 선택이에요. 랭커들은 주로 <span class="num">${p.usual}</span>강으로 써요.</p>
+
+    <section class="mt-6 pt-5 border-t border-line">
+      <h3 class="text-lg font-bold">1. ${T("획득 특성", "강화가 5강, 8강, 11강에 닿을 때마다 한 칸씩 열려, 원하는 특성을 직접 고를 수 있어요.")}</h3>
+      <ul class="mt-2 space-y-4">${p.traits.map(([need, n, pct, why]) => `<li>
+        <p class="font-semibold"><span class="num inline-block min-w-[3.2rem] text-[15px] px-2 py-0.5 mr-1  ${lv >= need ? "bg-lime text-navy" : "bg-bg text-muted"}">${lv >= need ? need + "강 열림" : need + "강부터"}</span>${n}</p>
+        ${evid(pct)}<p class="text-[15px] text-muted">${why}</p></li>`).join("")}</ul>
+      ${lv < 5 ? `<p class="mt-3 text-[15px] text-warn">지금 ${lv}강이라 아직 열린 칸이 없어요. 5강이 되면 첫 칸부터 고르세요.</p>` : ""}
+    </section>
+
+    <section class="mt-6 pt-5 border-t border-line">
+      <h3 class="text-lg font-bold">2. ${T("신규특성", "선수에게 따로 달아 주는 능력. 특정 상황에서 움직임이 좋아집니다.")} 많이 단 3개</h3>
+      <ol class="mt-2 space-y-4">${p.newT.map(([n, pct, why]) => `<li><p class="font-semibold">${n}</p>${evid(pct)}<p class="text-[15px] text-muted">${why}</p></li>`).join("")}</ol>
+    </section>
+
+    <section class="mt-6 pt-5 border-t border-line">
+      <h3 class="text-lg font-bold">3. ${T("훈련코치", "경기 중 특정 능력치를 올려 주는 코치. 선수마다 정해진 칸에 끼웁니다.")} 조합 3개</h3>
+      <ol class="mt-2 space-y-4">${p.coach.map(([n, pct, why]) => `<li><p class="font-semibold">${n}</p>${evid(pct)}<p class="text-[15px] text-muted">${why}</p></li>`).join("")}</ol>
+    </section>
+
+    <section class="mt-6 pt-5 border-t border-line">
+      <h3 class="text-lg font-bold">4. ${T("집중훈련", "능력치 몇 개를 골라 +1이나 +2씩 올리는 훈련. 10강 이하는 5칸, 11강 이상은 6칸이에요.")}</h3>
+      <div id="train" class="mt-3"></div>
+    </section>`;
+  renderTraining();
+}
+
+function select(btn) {
+  document.querySelectorAll("#pitch .slot").forEach(s => s.classList.toggle("is-active", s === btn));
+  const key = btn.dataset.slot;
+  cur = P[key] || OTHER[key];
+  if (P[key]) { lv = 1; preset("feel"); }
+  render();
+  document.getElementById("panel").classList.remove("max-lg:translate-y-full");
+}
+
+document.getElementById("pitch").addEventListener("click", e => { const s = e.target.closest(".slot"); if (s) select(s); });
+document.getElementById("panel").addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "close") return document.getElementById("panel").classList.add("max-lg:translate-y-full");
+  if (t.dataset.preset) { t.dataset.preset === "clear" ? tr = {} : preset(t.dataset.preset); renderTraining(); }
+  if (t.dataset.k) { tr[t.dataset.k] = (tr[t.dataset.k] || 0) + +t.dataset.d; renderTraining(); }
+});
+document.getElementById("panel").addEventListener("change", e => {
+  if (e.target.id !== "lv") return;
+  lv = +e.target.value;
+  // 칸 수가 줄면 OVR 비중이 낮은 것부터 뺀다
+  while (used() > slots()) { const k = cur.stats.filter(s => tr[s[0]]).sort((a, b) => a[2] - b[2])[0][0]; delete tr[k]; }
+  render();
+});
+
+// PC에서는 케인을 기본 선택. 주소에 #LW처럼 자리를 붙이면 그 자리를 연다(모바일은 탭할 때만 시트가 열림).
+const start = document.querySelector(`[data-slot="${location.hash.slice(1)}"]`);
+select(start || document.querySelector('[data-slot="ST"]'));
+if (!start) document.getElementById("panel").classList.add("max-lg:translate-y-full");
+</script>
+</body>
+</html>

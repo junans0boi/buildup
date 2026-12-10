@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빌드업 - FC온라인 선수 키우기 도우미</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="mock-banner">목업 화면입니다. 숫자는 모두 예시입니다.</div>
+
+<!-- 공통 헤더 (다른 목업은 그대로 복사, 현재 메뉴 링크에 aria-current="page" 와 text-white border-b-4 border-lime; 더보기·모바일 메뉴 항목은 text-lime) -->
+<header class="bg-navy text-white sticky top-0 z-40">
+  <nav class="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+    <a href="index.html" class="flex items-baseline gap-2 shrink-0">
+      <span class="font-num text-2xl font-bold tracking-wide">BUILD<span class="text-lime">UP</span></span>
+      <span class="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+    </a>
+    <ul class="hidden lg:flex text-[15px] font-bold"><li><a href="player.html" class="block px-3 py-5 text-white/75 hover:text-white">선수 찾기</a></li><li><a href="squad.html" class="block px-3 py-5 text-white/75 hover:text-white">스쿼드 짜기</a></li><li><a href="record.html" aria-current="page" class="block px-3 py-5 text-white border-b-4 border-lime">전적 보기</a></li><li><a href="teamcolor.html" class="block px-3 py-5 text-white/75 hover:text-white">팀컬러</a></li><li><a href="manager.html" class="block px-3 py-5 text-white/75 hover:text-white">감독모드</a></li><li><a href="enhance.html" class="block px-3 py-5 text-white/75 hover:text-white">육성 계산기</a></li><li><a href="market.html" class="block px-3 py-5 text-white/75 hover:text-white">시세</a></li>
+      <li class="relative"><details class="group"><summary class="list-none cursor-pointer px-3 py-5 text-white/75 hover:text-white">더보기</summary>
+        <ul class="absolute right-0 top-full w-44 bg-navy-2 py-2 shadow-lg"><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details></li>
+    </ul>
+    <form class="ml-auto hidden xl:block" action="player.html" role="search">
+      <label class="sr-only" for="q-top">선수 이름으로 찾기</label>
+      <input id="q-top" name="q" placeholder="선수 이름" class="w-44 h-10 px-4 bg-navy-2 border border-white/15 text-white placeholder:text-white/50">
+    </form>
+    <details class="lg:hidden ml-auto relative"><summary class="list-none cursor-pointer h-11 px-4 inline-flex items-center border border-white/30 font-bold">메뉴</summary>
+      <ul class="absolute right-0 top-full mt-2 w-48 bg-navy-2 py-2 shadow-lg text-[15px] font-bold"><li><a href="player.html" class="block px-4 py-2 hover:bg-navy">선수 찾기</a></li><li><a href="squad.html" class="block px-4 py-2 hover:bg-navy">스쿼드 짜기</a></li><li><a href="record.html" aria-current="page" class="block px-4 py-2 text-lime">전적 보기</a></li><li><a href="teamcolor.html" class="block px-4 py-2 hover:bg-navy">팀컬러</a></li><li><a href="manager.html" class="block px-4 py-2 hover:bg-navy">감독모드</a></li><li><a href="enhance.html" class="block px-4 py-2 hover:bg-navy">육성 계산기</a></li><li><a href="market.html" class="block px-4 py-2 hover:bg-navy">시세</a></li><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details>
+  </nav>
+</header>
+
+<main>
+  <!-- 검색 + 프로필: /fconline/v1/id → /user/basic(닉네임, 레벨), /user/maxdivision(역대 최고 등급과 달성일) -->
+  <section class="band band-cut">
+    <div class="max-w-page mx-auto px-5 pt-10 pb-20">
+      <form action="record.html" role="search" class="max-w-lg">
+        <label for="nick" class="block text-[15px] font-bold text-white/80">FC온라인 닉네임</label>
+        <div class="mt-1 flex">
+          <input id="nick" name="nick" value="빌드업테스트" class="flex-1 min-w-0 h-12 px-4 bg-white text-ink">
+          <button class="h-12 px-6 bg-lime text-navy font-black">전적 보기</button>
+        </div>
+      </form>
+
+      <div class="mt-10 grid lg:grid-cols-[1fr_auto] gap-8 items-end">
+        <div>
+          <h1 class="text-[36px] sm:text-[52px] leading-[1.1] font-black tracking-tight break-all">빌드업테스트</h1>
+          <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/75">
+            <span><span class="term" tabindex="0">구단주 레벨<span class="tip" role="tooltip">경기를 할수록 오르는 계정 레벨이에요. 실력 점수와는 달라요.</span></span> <span class="num text-xl font-bold text-white">142</span></span>
+            <span>최근 경기는 대부분 패드로 했어요</span>
+          </p>
+        </div>
+
+        <ul class="grid sm:grid-cols-2 gap-3" aria-label="역대 최고 등급">
+          <li class="skew bg-navy-2 pl-6 pr-8 py-4 flex items-center gap-4 min-w-0">
+            <svg class="shrink-0" width="52" height="58" viewBox="0 0 52 58" aria-hidden="true">
+              <path d="M26 2 L49 12 V32 C49 45 38 53 26 56 C14 53 3 45 3 32 V12 Z" fill="var(--navy)" stroke="var(--lime)" stroke-width="3"/>
+              <path d="M14 22 L26 16 L38 22" fill="none" stroke="var(--lime)" stroke-width="3"/>
+              <text x="26" y="42" text-anchor="middle" fill="#fff" font-family="Chakra Petch" font-weight="700" font-size="18">2</text>
+            </svg>
+            <div>
+              <p class="text-[15px] text-white/65"><span class="term" tabindex="0">공식경기<span class="tip" role="tooltip">다른 구단주와 1:1로 붙는 순위 경기예요. 이기면 등급 점수가 올라요.</span></span> 역대 최고 <span class="term" tabindex="0">등급<span class="tip" role="tooltip">랭크 점수 구간이에요. 아마추어부터 슈퍼챔피언스까지 있어요. 지금 등급은 공개되지 않아 역대 최고만 보여 드려요.</span></span></p>
+              <p class="text-xl font-black">월드클래스 2</p>
+              <p class="num text-[15px] text-white/60">2026년 10월 14일 달성</p>
+            </div>
+          </li>
+          <li class="skew bg-navy-2 pl-6 pr-8 py-4 flex items-center gap-4 min-w-0">
+            <svg class="shrink-0" width="52" height="58" viewBox="0 0 52 58" aria-hidden="true">
+              <path d="M26 2 L49 12 V32 C49 45 38 53 26 56 C14 53 3 45 3 32 V12 Z" fill="var(--navy)" stroke="var(--sky)" stroke-width="3"/>
+              <path d="M14 22 L26 16 L38 22" fill="none" stroke="var(--sky)" stroke-width="3"/>
+              <text x="26" y="42" text-anchor="middle" fill="#fff" font-family="Chakra Petch" font-weight="700" font-size="18">1</text>
+            </svg>
+            <div>
+              <p class="text-[15px] text-white/65"><span class="term" tabindex="0">감독모드<span class="tip" role="tooltip">내가 직접 조작하지 않고 전술만 정해 AI끼리 붙이는 경기예요.</span></span> 역대 최고</p>
+              <p class="text-xl font-black">프로 1</p>
+              <p class="num text-[15px] text-white/60">2026년 8월 3일 달성</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="mt-8 border-l-4 border-lime bg-white/5 px-5 py-4">
+        <p class="text-[15px] font-bold text-lime">한 줄 요약</p>
+        <p class="mt-1 text-lg sm:text-xl font-bold">최근 20판은 이긴 게 더 많아요. 후반 실점만 줄이면 한 등급 올라갈 수 있어요.</p>
+      </div>
+      <p class="mt-3 text-[15px] text-white/60">게임 기록은 2시간 늦게 반영돼요. 방금 끝난 경기는 아직 안 보일 수 있어요.</p>
+    </div>
+  </section>
+
+  <!-- 지금 할 일 -->
+  <section class="max-w-page mx-auto px-5 -mt-8 relative" id="guide">
+    <div class="panel p-5 shadow-[0_8px_24px_rgba(14,26,43,.08)]">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="panel-head text-lg">전적은 이 순서로 보면 쉬워요</h2>
+        <button type="button" class="min-h-[44px] text-muted text-[15px] underline underline-offset-4" onclick="document.getElementById('guide').remove()">다음에 볼게요</button>
+      </div>
+      <ol class="steps mt-3 flex-col sm:flex-row">
+        <li class="done">1. 닉네임 넣기</li>
+        <li aria-current="step">2. 고칠 점 1개 고르기</li>
+        <li>3. 다음 경기에서 해 보기</li>
+        <li>4. 다시 와서 비교하기</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 요약: 최근 공식경기 20판 (/user/match + match-detail matchResult, shoot) -->
+  <section class="max-w-page mx-auto px-5 mt-10" aria-labelledby="sum-h">
+    <div class="panel overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 id="sum-h" class="font-black text-lg">최근 공식경기 <span class="num">20</span>판</h2>
+        <ol class="flex flex-wrap gap-1" aria-label="최근 20판 결과, 왼쪽이 가장 최근">
+          <li class="res-sq w">승</li><li class="res-sq l">패</li><li class="res-sq w">승</li><li class="res-sq d">무</li><li class="res-sq w">승</li>
+          <li class="res-sq w">승</li><li class="res-sq l">패</li><li class="res-sq w">승</li><li class="res-sq d">무</li><li class="res-sq w">승</li>
+          <li class="res-sq l">패</li><li class="res-sq w">승</li><li class="res-sq w">승</li><li class="res-sq l">패</li><li class="res-sq d">무</li>
+          <li class="res-sq w">승</li><li class="res-sq w">승</li><li class="res-sq l">패</li><li class="res-sq w">승</li><li class="res-sq l">패</li>
+        </ol>
+      </div>
+      <dl class="grid grid-cols-2 lg:grid-cols-4 divide-line [&>div]:border-line [&>div]:p-5 [&>div:nth-child(odd)]:border-r lg:[&>div]:border-r lg:[&>div:last-child]:border-r-0 [&>div:nth-child(-n+2)]:border-b lg:[&>div]:border-b-0">
+        <div class="col-span-2 lg:col-span-1">
+          <dt class="text-[15px] font-bold text-muted">승, 무, 패</dt>
+          <dd class="mt-2 flex gap-2">
+            <span class="res w num">승 <b class="text-2xl">11</b></span>
+            <span class="res d num">무 <b class="text-2xl">3</b></span>
+            <span class="res l num">패 <b class="text-2xl">6</b></span>
+          </dd>
+          <dd class="mt-2 text-[15px] text-muted">진 경기의 두 배 가까이 이겼어요.</dd>
+        </div>
+        <div>
+          <dt class="text-[15px] font-bold text-muted">승률</dt>
+          <dd class="num text-[44px] leading-none font-bold mt-2">55<span class="text-2xl">%</span></dd>
+          <dd class="mt-2 text-[15px] text-muted">비긴 경기도 빼지 않고 20판으로 나눴어요.</dd>
+        </div>
+        <div>
+          <dt class="text-[15px] font-bold text-muted">한 경기 평균 넣은 골</dt>
+          <dd class="num text-[44px] leading-none font-bold mt-2">2.1</dd>
+          <dd class="mt-2 text-[15px] text-muted">공격은 걱정하지 않아도 돼요.</dd>
+        </div>
+        <div class="border-r-0">
+          <dt class="text-[15px] font-bold text-muted">한 경기 평균 먹은 골</dt>
+          <dd class="num text-[44px] leading-none font-bold mt-2">1.6</dd>
+          <dd class="mt-2 text-[15px] text-muted">넣은 골보다 0.5골 적지만, 막판에 몰려요.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 약점 3개: warn 색은 여기서만(결과 칩 '패' 제외) -->
+  <section class="max-w-page mx-auto px-5 mt-10" aria-labelledby="weak-h">
+    <div class="panel">
+      <div class="px-6 pt-5">
+        <h2 id="weak-h" class="panel-head text-xl">이것부터 고쳐 보세요</h2>
+        <p class="mt-1 text-[15px] text-muted">승점을 많이 잃은 순서예요. 내 20판과 랭커 표본(공식경기 상위 100명의 최근 5경기)을 같은 기준으로 비교했어요.</p>
+      </div>
+      <ol class="mt-4 divide-y divide-line border-t border-line">
+        <li class="px-6 py-6 grid md:grid-cols-[52px_1fr_1fr] gap-x-6 gap-y-3">
+          <span class="skew w-12 h-12 grid place-items-center bg-warn text-white num text-2xl font-bold" aria-label="1순위">1</span>
+          <div>
+            <p class="text-lg font-black">후반 75분 이후에 실점이 몰려요</p>
+            <p class="text-muted">먹은 골 32개 중 13개가 75분 이후에 나왔어요. 비긴 3판은 모두 앞서다 여기서 따라잡혔어요.</p>
+            <div class="mt-3 grid grid-cols-[44px_1fr_48px] items-center gap-x-3 gap-y-1 text-[15px] max-w-sm">
+              <span class="font-bold">나</span><span class="bar mine"><i style="width:41%"></i></span><span class="num text-right font-bold text-warn">41%</span>
+              <span class="text-muted">랭커</span><span class="bar"><i style="width:22%"></i></span><span class="num text-right text-muted">22%</span>
+            </div>
+            <p class="mt-1 text-[15px] text-muted">75분 이후 실점 비율. 낮을수록 좋아요.</p>
+          </div>
+          <div class="tipbox self-start">
+            <p class="font-bold">이렇게 해 보세요</p>
+            <p class="mt-1 text-[15px]">70분쯤 앞서고 있으면 스루 패스(패드 Y) 대신 숏 패스(A)로 공을 돌리세요. 수비할 땐 LT를 누른 채 따라가며 거리만 유지하고, 태클은 공이 상대 발에서 떨어질 때만 하세요.</p>
+          </div>
+        </li>
+        <li class="px-6 py-6 grid md:grid-cols-[52px_1fr_1fr] gap-x-6 gap-y-3">
+          <span class="skew w-12 h-12 grid place-items-center bg-warn text-white num text-2xl font-bold" aria-label="2순위">2</span>
+          <div>
+            <p class="text-lg font-black">박스 밖 실점이 랭커보다 2배 많아요</p>
+            <p class="text-muted">먹은 골 32개 중 12개가 <span class="term" tabindex="0">페널티 박스<span class="tip" role="tooltip">골대 앞의 큰 네모 구역이에요. 이 밖에서 찬 슛을 중거리 슛이라고 해요.</span></span> 밖에서 맞은 슛이었어요.</p>
+            <div class="mt-3 grid grid-cols-[44px_1fr_48px] items-center gap-x-3 gap-y-1 text-[15px] max-w-sm">
+              <span class="font-bold">나</span><span class="bar mine"><i style="width:38%"></i></span><span class="num text-right font-bold text-warn">38%</span>
+              <span class="text-muted">랭커</span><span class="bar"><i style="width:19%"></i></span><span class="num text-right text-muted">19%</span>
+            </div>
+            <p class="mt-1 text-[15px] text-muted">박스 밖 실점 비율. 낮을수록 좋아요.</p>
+          </div>
+          <div class="tipbox self-start">
+            <p class="font-bold">이렇게 해 보세요</p>
+            <p class="mt-1 text-[15px]">상대가 박스 앞에서 공을 잡으면 LB로 가장 가까운 수비수로 바꾸고, 골대와 공 사이에 서세요. 바로 달려들지 말고 슛 길만 막아도 중거리 실점이 줄어요.</p>
+          </div>
+        </li>
+        <li class="px-6 py-6 grid md:grid-cols-[52px_1fr_1fr] gap-x-6 gap-y-3">
+          <span class="skew w-12 h-12 grid place-items-center bg-warn text-white num text-2xl font-bold" aria-label="3순위">3</span>
+          <div>
+            <p class="text-lg font-black">스루 패스가 자주 끊겨요</p>
+            <p class="text-muted">한 경기에 <span class="term" tabindex="0">스루 패스<span class="tip" role="tooltip">수비수 뒤 빈 공간으로 찔러 주는 패스예요. 성공하면 바로 골 기회가 나요.</span></span>를 평균 14번 시도해 6번 성공했어요.</p>
+            <div class="mt-3 grid grid-cols-[44px_1fr_48px] items-center gap-x-3 gap-y-1 text-[15px] max-w-sm">
+              <span class="font-bold">나</span><span class="bar mine"><i style="width:43%"></i></span><span class="num text-right font-bold text-warn">43%</span>
+              <span class="text-muted">랭커</span><span class="bar"><i style="width:64%"></i></span><span class="num text-right text-muted">64%</span>
+            </div>
+            <p class="mt-1 text-[15px] text-muted">스루 패스 성공률. 높을수록 좋아요.</p>
+          </div>
+          <div class="tipbox self-start">
+            <p class="font-bold">이렇게 해 보세요</p>
+            <p class="mt-1 text-[15px]">공격수가 수비수보다 한 발 앞서 뛰기 시작할 때만 Y를 누르세요. 앞이 막혔으면 A로 옆에 숏 패스를 주고 다시 기회를 만드세요.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="px-6 py-3 border-t border-line text-[15px] text-muted">버튼은 패드 기본 설정 기준이에요.</p>
+    </div>
+  </section>
+
+  <!-- 슛 지도: shootDetail x, y, type, result -->
+  <section class="max-w-page mx-auto px-5 mt-10" aria-labelledby="shot-h">
+    <div class="panel p-6 grid lg:grid-cols-[1.3fr_1fr] gap-8 items-start">
+      <div>
+        <h2 id="shot-h" class="panel-head text-xl">어디서 슛을 했나요</h2>
+        <p class="mt-1 text-[15px] text-muted">최근 20판에서 내가 찬 슛이에요. 위쪽이 상대 골대예요.</p>
+        <div id="shot-filter" role="group" aria-label="슛 종류" class="mt-4 flex flex-wrap gap-2 text-[15px] font-bold">
+          <button type="button" data-type="all" aria-pressed="true">전체</button>
+          <button type="button" data-type="1" aria-pressed="false">일반</button>
+          <button type="button" data-type="2" aria-pressed="false">감아차기</button>
+          <button type="button" data-type="3" aria-pressed="false">헤더</button>
+          <button type="button" data-type="6" aria-pressed="false">낮은 슛</button>
+          <button type="button" data-type="etc" aria-pressed="false">그 밖의 슛</button>
+        </div>
+        <svg id="shot-map" viewBox="-10 -24 700 559" class="mt-4 w-full max-w-[640px] bg-[#28804A]" role="img" aria-label="하프 피치 슛 지도">
+          <g id="stripes"></g>
+          <g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3">
+            <rect x="0" y="0" width="680" height="525"/>
+            <rect x="138.5" y="0" width="403" height="165"/>
+            <rect x="248.5" y="0" width="183" height="55"/>
+            <rect x="303.4" y="-14" width="73.2" height="14" stroke-opacity=".9"/>
+            <path d="M267 165 A91.5 91.5 0 0 0 413 165"/>
+            <path d="M248.5 525 A91.5 91.5 0 0 1 431.5 525"/>
+          </g>
+          <circle cx="340" cy="110" r="4" fill="#fff" fill-opacity=".7"/>
+          <g id="dots"></g>
+        </svg>
+        <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[15px]" aria-label="범례">
+          <li class="flex items-center gap-2"><svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><rect x="-12" y="-12" width="24" height="24" fill="#2E8B4E"/><circle r="7" fill="var(--lime)" stroke="var(--navy)" stroke-width="2"/></svg>동그라미: 골</li>
+          <li class="flex items-center gap-2"><svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><rect x="-12" y="-12" width="24" height="24" fill="#2E8B4E"/><path d="M0 -7 L7 6 L-7 6 Z" fill="#fff" stroke="var(--navy)" stroke-width="1.5"/></svg>세모: <span class="term" tabindex="0">유효슛<span class="tip" role="tooltip">골대 안으로 간 슛이에요. 골키퍼가 막았어도 유효슛이에요.</span></span>(못 넣음)</li>
+          <li class="flex items-center gap-2"><svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><rect x="-12" y="-12" width="24" height="24" fill="#2E8B4E"/><path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke="var(--navy)" stroke-width="2.5"/></svg>엑스: 빗나감</li>
+        </ul>
+      </div>
+      <div class="lg:pt-10">
+        <p class="num text-[40px] leading-tight font-bold" id="shot-total">슛 0개, 골 0개</p>
+        <p class="text-muted" id="shot-rate">슛 10개를 차면 0개가 골이 됐어요.</p>
+        <dl class="mt-6 space-y-5 text-[15px]">
+          <div>
+            <dt class="font-bold">박스 안 슛의 골 비율 <span class="num">31%</span></dt>
+            <dd class="mt-1 flex items-center gap-2 text-muted"><span class="bar flex-1"><i style="width:31%"></i></span><span class="num whitespace-nowrap">랭커 33%</span></dd>
+            <dd class="text-muted">박스 안에서는 랭커만큼 잘 넣고 있어요.</dd>
+          </div>
+          <div>
+            <dt class="font-bold">박스 밖 슛의 골 비율 <span class="num">6%</span></dt>
+            <dd class="mt-1 flex items-center gap-2 text-muted"><span class="bar flex-1"><i style="width:6%"></i></span><span class="num whitespace-nowrap">랭커 9%</span></dd>
+            <dd class="text-muted">중거리는 열여섯 번 차면 한 번 들어가요. 박스 안으로 한 번 더 들어가 보세요.</dd>
+          </div>
+          <div>
+            <dt class="font-bold">헤더 골 <span class="num">8개</span></dt>
+            <dd class="text-muted">크로스 뒤 헤더는 대부분 골 지역(작은 네모) 근처에서 들어갔어요.</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 최근 경기: /user/match + match-detail (matchEndType 1 몰수승, 2 몰수패) -->
+  <section class="max-w-page mx-auto px-5 mt-10 pb-16" aria-labelledby="match-h">
+    <div class="panel">
+      <div class="px-6 pt-5 pb-4">
+        <h2 id="match-h" class="panel-head text-xl">최근 경기</h2>
+        <p class="mt-1 text-[15px] text-muted">줄을 누르면 그 경기의 자세한 기록이 열려요.
+          <span class="term" tabindex="0">점유율<span class="tip" role="tooltip">경기 시간 중 내 팀이 공을 가지고 있던 비율이에요.</span></span>과
+          <span class="term" tabindex="0">평점<span class="tip" role="tooltip">경기에서 뛴 내 선수들의 평균 점수예요. 10점 만점이고 6점대면 보통이에요.</span></span>은 내 팀 기준이에요.</p>
+      </div>
+
+      <div class="hidden md:grid grid-cols-[56px_120px_1fr_90px_70px_32px] gap-x-4 px-6 py-2 bg-bg border-y border-line text-[15px] font-bold text-muted">
+        <span>결과</span><span>점수</span><span>상대</span><span>점유율</span><span>평점</span><span></span>
+      </div>
+
+      <details open class="group border-b border-line">
+        <summary class="match-row">
+          <span class="res w">승</span>
+          <span class="num text-3xl font-bold whitespace-nowrap">3 : 2</span>
+          <span class="min-w-0"><span class="block font-bold truncate">vs 수원삼성블루윙</span><span class="block num text-[15px] text-muted">12월 9일 21:14</span><span class="md:hidden block text-[15px] text-muted">점유율 <span class="num">54%</span>, 평점 <span class="num">7.1</span></span></span>
+          <span class="hidden md:block num text-lg">54%</span>
+          <span class="hidden md:block num text-lg">7.1</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+
+        <div class="px-6 pb-8 pt-2 grid lg:grid-cols-2 gap-x-12 gap-y-8 bg-bg/60 border-t border-line">
+          <!-- 득점 시간: shootDetail goalTime -->
+          <div class="lg:col-span-2 pt-4">
+            <h3 class="font-bold">골이 나온 시간</h3>
+            <div class="relative mt-10 mb-14 h-2 bg-line" aria-label="득점 타임라인">
+              <span class="absolute left-1/2 -top-2 h-6 border-l-2 border-muted/40" aria-hidden="true"></span>
+              <span class="absolute -bottom-12 left-0 text-[15px] text-muted num">0분</span>
+              <span class="absolute -bottom-12 left-1/2 -translate-x-1/2 text-[15px] text-muted num">45분</span>
+              <span class="absolute -bottom-12 right-0 text-[15px] text-muted num">90분</span>
+              <span class="absolute -top-8 -translate-x-1/2 text-[15px] font-bold num text-lime-ink" style="left:20%">18'</span>
+              <span class="absolute -top-1 -translate-x-1/2 w-4 h-4 rounded-full bg-lime border-2 border-navy" style="left:20%" title="내 골 18분"></span>
+              <span class="absolute -top-8 -translate-x-1/2 text-[15px] font-bold num text-lime-ink" style="left:46.7%">42'</span>
+              <span class="absolute -top-1 -translate-x-1/2 w-4 h-4 rounded-full bg-lime border-2 border-navy" style="left:46.7%" title="내 골 42분"></span>
+              <span class="absolute -top-1 -translate-x-1/2 w-4 h-4 bg-navy" style="left:63.3%" title="상대 골 57분"></span>
+              <span class="absolute top-4 -translate-x-1/2 text-[15px] font-bold num" style="left:63.3%">57'</span>
+              <span class="absolute -top-1 -translate-x-1/2 w-4 h-4 bg-navy" style="left:91.1%" title="상대 골 82분"></span>
+              <span class="absolute top-4 -translate-x-1/2 text-[15px] font-bold num" style="left:91.1%">82'</span>
+              <span class="absolute -top-8 -translate-x-1/2 text-[15px] font-bold num text-lime-ink" style="left:96%">88'</span>
+              <span class="absolute -top-1 -translate-x-1/2 w-4 h-4 rounded-full bg-lime border-2 border-navy" style="left:96%" title="내 골 88분"></span>
+            </div>
+            <p class="text-muted">위의 동그라미가 내 골, 아래 네모가 상대 골이에요. 2골 앞서다 82분에 따라잡혔고, 88분 골로 이겼어요.</p>
+          </div>
+
+          <div>
+            <h3 class="font-bold">슛</h3>
+            <p class="mt-2"><span class="num text-2xl font-bold">12</span> <span class="text-muted">개 중</span> <span class="num text-2xl font-bold">7</span> <span class="text-muted">개가 유효슛</span></p>
+            <p class="text-muted">상대는 9개 중 4개였어요. 골대를 더 자주 노렸어요.</p>
+
+            <h3 class="mt-6 font-bold">수비</h3>
+            <dl class="mt-2 grid grid-cols-2 gap-4">
+              <div><dt class="text-muted">태클 성공</dt><dd class="num text-xl font-bold">9 / 15</dd><dd class="text-muted">시도의 60%가 공을 뺏었어요.</dd></div>
+              <div><dt class="text-muted">블록 성공</dt><dd class="num text-xl font-bold">4 / 6</dd><dd class="text-muted">상대 슛 6번 중 4번을 몸으로 막았어요.</dd></div>
+            </dl>
+          </div>
+
+          <div>
+            <h3 class="font-bold">패스 종류별 성공률</h3>
+            <dl class="mt-2 grid grid-cols-[96px_1fr_80px] items-center gap-x-3 gap-y-2">
+              <dt>숏 패스</dt><dd class="bar"><i style="width:89%"></i></dd><dd class="num text-right">89% <span class="text-muted">(204)</span></dd>
+              <dt>롱 패스</dt><dd class="bar"><i style="width:62%"></i></dd><dd class="num text-right">62% <span class="text-muted">(13)</span></dd>
+              <dt>스루 패스</dt><dd class="bar"><i style="width:40%"></i></dd><dd class="num text-right">40% <span class="text-muted">(15)</span></dd>
+              <dt>로빙 스루</dt><dd class="bar"><i style="width:50%"></i></dd><dd class="num text-right">50% <span class="text-muted">(4)</span></dd>
+              <dt>드리븐 땅볼</dt><dd class="bar"><i style="width:71%"></i></dd><dd class="num text-right">71% <span class="text-muted">(7)</span></dd>
+              <dt>바운싱 롭</dt><dd class="bar"><i style="width:67%"></i></dd><dd class="num text-right">67% <span class="text-muted">(3)</span></dd>
+            </dl>
+            <p class="mt-2 text-[15px] text-muted">괄호 안은 시도 횟수예요. 스루 패스 15번 중 9번이 끊겼어요.</p>
+          </div>
+
+          <div class="lg:col-span-2">
+            <h3 class="font-bold">평점 높은 선수</h3>
+            <ol class="mt-3 grid sm:grid-cols-3 gap-3">
+              <li class="panel p-3 flex items-center gap-3">
+                <img class="w-14 h-14 bg-bg object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p202126.png" alt="" onerror="this.style.visibility='hidden'">
+                <div class="min-w-0"><p class="font-bold">해리 케인 <span class="num text-lime-ink">8.6</span></p><p class="mt-0.5 text-muted text-[15px]"><span class="pos fw">ST</span> <span class="grade gold">8강</span> 2골, 슛 5개 중 4개 유효슛</p></div>
+              </li>
+              <li class="panel p-3 flex items-center gap-3">
+                <img class="w-14 h-14 bg-bg object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" onerror="this.style.visibility='hidden'">
+                <div class="min-w-0"><p class="font-bold">손흥민 <span class="num text-lime-ink">7.9</span></p><p class="mt-0.5 text-muted text-[15px]"><span class="pos fw">LW</span> <span class="grade silver">5강</span> 1골 1도움</p></div>
+              </li>
+              <li class="panel p-3 flex items-center gap-3">
+                <img class="w-14 h-14 bg-bg object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p231747.png" alt="" onerror="this.style.visibility='hidden'">
+                <div class="min-w-0"><p class="font-bold">킬리안 음바페 <span class="num text-lime-ink">7.4</span></p><p class="mt-0.5 text-muted text-[15px]"><span class="pos fw">RW</span> <span class="grade silver">5강</span> 1도움, 드리블 8번 중 6번 성공</p></div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </details>
+
+      <details class="group border-b border-line">
+        <summary class="match-row">
+          <span class="res l">패</span>
+          <span class="num text-3xl font-bold whitespace-nowrap">1 : 2</span>
+          <span class="min-w-0"><span class="block font-bold truncate">vs 오늘만사는남자</span><span class="block num text-[15px] text-muted">12월 9일 20:41</span><span class="md:hidden block text-[15px] text-muted">점유율 <span class="num">47%</span>, 평점 <span class="num">6.3</span></span></span>
+          <span class="hidden md:block num text-lg">47%</span>
+          <span class="hidden md:block num text-lg">6.3</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <p class="px-6 pb-4 text-muted">목업에서는 첫 경기만 자세히 보여줘요.</p>
+      </details>
+
+      <details class="group border-b border-line">
+        <summary class="match-row">
+          <span class="res w">승</span>
+          <span class="num text-3xl font-bold whitespace-nowrap">3 : 0</span>
+          <span class="min-w-0"><span class="block font-bold truncate">vs 강등은없다</span><span class="block text-[15px] text-muted"><span class="num">12월 8일 23:02</span> <span class="cls text-ink ml-1"><span class="term" tabindex="0">몰수승<span class="tip" role="tooltip">상대가 경기 중에 나가서 이긴 경기예요. 점수는 3:0으로 기록되고, 약점 분석에서는 빼요.</span></span></span></span><span class="md:hidden block text-[15px] text-muted">점유율 <span class="num">61%</span>, 평점 <span class="num">6.8</span></span></span>
+          <span class="hidden md:block num text-lg">61%</span>
+          <span class="hidden md:block num text-lg">6.8</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <p class="px-6 pb-4 text-muted">목업에서는 첫 경기만 자세히 보여줘요.</p>
+      </details>
+
+      <details class="group border-b border-line">
+        <summary class="match-row">
+          <span class="res d">무</span>
+          <span class="num text-3xl font-bold whitespace-nowrap">2 : 2</span>
+          <span class="min-w-0"><span class="block font-bold truncate">vs 패드장인</span><span class="block num text-[15px] text-muted">12월 8일 22:37</span><span class="md:hidden block text-[15px] text-muted">점유율 <span class="num">50%</span>, 평점 <span class="num">6.6</span></span></span>
+          <span class="hidden md:block num text-lg">50%</span>
+          <span class="hidden md:block num text-lg">6.6</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <p class="px-6 pb-4 text-muted">목업에서는 첫 경기만 자세히 보여줘요.</p>
+      </details>
+
+      <details class="group">
+        <summary class="match-row">
+          <span class="res w">승</span>
+          <span class="num text-3xl font-bold whitespace-nowrap">4 : 1</span>
+          <span class="min-w-0"><span class="block font-bold truncate">vs 골키퍼는벽</span><span class="block num text-[15px] text-muted">12월 8일 22:05</span><span class="md:hidden block text-[15px] text-muted">점유율 <span class="num">58%</span>, 평점 <span class="num">7.3</span></span></span>
+          <span class="hidden md:block num text-lg">58%</span>
+          <span class="hidden md:block num text-lg">7.3</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <p class="px-6 pb-4 text-muted">목업에서는 첫 경기만 자세히 보여줘요.</p>
+      </details>
+
+      <div class="px-6 py-4 border-t border-line"><button type="button" class="btn-ghost text-navy">15판 더 보기</button></div>
+    </div>
+  </section>
+</main>
+
+<!-- 공통 푸터 (다른 목업은 그대로 복사) -->
+<footer class="bg-navy text-white/60 text-[15px]">
+  <div class="max-w-page mx-auto px-5 py-10 grid md:grid-cols-[1fr_1.6fr] gap-8">
+    <div>
+      <p class="font-num text-white text-2xl font-bold">BUILD<span class="text-lime">UP</span></p>
+      <p class="mt-1">FC온라인 초보 구단주를 위한 선수 키우기 도우미</p>
+      <p class="mt-4 text-white/80">만든 사람 <span class="font-bold text-white">SteadyToVivid Studio</span> (이준환)</p>
+      <p><a href="https://Steady2vivid.kro.kr" class="underline underline-offset-4 hover:text-lime">https://Steady2vivid.kro.kr</a></p>
+      <p>&copy; 2026 SteadyToVivid Studio</p>
+    </div>
+    <div class="space-y-2">
+      <p>이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API를 사용해 만들었습니다. Data based on NEXON Open API</p>
+      <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
+      <p><span class="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.</p>
+      <ul class="pt-3 flex flex-wrap gap-x-5 gap-y-1 font-bold text-white/85">
+        <li><a href="policy.html" class="hover:text-lime">데이터 이용 정책</a></li>
+        <li><a href="#" class="hover:text-lime">개인정보처리방침</a></li>
+        <li><a href="#" class="hover:text-lime">오픈소스 라이선스</a></li>
+        <li><a href="#" class="hover:text-lime">문의하기</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  /* 결과 칩: 승 라임(글자 navy), 무 회색, 패 warn */
+  .res { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px; font-weight: 900; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+  .res.w, .res-sq.w { background: var(--lime); color: var(--navy); }
+  .res.d, .res-sq.d { background: var(--line); color: var(--ink); }
+  .res.l, .res-sq.l { background: var(--warn); color: #fff; }
+  .res-sq { display: grid; place-items: center; width: 24px; height: 24px; font-size: 12px; font-weight: 800; }
+  .band .res-sq.d, .bg-navy .res-sq.d { background: #9AA6B2; color: var(--navy); }
+  .match-row { list-style: none; cursor: pointer; display: grid; grid-template-columns: 48px auto 1fr 24px; align-items: center; column-gap: 16px; min-height: 76px; padding: 12px 24px; }
+  .match-row:hover { background: var(--bg); }
+  @media (min-width: 768px) { .match-row { grid-template-columns: 56px 120px 1fr 90px 70px 32px; } }
+  summary::-webkit-details-marker { display: none; }
+  .chev { width: 10px; height: 10px; border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); justify-self: center; transition: transform .15s; }
+  details[open] > summary .chev { transform: rotate(-135deg); }
+  #shot-filter button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
+  #shot-filter button:hover { color: var(--ink); border-color: var(--muted); }
+  #shot-filter button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .band .term .tip { background: #fff; color: var(--ink); }
+</style>
+<script>
+  // 잔디 줄무늬 (.pitch와 같은 두 색)
+  document.getElementById("stripes").innerHTML = Array.from({ length: 8 }, (_, i) =>
+    `<rect x="-10" y="${-24 + i * 70}" width="700" height="70" fill="${i % 2 ? "#28804A" : "#2E8B4E"}"/>`).join("");
+
+  // 예시 슛 데이터: shootDetail의 x(골대 쪽 0→1), y(좌→우 0→1), type, result(1 유효, 2 빗나감, 3 골)를 흉내 낸다.
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const shots = Array.from({ length: 170 }, () => {
+    const t = rnd(); const type = t < .45 ? 1 : t < .65 ? 2 : t < .78 ? 3 : t < .9 ? 6 : [7, 8, 12][Math.floor(rnd() * 3)];
+    const x = type === 3 ? .88 + rnd() * .1 : .66 + rnd() * .32;
+    const y = .5 + (rnd() - .5) * (type === 3 ? .35 : .7);
+    const near = (x - .66) / .32, r = rnd();
+    return { x, y, type, result: r < .1 + near * .3 ? 3 : r < .45 + near * .1 ? 1 : 2 };
+  });
+  const dots = document.getElementById("dots");
+  function draw(filter) {
+    const list = shots.filter(s => filter === "all" || (filter === "etc" ? ![1, 2, 3, 6].includes(s.type) : s.type === +filter));
+    // 빗나감 → 유효슛 → 골 순서로 그려 골이 위에 보이게
+    dots.innerHTML = [...list].sort((a, b) => (a.result === 2 ? 0 : a.result) - (b.result === 2 ? 0 : b.result)).map(s => {
+      const cx = (s.y * 680).toFixed(1), cy = ((1 - s.x) * 1050).toFixed(1);
+      if (s.result === 3) return `<circle cx="${cx}" cy="${cy}" r="9" fill="var(--lime)" stroke="var(--navy)" stroke-width="2.5"/>`;
+      if (s.result === 1) return `<path transform="translate(${cx} ${cy})" d="M0 -9 L8.5 7 L-8.5 7 Z" fill="#fff" stroke="var(--navy)" stroke-width="2"/>`;
+      return `<path transform="translate(${cx} ${cy})" d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="var(--navy)" stroke-opacity=".7" stroke-width="3"/>`;
+    }).join("");
+    const goals = list.filter(s => s.result === 3).length;
+    document.getElementById("shot-total").textContent = `슛 ${list.length}개, 골 ${goals}개`;
+    document.getElementById("shot-rate").textContent = list.length
+      ? `슛 10개를 차면 ${(goals / list.length * 10).toFixed(1)}개가 골이 됐어요.` : "이 종류의 슛은 아직 없어요.";
+  }
+  document.getElementById("shot-filter").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    draw(b.dataset.type);
+  });
+  draw("all");
+</script>
+</body>
+</html>

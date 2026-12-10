@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빌드업 - FC온라인 선수 키우기 도우미</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="mock-banner">목업 화면입니다. 숫자는 모두 예시입니다.</div>
+
+<!-- 공통 헤더 (다른 목업은 그대로 복사, 현재 메뉴 링크에 aria-current="page" 와 text-white border-b-4 border-lime; 더보기·모바일 메뉴 항목은 text-lime) -->
+<header class="bg-navy text-white sticky top-0 z-40">
+  <nav class="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+    <a href="index.html" class="flex items-baseline gap-2 shrink-0">
+      <span class="font-num text-2xl font-bold tracking-wide">BUILD<span class="text-lime">UP</span></span>
+      <span class="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+    </a>
+    <ul class="hidden lg:flex text-[15px] font-bold"><li><a href="player.html" aria-current="page" class="block px-3 py-5 text-white border-b-4 border-lime">선수 찾기</a></li><li><a href="squad.html" class="block px-3 py-5 text-white/75 hover:text-white">스쿼드 짜기</a></li><li><a href="record.html" class="block px-3 py-5 text-white/75 hover:text-white">전적 보기</a></li><li><a href="teamcolor.html" class="block px-3 py-5 text-white/75 hover:text-white">팀컬러</a></li><li><a href="manager.html" class="block px-3 py-5 text-white/75 hover:text-white">감독모드</a></li><li><a href="enhance.html" class="block px-3 py-5 text-white/75 hover:text-white">육성 계산기</a></li><li><a href="market.html" class="block px-3 py-5 text-white/75 hover:text-white">시세</a></li>
+      <li class="relative"><details class="group"><summary class="list-none cursor-pointer px-3 py-5 text-white/75 hover:text-white">더보기</summary>
+        <ul class="absolute right-0 top-full w-44 bg-navy-2 py-2 shadow-lg"><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details></li>
+    </ul>
+    <form class="ml-auto hidden xl:block" action="player.html" role="search">
+      <label class="sr-only" for="q-top">선수 이름으로 찾기</label>
+      <input id="q-top" name="q" placeholder="선수 이름" class="w-44 h-10 px-4 bg-navy-2 border border-white/15 text-white placeholder:text-white/50">
+    </form>
+    <details class="lg:hidden ml-auto relative"><summary class="list-none cursor-pointer h-11 px-4 inline-flex items-center border border-white/30 font-bold">메뉴</summary>
+      <ul class="absolute right-0 top-full mt-2 w-48 bg-navy-2 py-2 shadow-lg text-[15px] font-bold"><li><a href="player.html" aria-current="page" class="block px-4 py-2 text-lime">선수 찾기</a></li><li><a href="squad.html" class="block px-4 py-2 hover:bg-navy">스쿼드 짜기</a></li><li><a href="record.html" class="block px-4 py-2 hover:bg-navy">전적 보기</a></li><li><a href="teamcolor.html" class="block px-4 py-2 hover:bg-navy">팀컬러</a></li><li><a href="manager.html" class="block px-4 py-2 hover:bg-navy">감독모드</a></li><li><a href="enhance.html" class="block px-4 py-2 hover:bg-navy">육성 계산기</a></li><li><a href="market.html" class="block px-4 py-2 hover:bg-navy">시세</a></li><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details>
+  </nav>
+</header>
+
+<main>
+  <!-- 제목 띠: 검색 + 지금 할 일 -->
+  <section class="band band-cut">
+    <div class="max-w-page mx-auto px-5 pt-10 pb-16">
+      <h1 class="text-[30px] sm:text-[38px] font-black tracking-tight">선수 찾기</h1>
+      <p class="mt-1 text-white/75">이름을 넣으면 그 선수의 카드를 모두 비교해 드려요.</p>
+      <form action="player.html" role="search" class="mt-5 flex max-w-xl">
+        <label class="sr-only" for="q">선수 이름</label>
+        <input id="q" name="q" value="손흥민" class="flex-1 min-w-0 h-14 px-5 bg-white text-ink text-lg">
+        <button class="h-14 px-7 bg-sky text-navy font-black text-lg">검색</button>
+      </form>
+      <ol class="steps mt-6 max-w-3xl flex-col sm:flex-row" aria-label="지금 할 일">
+        <li aria-current="step" class="!bg-white !text-navy">1. 선수 찾기</li>
+        <li class="!bg-navy-2 !text-white/70">2. 카드 고르기</li>
+        <li class="!bg-navy-2 !text-white/70">3. 스쿼드에 놓기</li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="max-w-page mx-auto px-5 pb-16">
+    <!-- 첫 방문 팁 -->
+    <div id="tip" class="tipbox mt-6 flex items-start gap-3">
+      <p class="flex-1">같은 선수도 <span class="term" tabindex="0">시즌(클래스)<span class="tip" role="tooltip">카드가 나온 시기와 종류예요. BTB, NHD처럼 줄여 쓰고, 클래스마다 능력치와 값이 달라요.</span></span>마다 능력치가 달라요. 처음엔 '<span class="term" tabindex="0">가성비<span class="tip" role="tooltip">같은 값으로 OVR을 얼마나 얻는지예요. 시세 대비 OVR이 높을수록 위에 와요.</span></span>' 순 맨 위 카드를 보세요.</p>
+      <button type="button" class="shrink-0 min-h-[44px] px-3 -my-2 font-bold text-muted underline underline-offset-4" onclick="document.getElementById('tip').remove()">닫기</button>
+    </div>
+
+    <div class="mt-6 grid lg:grid-cols-[400px_1fr] gap-6 items-start">
+
+      <!-- 왼쪽: 필터 + 카드 목록 -->
+      <section class="panel min-w-0 lg:sticky lg:top-20" aria-labelledby="result-title">
+        <div class="p-5 grid grid-cols-2 gap-3 text-[15px]">
+          <label class="block"><span class="font-bold">포지션</span>
+            <select class="mt-1 w-full h-11 px-3 border border-line bg-white">
+              <option>전체</option><option>공격수</option><option>윙어</option><option>미드필더</option><option>수비수</option><option>골키퍼</option>
+            </select>
+          </label>
+          <label class="block"><span class="font-bold">시즌</span>
+            <select class="mt-1 w-full h-11 px-3 border border-line bg-white">
+              <option>전체</option><option>BTB</option><option>24TOTY</option><option>23HR</option><option>NHD</option><option>LIVE</option>
+            </select>
+          </label>
+          <label class="block"><span class="font-bold">급여</span>
+            <select class="mt-1 w-full h-11 px-3 border border-line bg-white">
+              <option>전체</option><option>20 이하</option><option>21~25</option><option>26~30</option><option>31 이상</option>
+            </select>
+          </label>
+          <label class="block"><span class="font-bold">가격</span>
+            <select class="mt-1 w-full h-11 px-3 border border-line bg-white">
+              <option>전체</option><option>100억 BP 이하</option><option>1,000억 BP 이하</option><option>1조 BP 이하</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="px-5 pt-2 border-t border-line">
+          <div class="flex flex-wrap items-end justify-between gap-x-3">
+            <h2 id="result-title" class="panel-head text-lg mt-3">손흥민 카드 <span class="num">52</span>장</h2>
+            <div class="flex" role="group" aria-label="정렬">
+              <button type="button" data-sort="value" aria-pressed="true" class="tab min-h-[44px] px-3 aria-pressed:text-ink aria-pressed:border-lime">가성비순</button>
+              <button type="button" data-sort="use" aria-pressed="false" class="tab min-h-[44px] px-3 aria-pressed:text-ink aria-pressed:border-lime">랭커 사용률순</button>
+            </div>
+          </div>
+          <p class="mt-2 text-[15px] text-muted">숫자는 주 포지션 <span class="term" tabindex="0">OVR<span class="tip" role="tooltip">선수의 종합 점수예요. 같은 선수도 포지션마다 달라요.</span></span>, 값은 1강 <span class="term" tabindex="0">시세<span class="tip" role="tooltip">이적시장에서 실제로 사고팔리는 값이에요. 단위는 게임 안 돈인 BP예요.</span></span>예요. <span class="term" tabindex="0">랭커<span class="tip" role="tooltip">공식경기 상위 100명이에요. % 는 그중 이 카드를 쓴 사람 비율이에요.</span></span> %는 이 카드를 쓰는 비율이에요.</p>
+        </div>
+
+        <ol id="results" class="mt-3 border-t border-line divide-y divide-line">
+          <li data-value="6" data-use="21">
+            <a href="#detail" aria-current="true" class="grid grid-cols-[48px_1fr_auto] items-center gap-3 px-5 py-3 bg-bg border-l-4 border-lime">
+              <img class="w-12 h-12 bg-white object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" onerror="this.style.visibility='hidden'">
+              <span class="min-w-0"><span class="flex items-center gap-1.5"><span class="cls text-ink">BTB</span><span class="pos fw">LW</span><span class="num text-xl font-bold">114</span></span>
+                <span class="block text-[15px] font-bold text-lime-ink">가성비 1등, 이 값에서 가장 높은 OVR</span></span>
+              <span class="text-right"><span class="num font-bold block">1,850억</span><span class="text-[15px] text-muted num">랭커 21%</span></span>
+            </a>
+          </li>
+          <li data-value="5" data-use="4">
+            <a href="#detail" class="grid grid-cols-[48px_1fr_auto] items-center gap-3 px-5 py-3 border-l-4 border-transparent hover:bg-bg">
+              <img class="w-12 h-12 bg-bg object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" onerror="this.style.visibility='hidden'">
+              <span class="min-w-0"><span class="flex items-center gap-1.5"><span class="cls text-ink">NHD</span><span class="pos fw">LW</span><span class="num text-xl font-bold">110</span></span>
+                <span class="block text-[15px] text-muted">급여가 낮아 다른 자리에 여유가 생겨요</span></span>
+              <span class="text-right"><span class="num font-bold block">380억</span><span class="text-[15px] text-muted num">랭커 4%</span></span>
+            </a>
+          </li>
+          <li data-value="4" data-use="1">
+            <a href="#detail" class="grid grid-cols-[48px_1fr_auto] items-center gap-3 px-5 py-3 border-l-4 border-transparent hover:bg-bg">
+              <img class="w-12 h-12 bg-bg object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" onerror="this.style.visibility='hidden'">
+              <span class="min-w-0"><span class="flex items-center gap-1.5"><span class="cls text-ink">LIVE</span><span class="pos fw">LW</span><span class="num text-xl font-bold">103</span></span>
+                <span class="block text-[15px] text-muted">처음 시작할 때 쓰기 좋아요</span></span>
+              <span class="text-right"><span class="num font-bold block">12억</span><span class="text-[15px] text-muted num">랭커 1%</span></span>
+            </a>
+          </li>
+          <li data-value="3" data-use="7">
+            <a href="#detail" class="grid grid-cols-[48px_1fr_auto] items-center gap-3 px-5 py-3 border-l-4 border-transparent hover:bg-bg">
+              <img class="w-12 h-12 bg-bg object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" onerror="this.style.visibility='hidden'">
+              <span class="min-w-0"><span class="flex items-center gap-1.5"><span class="cls text-ink">23HR</span><span class="pos fw">LW</span><span class="num text-xl font-bold">119</span></span>
+                <span class="block text-[15px] text-muted">BTB보다 OVR 5 높고 3.5배 비싸요</span></span>
+              <span class="text-right"><span class="num font-bold block">6,400억</span><span class="text-[15px] text-muted num">랭커 7%</span></span>
+            </a>
+          </li>
+          <li data-value="2" data-use="9">
+            <a href="#detail" class="grid grid-cols-[48px_1fr_auto] items-center gap-3 px-5 py-3 border-l-4 border-transparent hover:bg-bg">
+              <img class="w-12 h-12 bg-bg object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" onerror="this.style.visibility='hidden'">
+              <span class="min-w-0"><span class="flex items-center gap-1.5"><span class="cls text-ink">24TOTY</span><span class="pos fw">LW</span><span class="num text-xl font-bold">121</span></span>
+                <span class="block text-[15px] text-muted">가장 강하지만 급여도 가장 높아요</span></span>
+              <span class="text-right"><span class="num font-bold block">1.4조</span><span class="text-[15px] text-muted num">랭커 9%</span></span>
+            </a>
+          </li>
+          <li data-value="1" data-use="2">
+            <a href="#detail" class="grid grid-cols-[48px_1fr_auto] items-center gap-3 px-5 py-3 border-l-4 border-transparent hover:bg-bg">
+              <img class="w-12 h-12 bg-bg object-cover object-top" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" onerror="this.style.visibility='hidden'">
+              <span class="min-w-0"><span class="flex items-center gap-1.5"><span class="cls text-ink">22UCL</span><span class="pos fw">LW</span><span class="num text-xl font-bold">107</span></span>
+                <span class="block text-[15px] text-muted">NHD와 비슷한 값에 OVR이 3 낮아요</span></span>
+              <span class="text-right"><span class="num font-bold block">410억</span><span class="text-[15px] text-muted num">랭커 2%</span></span>
+            </a>
+          </li>
+        </ol>
+        <div class="px-5 py-3 border-t border-line"><button type="button" class="min-h-[44px] font-bold text-lime-ink underline underline-offset-4">46장 더 보기</button></div>
+      </section>
+
+      <!-- 오른쪽: 고른 카드 상세 -->
+      <article id="detail" class="panel min-w-0 overflow-hidden" aria-labelledby="p-name">
+        <div class="band p-5 sm:p-7 flex flex-col sm:flex-row gap-6 items-start">
+          <div class="pcard shrink-0 [&_.ovr]:text-[42px]" style="width:176px">
+            <div class="flex justify-between items-start">
+              <div><div id="card-ovr" class="ovr" data-base="114">114</div><span class="pos fw mt-1">LW</span></div>
+              <div class="flex flex-col items-end gap-1"><span class="cls text-lime">BTB</span><span id="card-grade" class="grade bronze">1</span></div>
+            </div>
+            <img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="" style="height:132px" onerror="this.style.visibility='hidden'">
+            <p class="name text-[16px]">손흥민</p>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 id="p-name" class="text-[26px] font-black leading-tight">손흥민 <span class="cls text-lime align-middle text-[15px]">BTB</span></h2>
+            <p class="text-white/70">주 포지션 LW, 오른발, 키 183cm</p>
+            <p class="mt-4 text-lg font-bold"><span class="text-lime">LW로 쓰면 가장 좋아요.</span> 시세 대비 OVR이 이 선수 카드 중 1등이에요.</p>
+            <dl class="mt-5 grid sm:grid-cols-2 gap-4">
+              <div class="bg-navy-2 p-4">
+                <dt class="text-[15px] text-white/70"><span class="term" tabindex="0">급여<span class="tip" role="tooltip">선수마다 붙은 비용이에요. 스쿼드 선수들의 급여 합이 한도를 넘으면 안 돼요.</span></span></dt>
+                <dd><span class="num text-3xl font-bold">26</span><br><span class="text-[15px] text-white/75">LW 평균보다 2 높아요. 다른 자리 급여를 아껴야 해요.</span></dd>
+              </div>
+              <div class="bg-navy-2 p-4">
+                <dt class="text-[15px] text-white/70">시세 (<span id="price-lv" class="num">1</span>강)</dt>
+                <dd><span id="price" class="num text-3xl font-bold">1,850억</span> <span class="font-bold">BP</span><br><span class="text-[15px] text-white/75">지난주보다 4% 올랐어요. 7일 동안 1,770억~1,880억 사이였어요.</span></dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-7 space-y-9">
+          <!-- 강화 -->
+          <fieldset>
+            <legend class="panel-head text-lg"><span class="term" tabindex="0">강화<span class="tip" role="tooltip">같은 선수를 합쳐 1강부터 13강까지 올려요. 오를수록 모든 능력치가 커지고 카드 색이 바뀌어요.</span></span> 단계 고르기</legend>
+            <p class="mt-1 text-[15px] text-muted">1~4강 브론즈, 5~7강 실버, 8~10강 골드, 11~13강 플래티넘이에요.</p>
+            <div id="lv" class="mt-3 flex flex-wrap gap-2"></div>
+            <p id="lv-note" class="mt-3 text-[15px]"></p>
+          </fieldset>
+
+          <!-- 포지션별 OVR -->
+          <section>
+            <h3 class="panel-head text-lg">포지션별 OVR</h3>
+            <p class="mt-1 text-[15px] text-muted">LW에서 가장 높아요. 포지션마다 보는 능력치가 달라서 생기는 차이예요.</p>
+            <ul class="mt-3 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
+              <li class="border-2 border-lime bg-[#CFF5E1]/40 px-3 py-2"><span class="pos fw">LW</span> <span class="pos fw">RW</span><br><span class="num text-2xl font-bold" data-base="114">114</span> <span class="text-[15px] font-bold text-lime-ink">최고</span></li>
+              <li class="border border-line px-3 py-2"><span class="pos fw">CF</span> <span class="pos fw">LF</span><br><span class="num text-2xl font-bold" data-base="113">113</span></li>
+              <li class="border border-line px-3 py-2"><span class="pos mf">LM</span> <span class="pos mf">RM</span><br><span class="num text-2xl font-bold" data-base="112">112</span></li>
+              <li class="border border-line px-3 py-2"><span class="pos mf">CAM</span><br><span class="num text-2xl font-bold" data-base="112">112</span></li>
+              <li class="border border-line px-3 py-2"><span class="pos fw">ST</span><br><span class="num text-2xl font-bold" data-base="110">110</span></li>
+              <li class="border border-line px-3 py-2"><span class="pos mf">CM</span><br><span class="num text-2xl font-bold" data-base="102">102</span></li>
+            </ul>
+          </section>
+
+          <!-- 세부 능력치 34개 (JS로 채움) -->
+          <section>
+            <h3 class="panel-head text-lg">세부 능력치 34개</h3>
+            <p class="mt-1 text-[15px] text-muted"><span class="num text-[15px] font-bold text-lime-ink bg-[#CFF5E1] px-1.5">LW 6%</span> 표시는 LW OVR을 정하는 능력치예요. %가 클수록 OVR에 크게 들어가요.</p>
+            <div id="abil" class="mt-4 columns-1 min-[480px]:columns-2 xl:columns-3 gap-8 text-[15px]"></div>
+            <details class="mt-5 text-[15px]">
+              <summary class="min-h-[44px] flex items-center cursor-pointer font-bold text-muted">골키퍼 능력치 5개 보기 (필드 선수는 신경 쓰지 않아도 돼요)</summary>
+              <ul class="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <li>GK 다이빙 <span class="num font-bold" data-base="12">12</span></li>
+                <li>GK 핸들링 <span class="num font-bold" data-base="13">13</span></li>
+                <li>GK 킥 <span class="num font-bold" data-base="14">14</span></li>
+                <li>GK 반응속도 <span class="num font-bold" data-base="11">11</span></li>
+                <li>GK 위치 선정 <span class="num font-bold" data-base="10">10</span></li>
+              </ul>
+            </details>
+          </section>
+
+          <!-- 특성 + 팀컬러 -->
+          <section class="grid md:grid-cols-2 gap-8">
+            <div>
+              <h3 class="panel-head text-lg"><span class="term" tabindex="0">특성<span class="tip" role="tooltip">카드에 원래 붙어 있는 버릇이나 장기예요. 바꿀 수 없어요.</span></span> 4개</h3>
+              <dl class="mt-3 space-y-2 text-[15px]">
+                <div><dt class="font-bold">예리한 감아차기</dt><dd class="text-muted">감아 찬 슈팅이 더 정확하게 휘어요.</dd></div>
+                <div><dt class="font-bold">아웃사이드 슈팅/크로스</dt><dd class="text-muted">발 바깥쪽으로 차는 슈팅과 크로스를 써요.</dd></div>
+                <div><dt class="font-bold">스피드 드리블러 (AI)</dt><dd class="text-muted">컴퓨터가 조종할 때 빠른 드리블을 자주 시도해요.</dd></div>
+                <div><dt class="font-bold">슈팅 선호 (AI)</dt><dd class="text-muted">컴퓨터가 조종할 때 기회가 오면 먼저 슈팅해요.</dd></div>
+              </dl>
+            </div>
+            <div>
+              <h3 class="panel-head text-lg"><span class="term" tabindex="0">팀컬러<span class="tip" role="tooltip">같은 팀이나 나라 선수를 여럿 쓰면 모두의 능력치가 함께 올라요.</span></span> 후보</h3>
+              <dl class="mt-3 space-y-2 text-[15px]">
+                <div><dt class="font-bold">토트넘</dt><dd class="text-muted">토트넘에서 뛴 선수 3명부터 전체 능력치 +1이에요.</dd></div>
+                <div><dt class="font-bold">대한민국</dt><dd class="text-muted">같은 나라 선수로 맞추면 똑같이 3명부터 올라요.</dd></div>
+                <div><dt class="font-bold">BTB 클래스</dt><dd class="text-muted">같은 시즌 카드 3명이면 +1, 6명이면 +2예요.</dd></div>
+              </dl>
+            </div>
+          </section>
+
+          <!-- 랭커 사용 정보 -->
+          <section class="bg-bg border border-line p-5">
+            <h3 class="panel-head text-lg">랭커 21%가 <span class="pos fw">LW</span>에 <span class="grade silver">5강</span>으로 써요</h3>
+            <p class="mt-1 text-[15px] text-muted">공식경기 상위 100명의 최근 5경기 기준이에요. 막대는 이 카드를 쓴 랭커 안에서의 비율이에요.</p>
+            <div class="mt-4 grid sm:grid-cols-2 gap-x-8 gap-y-5 text-[15px]">
+              <div>
+                <p class="font-bold">어느 자리에 쓰나</p>
+                <dl class="mt-2 space-y-2">
+                  <div class="grid grid-cols-[48px_1fr_44px] items-center gap-2"><dt><span class="pos fw">LW</span></dt><dd class="bar"><i style="width:68%"></i></dd><dd class="num text-right">68%</dd></div>
+                  <div class="grid grid-cols-[48px_1fr_44px] items-center gap-2"><dt><span class="pos fw">ST</span></dt><dd class="bar"><i style="width:19%"></i></dd><dd class="num text-right">19%</dd></div>
+                  <div class="grid grid-cols-[48px_1fr_44px] items-center gap-2"><dt><span class="pos fw">CF</span></dt><dd class="bar"><i style="width:13%"></i></dd><dd class="num text-right">13%</dd></div>
+                </dl>
+              </div>
+              <div>
+                <p class="font-bold">몇 강으로 쓰나</p>
+                <dl class="mt-2 space-y-2">
+                  <div class="grid grid-cols-[48px_1fr_44px] items-center gap-2"><dt><span class="grade silver">5강</span></dt><dd class="bar"><i style="width:44%"></i></dd><dd class="num text-right">44%</dd></div>
+                  <div class="grid grid-cols-[48px_1fr_44px] items-center gap-2"><dt><span class="grade gold">8강</span></dt><dd class="bar"><i style="width:31%"></i></dd><dd class="num text-right">31%</dd></div>
+                  <div class="grid grid-cols-[48px_1fr_44px] items-center gap-2"><dt><span class="grade bronze">3강</span></dt><dd class="bar"><i style="width:25%"></i></dd><dd class="num text-right">25%</dd></div>
+                </dl>
+              </div>
+            </div>
+            <p id="vs-ranker" class="mt-4 text-[15px] font-bold"></p>
+          </section>
+
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <a href="squad.html" class="btn-go text-lg">스쿼드에 놓기</a>
+            <p class="text-[15px] text-muted">LW 자리에 <span id="cta-lv" class="num">1</span>강으로 놓고, 특성과 훈련코치 추천을 이어서 봐요.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- 용어 -->
+    <section id="terms" class="mt-14">
+      <h2 class="panel-head text-xl">이 화면에 나온 말</h2>
+      <dl class="mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="panel p-5"><dt class="font-num text-2xl font-bold">OVR</dt><dd class="mt-1 text-muted">종합 점수예요. 포지션마다 계산이 달라요.</dd></div>
+        <div class="panel p-5"><dt class="text-xl font-black">강화 <span class="grade bronze">2</span> <span class="grade silver">5</span> <span class="grade gold">8</span> <span class="grade plat">11</span></dt><dd class="mt-1 text-muted">1강~13강. 한 단계 오를 때마다 모든 능력치가 함께 올라요.</dd></div>
+        <div class="panel p-5"><dt class="text-xl font-black">급여</dt><dd class="mt-1 text-muted">선수 비용이에요. 스쿼드 전체 합에 한도가 있어요.</dd></div>
+        <div class="panel p-5"><dt class="font-num text-2xl font-bold">BP</dt><dd class="mt-1 text-muted">게임 안의 돈이에요. 선수를 사고팔 때 써요.</dd></div>
+      </dl>
+    </section>
+  </div>
+</main>
+
+<!-- 공통 푸터 (다른 목업은 그대로 복사) -->
+<footer class="bg-navy text-white/60 text-[15px]">
+  <div class="max-w-page mx-auto px-5 py-10 grid md:grid-cols-[1fr_1.6fr] gap-8">
+    <div>
+      <p class="font-num text-white text-2xl font-bold">BUILD<span class="text-lime">UP</span></p>
+      <p class="mt-1">FC온라인 초보 구단주를 위한 선수 키우기 도우미</p>
+      <p class="mt-4 text-white/80">만든 사람 <span class="font-bold text-white">SteadyToVivid Studio</span> (이준환)</p>
+      <p><a href="https://Steady2vivid.kro.kr" class="underline underline-offset-4 hover:text-lime">https://Steady2vivid.kro.kr</a></p>
+      <p>&copy; 2026 SteadyToVivid Studio</p>
+    </div>
+    <div class="space-y-2">
+      <p>이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API를 사용해 만들었습니다. Data based on NEXON Open API</p>
+      <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
+      <p><span class="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.</p>
+      <ul class="pt-3 flex flex-wrap gap-x-5 gap-y-1 font-bold text-white/85">
+        <li><a href="policy.html" class="hover:text-lime">데이터 이용 정책</a></li>
+        <li><a href="#" class="hover:text-lime">개인정보처리방침</a></li>
+        <li><a href="#" class="hover:text-lime">오픈소스 라이선스</a></li>
+        <li><a href="#" class="hover:text-lime">문의하기</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+// 세부 능력치: [이름, 풀이, 1강 값, LW OVR 비중 %(0이면 표시 없음)]
+const ABIL = {
+  '속도': [['속력', '공 없이 달릴 때 최고 속도예요.', 118, 6], ['가속력', '멈춘 상태에서 최고 속도까지 붙는 빠르기예요.', 120, 7]],
+  '슈팅': [['골 결정력', '박스 안 슈팅이 골문 안으로 가는 정확도예요.', 117, 10], ['슛 파워', '슈팅 공이 얼마나 세게 날아가는지예요.', 113, 0], ['중거리 슛', '박스 밖에서 찬 슈팅의 정확도예요.', 115, 4], ['위치 선정', '공격할 때 슈팅하기 좋은 자리로 알아서 움직이는 능력이에요.', 116, 9], ['발리 슛', '공이 땅에 닿기 전에 바로 찬 슈팅의 정확도예요.', 104, 0], ['페널티 킥', '페널티 킥 성공률이에요.', 98, 0]],
+  '패스': [['짧은 패스', '가까운 동료에게 주는 패스의 정확도예요.', 108, 9], ['시야', '먼 동료까지 보고 패스 길을 찾는 능력이에요.', 106, 6], ['크로스', '측면에서 문전으로 올리는 공의 정확도예요.', 112, 9], ['긴 패스', '멀리 보내는 패스의 정확도예요.', 94, 0], ['프리킥', '프리킥 슈팅의 정확도예요.', 92, 0], ['커브', '공을 휘게 차는 능력이에요. 감아차기에 영향을 줘요.', 105, 0]],
+  '드리블': [['드리블', '공을 몰고 달릴 때 공을 몸 가까이 두는 능력이에요.', 118, 16], ['볼 컨트롤', '오는 공을 받아 원하는 곳에 두는 능력이에요.', 113, 14], ['민첩성', '방향을 빨리 바꾸는 능력이에요.', 112, 3], ['밸런스', '부딪혀도 넘어지지 않고 버티는 능력이에요.', 96, 0], ['반응 속도', '흘러나온 공이나 상황 변화에 먼저 움직이는 빠르기예요.', 113, 7], ['침착성', '압박받을 때 실수를 덜 하는 능력이에요.', 110, 0]],
+  '수비': [['대인 수비', '공 가진 상대를 따라붙어 막는 능력이에요.', 52, 0], ['태클', '서서 발을 뻗어 공을 뺏는 능력이에요.', 50, 0], ['가로채기', '상대 패스 길을 읽고 끊는 능력이에요.', 48, 0], ['헤더', '머리로 맞힌 공의 정확도와 힘이에요.', 86, 0], ['슬라이딩 태클', '미끄러지며 공을 뺏는 태클의 정확도예요.', 45, 0]],
+  '피지컬': [['몸싸움', '어깨싸움에서 밀리지 않는 힘이에요.', 85, 0], ['스태미너', '경기 끝까지 지치지 않고 뛰는 체력이에요.', 104, 0], ['적극성', '공을 향해 얼마나 강하게 달려드는지예요.', 80, 0], ['점프', '공중볼 다툼에서 뛰어오르는 높이예요.', 82, 0]],
+};
+document.getElementById('abil').innerHTML = Object.entries(ABIL).map(([g, rows]) =>
+  `<div class="break-inside-avoid mb-5"><h4 class="font-black border-b-2 border-navy pb-1">${g}</h4><ul>` + rows.map(([n, t, v, k]) =>
+    `<li class="min-h-[44px] flex items-center justify-between gap-2 border-b border-line"><span><span class="term" tabindex="0">${n}<span class="tip" role="tooltip">${t}</span></span>` +
+    (k ? ` <span class="num text-[15px] font-bold text-lime-ink bg-[#CFF5E1] px-1.5">LW ${k}%</span>` : '') +
+    `</span><span class="num text-lg font-bold" data-base="${v}">${v}</span></li>`).join('') + '</ul></div>').join('');
+
+// docs/data/enhance_success.csv: cum_ovr(1강 대비 누적 OVR)와 다음 단계 성공 확률(%)
+const CUM = [0, 0, 1, 2, 4, 6, 8, 11, 15, 17, 19, 21, 24, 27];
+const NEXT = [0, 100, 81, 64, 50, 26, 15, 7, 5, 4, 3, 2, 1];
+const PRICE = [0, 1850, 2600, 3900, 6100, 11000, 19000, 34000, 62000, 110000, 190000, 330000, 560000, 950000]; // 억 BP, 예시
+const RANKER_LV = 5;
+const fmt = v => v >= 10000 ? (v / 10000).toFixed(1).replace('.0', '') + '조' : v.toLocaleString('ko-KR') + '억';
+const grade = n => n <= 4 ? 'bronze' : n <= 7 ? 'silver' : n <= 10 ? 'gold' : 'plat';
+const box = document.getElementById('lv');
+
+for (let n = 1; n <= 13; n++) {
+  box.insertAdjacentHTML('beforeend',
+    `<label class="cursor-pointer"><input type="radio" name="lv" value="${n}" class="peer sr-only"${n === 1 ? ' checked' : ''}>` +
+    `<span class="grade ${grade(n)} !w-11 !h-11 !text-[16px] peer-checked:ring-4 peer-checked:ring-navy peer-checked:ring-offset-2 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-sky peer-focus-visible:outline-offset-4">${n}</span></label>`);
+}
+
+function render(n) {
+  document.querySelectorAll('[data-base]').forEach(el => el.textContent = +el.dataset.base + CUM[n]);
+  const g = document.getElementById('card-grade');
+  g.className = 'grade ' + grade(n);
+  g.textContent = n;
+  document.getElementById('price').textContent = fmt(PRICE[n]);
+  document.getElementById('price-lv').textContent = n;
+  document.getElementById('cta-lv').textContent = n;
+  const next = n < 13 ? ` ${n}강에서 ${n + 1}강으로 올릴 확률은 ${NEXT[n]}%예요.` : ' 가장 높은 단계예요.';
+  document.getElementById('lv-note').textContent =
+    (n === 1 ? '1강은 강화하지 않은 기본 카드예요.' : `${n}강은 1강보다 모든 능력치가 +${CUM[n]} 높아요.`) + next;
+  const d = CUM[n] - CUM[RANKER_LV];
+  document.getElementById('vs-ranker').textContent = d === 0
+    ? '지금 고른 단계가 랭커가 가장 많이 쓰는 5강이에요.'
+    : `지금 고른 ${n}강은 랭커가 가장 많이 쓰는 5강보다 OVR이 ${Math.abs(d)} ${d < 0 ? '낮아요' : '높아요'}.`;
+}
+box.addEventListener('change', e => render(+e.target.value));
+render(1);
+
+// 정렬: 가성비 / 랭커 사용률
+const list = document.getElementById('results');
+document.querySelectorAll('[data-sort]').forEach(btn => btn.addEventListener('click', () => {
+  const key = btn.dataset.sort;
+  [...list.children].sort((a, b) => b.dataset[key] - a.dataset[key]).forEach(li => list.append(li));
+  document.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', b === btn));
+}));
+</script>
+</body>
+</html>

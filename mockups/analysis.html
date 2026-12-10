@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플레이 분석 — 빌드업</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="mock-banner">목업 화면입니다. 숫자는 모두 예시입니다.</div>
+
+<!-- 공통 헤더 (다른 목업은 그대로 복사, 현재 메뉴 링크에 aria-current="page" 와 text-white border-b-4 border-lime; 더보기·모바일 메뉴 항목은 text-lime) -->
+<header class="bg-navy text-white sticky top-0 z-40">
+  <nav class="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+    <a href="index.html" class="flex items-baseline gap-2 shrink-0">
+      <span class="font-num text-2xl font-bold tracking-wide">BUILD<span class="text-lime">UP</span></span>
+      <span class="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+    </a>
+    <ul class="hidden lg:flex text-[15px] font-bold"><li><a href="player.html" class="block px-3 py-5 text-white/75 hover:text-white">선수 찾기</a></li><li><a href="squad.html" class="block px-3 py-5 text-white/75 hover:text-white">스쿼드 짜기</a></li><li><a href="record.html" class="block px-3 py-5 text-white/75 hover:text-white">전적 보기</a></li><li><a href="teamcolor.html" class="block px-3 py-5 text-white/75 hover:text-white">팀컬러</a></li><li><a href="manager.html" class="block px-3 py-5 text-white/75 hover:text-white">감독모드</a></li><li><a href="enhance.html" class="block px-3 py-5 text-white/75 hover:text-white">육성 계산기</a></li><li><a href="market.html" class="block px-3 py-5 text-white/75 hover:text-white">시세</a></li>
+      <li class="relative"><details class="group"><summary class="list-none cursor-pointer px-3 py-5 text-white/75 hover:text-white">더보기</summary>
+        <ul class="absolute right-0 top-full w-44 bg-navy-2 py-2 shadow-lg"><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" aria-current="page" class="block px-4 py-2 text-lime">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details></li>
+    </ul>
+    <form class="ml-auto hidden xl:block" action="player.html" role="search">
+      <label class="sr-only" for="q-top">선수 이름으로 찾기</label>
+      <input id="q-top" name="q" placeholder="선수 이름" class="w-44 h-10 px-4 bg-navy-2 border border-white/15 text-white placeholder:text-white/50">
+    </form>
+    <details class="lg:hidden ml-auto relative"><summary class="list-none cursor-pointer h-11 px-4 inline-flex items-center border border-white/30 font-bold">메뉴</summary>
+      <ul class="absolute right-0 top-full mt-2 w-48 bg-navy-2 py-2 shadow-lg text-[15px] font-bold"><li><a href="player.html" class="block px-4 py-2 hover:bg-navy">선수 찾기</a></li><li><a href="squad.html" class="block px-4 py-2 hover:bg-navy">스쿼드 짜기</a></li><li><a href="record.html" class="block px-4 py-2 hover:bg-navy">전적 보기</a></li><li><a href="teamcolor.html" class="block px-4 py-2 hover:bg-navy">팀컬러</a></li><li><a href="manager.html" class="block px-4 py-2 hover:bg-navy">감독모드</a></li><li><a href="enhance.html" class="block px-4 py-2 hover:bg-navy">육성 계산기</a></li><li><a href="market.html" class="block px-4 py-2 hover:bg-navy">시세</a></li><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" aria-current="page" class="block px-4 py-2 text-lime">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details>
+  </nav>
+</header>
+
+<section class="band band-cut">
+  <div class="max-w-page mx-auto px-5 pt-10 pb-16">
+    <h1 class="text-[30px] sm:text-[38px] leading-tight font-black tracking-tight">플레이 분석</h1>
+    <p class="mt-2 text-white/75 max-w-[40em]">내 최근 경기를 랭커와 같은 기준으로 비교해서, 어디를 고치면 더 이길지 알려 드려요.</p>
+    <form action="analysis.html" role="search" class="mt-5 max-w-lg">
+      <label for="nick" class="block text-[15px] font-bold text-white/80">FC온라인 닉네임</label>
+      <div class="mt-1 flex">
+        <input id="nick" name="nick" value="빌드업테스트" class="flex-1 min-w-0 h-12 px-4 bg-white text-ink">
+        <button class="h-12 px-6 bg-lime text-navy font-black">분석하기</button>
+      </div>
+    </form>
+    <div class="mt-6 border-l-4 border-lime bg-white/5 px-5 py-4 max-w-2xl">
+      <p class="text-lg font-bold">공격은 랭커만큼 좋아요. 후반 막판 수비만 고치면 승률이 크게 올라요.</p>
+    </div>
+    <ol class="steps mt-6 max-w-2xl max-sm:flex-col" aria-label="지금 할 일">
+      <li class="done">1. 닉네임 넣기</li>
+      <li aria-current="step">2. 약점 3개 확인</li>
+      <li>3. 처방대로 해 보기</li>
+      <li>4. 승률 계산해 보기</li>
+    </ol>
+  </div>
+</section>
+
+<main class="max-w-page mx-auto px-5 pt-8 pb-16 space-y-10">
+  <p class="text-[15px] text-muted">내 최근 공식경기 20판과 랭커 표본(공식경기 1대1 상위 100명의 최근 5경기)을 비교했어요. 숫자는 모두 예시예요.</p>
+
+  <!-- 1. 장단점 진단 -->
+  <section class="panel p-6" aria-labelledby="d-h">
+    <h2 id="d-h" class="panel-head text-xl">장점과 단점 진단</h2>
+    <p class="mt-1 text-lg font-bold">장점 2개, 단점 3개를 찾았어요. 막대가 짧을수록 랭커와 차이가 커요.</p>
+    <div class="mt-5 grid md:grid-cols-2 gap-x-10 gap-y-6">
+      <div>
+        <h3 class="font-bold text-lime-ink">잘하는 점</h3>
+        <dl id="good" class="mt-3 space-y-4"></dl>
+      </div>
+      <div>
+        <h3 class="font-bold text-warn">아쉬운 점</h3>
+        <dl id="bad" class="mt-3 space-y-4"></dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 약점 3개 문장 + 처방 -->
+  <section class="panel" aria-labelledby="w-h">
+    <div class="px-6 pt-5">
+      <h2 id="w-h" class="panel-head text-xl">약점 3개와 고치는 방법</h2>
+      <p class="mt-1 text-[15px] text-muted">승점을 많이 잃은 순서예요. 버튼 이름은 패드 기본 설정 기준이에요.</p>
+    </div>
+    <ol class="mt-4 divide-y divide-line border-t border-line">
+      <li class="px-6 py-6 grid md:grid-cols-[52px_1fr_1fr] gap-x-6 gap-y-3">
+        <span class="skew w-12 h-12 grid place-items-center bg-warn text-white num text-2xl font-bold" aria-label="1순위">1</span>
+        <div>
+          <p class="text-lg font-black">경기 막판 75분 뒤에 골을 자주 먹어요.</p>
+          <p class="text-muted">먹은 골 32개 중 13개가 75분 이후에 나왔어요. 랭커는 10개 중 2개 정도예요.</p>
+          <p class="mt-2 text-[15px] text-muted">이 약점만 고쳐도 비긴 3판은 이길 수 있었어요.</p>
+        </div>
+        <div class="tipbox self-start">
+          <p class="font-bold">이렇게 해 보세요</p>
+          <p class="mt-1 text-[15px]">70분쯤 앞서고 있으면 숏 패스(A)로 공을 돌리세요. 수비할 때는 태클보다 거리를 유지하며 따라가세요.</p>
+        </div>
+      </li>
+      <li class="px-6 py-6 grid md:grid-cols-[52px_1fr_1fr] gap-x-6 gap-y-3">
+        <span class="skew w-12 h-12 grid place-items-center bg-warn text-white num text-2xl font-bold" aria-label="2순위">2</span>
+        <div>
+          <p class="text-lg font-black">페널티 박스 밖에서 먹는 골이 랭커의 2배예요.</p>
+          <p class="text-muted">먹은 골 중 38%가 박스 밖 슛이었어요. 랭커는 19%예요.</p>
+          <p class="mt-2 text-[15px] text-muted">상대가 박스 앞에서 편하게 슛을 쏘고 있다는 뜻이에요.</p>
+        </div>
+        <div class="tipbox self-start">
+          <p class="font-bold">이렇게 해 보세요</p>
+          <p class="mt-1 text-[15px]">공을 가진 상대 앞에 가장 가까운 수비수로 바꾸고, 골대와 공 사이에 서세요. 슛 길만 막아도 중거리 골이 줄어요.</p>
+        </div>
+      </li>
+      <li class="px-6 py-6 grid md:grid-cols-[52px_1fr_1fr] gap-x-6 gap-y-3">
+        <span class="skew w-12 h-12 grid place-items-center bg-warn text-white num text-2xl font-bold" aria-label="3순위">3</span>
+        <div>
+          <p class="text-lg font-black">스루 패스가 절반 넘게 끊겨요.</p>
+          <p class="text-muted">스루 패스 성공률이 43%예요. 랭커는 64%예요. 10번 시도하면 랭커보다 2번 덜 통해요.</p>
+          <p class="mt-2 text-[15px] text-muted">끊긴 공은 바로 상대 역습이 돼서 수비 부담도 커져요.</p>
+        </div>
+        <div class="tipbox self-start">
+          <p class="font-bold">이렇게 해 보세요</p>
+          <p class="mt-1 text-[15px]">공격수가 수비수보다 한 발 앞서 뛰기 시작할 때만 Y를 누르세요. 막혔으면 옆에 숏 패스를 주세요.</p>
+        </div>
+      </li>
+    </ol>
+    <div class="px-6 py-4 border-t border-line">
+      <p class="font-bold">목표</p>
+      <p class="text-[15px]">다음 10판에서 75분 이후 실점을 <span class="num">3</span>골 아래로 줄여 보세요. 승률이 약 <span class="num">8</span>%p 오를 것으로 봐요(예시).</p>
+    </div>
+  </section>
+
+  <!-- 3. 전술·상대별 성적 -->
+  <section class="panel p-6" aria-labelledby="s-h">
+    <h2 id="s-h" class="panel-head text-xl">전술과 상대별 성적</h2>
+    <p class="mt-1 text-lg font-bold">내가 4-2-3-1일 때 가장 잘 이겨요. 상대가 4-4-2일 때 힘들어해요.</p>
+    <div class="mt-5 grid md:grid-cols-2 gap-x-10 gap-y-8">
+      <div>
+        <h3 class="font-bold"><span class="term" tabindex="0">내 포메이션<span class="tip" role="tooltip">선수 11명을 세운 모양이에요. 내가 어떤 배치로 경기했는지 보여 줘요.</span></span>별 승률</h3>
+        <ul id="my-form" class="mt-3 space-y-3"></ul>
+      </div>
+      <div>
+        <h3 class="font-bold">상대 포메이션별 승률</h3>
+        <ul id="op-form" class="mt-3 space-y-3"></ul>
+      </div>
+    </div>
+    <p class="mt-4 text-[15px] text-muted">괄호는 경기 수예요. 5판보다 적으면 우연이 클 수 있어서 흐리게 보여 드려요.</p>
+  </section>
+
+  <!-- 4. 승률 계산기 -->
+  <section class="panel p-6" aria-labelledby="c-h">
+    <h2 id="c-h" class="panel-head text-xl">승률 계산기</h2>
+    <p class="mt-1 text-[15px] text-muted">목표 승률까지 몇 판을 더 해야 하는지 계산해요. 비긴 경기는 이기지 못한 판으로 세요.</p>
+    <form id="calc" class="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl" novalidate>
+      <div><label for="c-w" class="block font-semibold">지금까지 이긴 판</label><input id="c-w" type="number" min="0" value="11" class="num mt-1 w-full h-11 px-3 border-2 border-line"></div>
+      <div><label for="c-g" class="block font-semibold">지금까지 한 판</label><input id="c-g" type="number" min="1" value="20" class="num mt-1 w-full h-11 px-3 border-2 border-line"></div>
+      <div><label for="c-t" class="block font-semibold">목표 승률 (%)</label><input id="c-t" type="number" min="1" max="99" value="65" class="num mt-1 w-full h-11 px-3 border-2 border-line"></div>
+      <div><label for="c-p" class="block font-semibold">앞으로 예상 승률 (%)</label><input id="c-p" type="number" min="0" max="100" value="75" class="num mt-1 w-full h-11 px-3 border-2 border-line"></div>
+    </form>
+    <p id="calc-out" class="mt-4 text-lg font-bold" aria-live="polite"></p>
+    <p id="calc-note" class="text-[15px] text-muted"></p>
+    <p class="mt-2 text-[15px] text-muted">앞으로 예상 승률은 약점을 고친 뒤의 기대치예요. 지금 승률보다 높게 넣어야 목표에 닿을 수 있어요.</p>
+  </section>
+</main>
+
+<!-- 공통 푸터 (다른 목업은 그대로 복사) -->
+<footer class="bg-navy text-white/60 text-[15px]">
+  <div class="max-w-page mx-auto px-5 py-10 grid md:grid-cols-[1fr_1.6fr] gap-8">
+    <div>
+      <p class="font-num text-white text-2xl font-bold">BUILD<span class="text-lime">UP</span></p>
+      <p class="mt-1">FC온라인 초보 구단주를 위한 선수 키우기 도우미</p>
+      <p class="mt-4 text-white/80">만든 사람 <span class="font-bold text-white">SteadyToVivid Studio</span> (이준환)</p>
+      <p><a href="https://Steady2vivid.kro.kr" class="underline underline-offset-4 hover:text-lime">https://Steady2vivid.kro.kr</a></p>
+      <p>&copy; 2026 SteadyToVivid Studio</p>
+    </div>
+    <div class="space-y-2">
+      <p>이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API를 사용해 만들었습니다. Data based on NEXON Open API</p>
+      <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
+      <p><span class="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.</p>
+      <ul class="pt-3 flex flex-wrap gap-x-5 gap-y-1 font-bold text-white/85">
+        <li><a href="policy.html" class="hover:text-lime">데이터 이용 정책</a></li>
+        <li><a href="#" class="hover:text-lime">개인정보처리방침</a></li>
+        <li><a href="#" class="hover:text-lime">오픈소스 라이선스</a></li>
+        <li><a href="#" class="hover:text-lime">문의하기</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // 예시 진단: [이름, 나, 랭커, 풀이, 높을수록 좋은가]
+  const GOOD = [
+    ["박스 안 슛의 골 비율", 31, 33, "박스 안에서는 랭커만큼 잘 넣어요. 슛 10개 중 3개가 골이에요.", true],
+    ["숏 패스 성공률", 89, 87, "짧은 패스는 랭커보다 조금 더 정확해요.", true],
+  ];
+  const BAD = [
+    ["75분 이후 실점 비율", 41, 22, "먹은 골 10개 중 4개가 막판에 나왔어요. 랭커는 2개예요.", false],
+    ["박스 밖 실점 비율", 38, 19, "중거리 슛을 랭커의 2배 맞아요.", false],
+    ["스루 패스 성공률", 43, 64, "10번 시도하면 4번만 통해요. 랭커는 6번이에요.", true],
+  ];
+  const row = ([n, me, rk, why], bad) => `<div><dt class="font-bold">${n}</dt>
+    <dd class="mt-1 grid grid-cols-[44px_1fr_48px] items-center gap-x-3 gap-y-1 text-[15px]">
+      <span class="font-bold">나</span><span class="bar ${bad ? "mine" : ""}"><i style="width:${me}%"></i></span><span class="num text-right font-bold ${bad ? "text-warn" : "text-lime-ink"}">${me}%</span>
+      <span class="text-muted">랭커</span><span class="bar"><i style="width:${rk}%"></i></span><span class="num text-right text-muted">${rk}%</span></dd>
+    <dd class="mt-1 text-[15px] text-muted">${why}</dd></div>`;
+  document.getElementById("good").innerHTML = GOOD.map(r => row(r, false)).join("");
+  document.getElementById("bad").innerHTML = BAD.map(r => row(r, true)).join("");
+
+  // 포메이션별 승률 예시: [이름, 이긴 판, 한 판]
+  const bars = (id, list) => {
+    const best = Math.max(...list.filter(x => x[2] >= 5).map(x => x[1] / x[2]));
+    document.getElementById(id).innerHTML = list.map(([n, w, g]) => {
+      const r = Math.round(w / g * 100), few = g < 5, top = !few && w / g === best;
+      return `<li class="${few ? "opacity-60" : ""}"><div class="flex justify-between gap-3"><span class="font-semibold">${n} <span class="num text-[15px] text-muted">(${g}판)</span></span><span class="num font-bold ${top ? "text-lime-ink" : ""}">${r}%</span></div>
+        <span class="bar block mt-1"><i style="width:${r}%"></i></span>${few ? '<p class="text-[15px] text-muted">경기가 적어 참고만 하세요.</p>' : ""}</li>`;
+    }).join("");
+  };
+  bars("my-form", [["4-2-3-1", 9, 12], ["4-3-3", 2, 5], ["4-4-2", 0, 3]]);
+  bars("op-form", [["4-2-3-1", 4, 5], ["4-3-3", 4, 6], ["4-4-2", 1, 5], ["3-5-2", 2, 4]]);
+
+  // 승률 계산기: (w + p*n) / (g + n) >= t 를 만족하는 가장 작은 n
+  function calc(w, g, t, p) {
+    if (![w, g, t, p].every(Number.isFinite) || g < 1 || w < 0 || w > g || t <= 0 || t >= 100 || p < 0 || p > 100) return { err: "숫자를 다시 확인해 주세요. 이긴 판은 한 판보다 클 수 없어요." };
+    const now = w / g * 100;
+    if (now >= t) return { done: true, now };
+    if (p <= t) return { err: `앞으로 예상 승률이 목표(${t}%)보다 높아야 닿을 수 있어요. 지금은 ${now.toFixed(1)}%예요.` };
+    const n = Math.ceil((t / 100 * g - w) / (p / 100 - t / 100) - 1e-9);
+    return { n, wins: Math.ceil(p / 100 * n - 1e-9), now };
+  }
+  function renderCalc() {
+    const v = id => parseFloat(document.getElementById(id).value);
+    const r = calc(v("c-w"), v("c-g"), v("c-t"), v("c-p")), out = document.getElementById("calc-out"), note = document.getElementById("calc-note");
+    note.textContent = "";
+    if (r.err) { out.textContent = r.err; return; }
+    if (r.done) { out.textContent = `지금 승률 ${r.now.toFixed(1)}%로 이미 목표에 닿았어요.`; return; }
+    out.innerHTML = `앞으로 <span class="num">${r.n}</span>판을 더 하면 목표 승률에 닿아요.`;
+    note.textContent = `지금 승률은 ${r.now.toFixed(1)}%예요. ${r.n}판 중 약 ${r.wins}판을 이기는 계산이에요.`;
+  }
+  document.getElementById("calc").addEventListener("input", renderCalc);
+  document.getElementById("calc").addEventListener("submit", e => e.preventDefault());
+  renderCalc();
+</script>
+</body>
+</html>
