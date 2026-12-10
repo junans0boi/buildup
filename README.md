@@ -9,6 +9,7 @@ cp .env.example .env.local   # NEXON_API_KEY, DATABASE_URL 채우기 (저장소�
 createdb buildup             # 로컬 PostgreSQL 16
 pnpm db:migrate              # 스키마 적용
 pnpm collect:meta            # Open API 메타 수집 (하루 1회면 충분)
+pnpm collect:ranker           # 랭커 통계 수집 (전적 검색 캐시에 나온 선수만, 약 8회 호출)
 pnpm dev
 ```
 - 검증: `pnpm test`, `pnpm typecheck`, `pnpm lint`

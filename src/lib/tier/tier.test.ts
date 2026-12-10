@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { groupOf, rankRows, rate, tierOfRank } from "./tier";
+
+const row = (id: string, matchCount: number, goal: number, tackle = 0) => ({ id, matchCount, stats: { goal, assist: 0, tackle, block: 0 } });
+
+describe("티어 계산(비공식 기준)", () => {
+  it("포지션 번호를 묶음으로 나눈다", () => {
+    expect([0, 5, 14, 25, 28].map(groupOf)).toEqual(["gk", "df", "mf", "fw", null]);
+  });
+  it("순위가 위 10% 안이면 S, 40% 안이면 A, 그 아래 B", () => {
+    expect(Array.from({ length: 10 }, (_, i) => tierOfRank(i, 10)).join("")).toBe("SAAABBBBBB");
+    expect(tierOfRank(0, 3)).toBe("A"); // 3명뿐이면 1위도 위 33%라 S가 없다
+  });
+  it("묶음별 점수로 세우고, 20경기를 못 채운 줄은 티어 없이 뒤로 보낸다", () => {
+    const rows = [row("a", 20, 0.2), row("b", 3, 2), row("c", 20, 1.0), ...Array.from({ length: 8 }, (_, i) => row(`x${i}`, 20, 0.1))];
+    const r = rankRows(rows, "fw");
+    expect(r.slice(0, 2).map((x) => [x.id, x.tier, x.score])).toEqual([["c", "S", 1.0], ["a", "A", 0.2]]);
+    expect(r.at(-1)).toMatchObject({ id: "b", tier: null, few: true });
+  });
+  it("수비수는 태클+차단으로 세운다", () => {
+    expect(rankRows([row("a", 20, 1, 0.5), row("b", 20, 0, 2)], "df").map((x) => x.id)).toEqual(["b", "a"]);
+  });
+  it("골키퍼는 점수 기준이 없어 티어를 매기지 않는다", () => {
+    expect(rankRows([row("a", 20, 0)], "gk")[0]).toMatchObject({ score: null, tier: null });
+  });
+  it("성공률은 시도가 0이면 null", () => {
+    expect(rate(7, 10)).toBe(70);
+    expect(rate(0, 0)).toBeNull();
+  });
+});

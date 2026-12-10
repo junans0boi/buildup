@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.mts",
-    "collect:meta": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-meta.mts"
+    "collect:meta": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-meta.mts",
+    "collect:ranker": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-ranker.mts"
   },
   "dependencies": {
     "next": "16.5.1",

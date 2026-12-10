@@ -136,3 +136,10 @@ body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; fo
 .mock-banner { background: #000; color: #fff; font-size: 13px; text-align: center; padding: 4px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* 선수 티어 (mockups/tier.html) */
+.tier-filter a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
+.tier-filter a:hover { color: var(--ink); border-color: var(--muted); }
+.tier-filter a[aria-current="page"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tier-chip { display: grid; place-items: center; width: 44px; height: 44px; font: 700 22px/1 "Chakra Petch", sans-serif; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.tier-chip.S { background: var(--lime); color: var(--navy); } .tier-chip.A { background: var(--sky); color: var(--navy); } .tier-chip.B { background: var(--line); color: var(--ink); }
