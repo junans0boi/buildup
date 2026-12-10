@@ -49,3 +49,21 @@ export const positionTraits = (positions: string[], limit = 6) =>
       traits: rows.filter((r) => r.trait !== null).slice(0, limit).map((r) => ({ trait: r.trait as string, n: r.n as number })),
     };
   });
+
+/** 선수 고르기 첫 화면: 공식경기 랭커가 그 자리(좌우 포함)에 많이 쓴 카드 spid. */
+export const rankerSpidsAt = (positions: string[], limit = 40) =>
+  withPool(async (query) =>
+    (await query(
+      `select r.spid from ranker_stat r join meta_position mp on mp.id = r.position
+       where r.match_type = 50 and mp.name = any($1) group by r.spid order by sum(r.match_count) desc, r.spid limit $2`,
+      [positions, limit],
+    )).rows.map((r) => r.spid as number));
+
+/** 미니페이스 후보: 같은 선수(pid)의 다른 시즌 카드. 최신 시즌(큰 spid) 먼저. */
+export const facesOf = (spid: number) =>
+  withPool(async (query) =>
+    (await query(
+      `select p.spid, c.name as class_name from meta_player p left join meta_class c on c.id = p.class_id
+       where p.pid = (select pid from meta_player where spid = $1) order by p.spid desc limit 40`,
+      [spid],
+    )).rows.map((r) => ({ spid: r.spid as number, className: (r.class_name as string | null) ?? null })));

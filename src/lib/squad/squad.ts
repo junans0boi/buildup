@@ -92,5 +92,5 @@ const SIDES: Partial<Record<OvrPosition, string[]>> = {
 };
 export const nexonPositions = (p: OvrPosition) => SIDES[p] ?? [p];
 
-/** 급여 한도. FC INFO·FCGG·토마스 스쿼드메이커가 모두 315로 표시(2026-12-10). 넥슨 공식 문서로는 확인 못 해 화면에 "비공식"으로 표시한다. */
+/** 급여 한도. 넥슨 공식 스쿼드메이커와 FC INFO·FCGG·토마스가 모두 315로 표시(2026-12-10)해 화면에 "공식"으로 표시한다. */
 export const PAY_CAP = 315;

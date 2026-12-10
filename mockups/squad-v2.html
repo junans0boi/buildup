@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스쿼드메이커 v3 — 빌드업</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="mock-banner">목업 v3. 선수·OVR·급여·능력치·미페는 2026-12-10 DB 실제 값, 특성·신규특성·훈련코치 순위 숫자는 예시예요.</div>
+
+<!-- 공통 헤더 (다른 목업은 그대로 복사, 현재 메뉴 링크에 aria-current="page" 와 text-white border-b-4 border-lime; 더보기·모바일 메뉴 항목은 text-lime) -->
+<header class="bg-navy text-white sticky top-0 z-40">
+  <nav class="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+    <a href="index.html" class="flex items-baseline gap-2 shrink-0">
+      <span class="font-num text-2xl font-bold tracking-wide">BUILD<span class="text-lime">UP</span></span>
+      <span class="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+    </a>
+    <ul class="hidden lg:flex text-[15px] font-bold"><li><a href="player.html" class="block px-3 py-5 text-white/75 hover:text-white">선수 찾기</a></li><li><a href="squad.html" aria-current="page" class="block px-3 py-5 text-white border-b-4 border-lime">스쿼드 짜기</a></li><li><a href="record.html" class="block px-3 py-5 text-white/75 hover:text-white">전적 보기</a></li><li><a href="teamcolor.html" class="block px-3 py-5 text-white/75 hover:text-white">팀컬러</a></li><li><a href="manager.html" class="block px-3 py-5 text-white/75 hover:text-white">감독모드</a></li><li><a href="enhance.html" class="block px-3 py-5 text-white/75 hover:text-white">육성 계산기</a></li><li><a href="market.html" class="block px-3 py-5 text-white/75 hover:text-white">시세</a></li>
+      <li class="relative"><details class="group"><summary class="list-none cursor-pointer px-3 py-5 text-white/75 hover:text-white">더보기</summary>
+        <ul class="absolute right-0 top-full w-44 bg-navy-2 py-2 shadow-lg"><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details></li>
+    </ul>
+    <form class="ml-auto hidden xl:block" action="player.html" role="search">
+      <label class="sr-only" for="q-top">선수 이름으로 찾기</label>
+      <input id="q-top" name="q" placeholder="선수 이름" class="w-44 h-10 px-4 bg-navy-2 border border-white/15 text-white placeholder:text-white/50">
+    </form>
+    <details class="lg:hidden ml-auto relative"><summary class="list-none cursor-pointer h-11 px-4 inline-flex items-center border border-white/30 font-bold">메뉴</summary>
+      <ul class="absolute right-0 top-full mt-2 w-48 bg-navy-2 py-2 shadow-lg text-[15px] font-bold"><li><a href="player.html" class="block px-4 py-2 hover:bg-navy">선수 찾기</a></li><li><a href="squad.html" aria-current="page" class="block px-4 py-2 text-lime">스쿼드 짜기</a></li><li><a href="record.html" class="block px-4 py-2 hover:bg-navy">전적 보기</a></li><li><a href="teamcolor.html" class="block px-4 py-2 hover:bg-navy">팀컬러</a></li><li><a href="manager.html" class="block px-4 py-2 hover:bg-navy">감독모드</a></li><li><a href="enhance.html" class="block px-4 py-2 hover:bg-navy">육성 계산기</a></li><li><a href="market.html" class="block px-4 py-2 hover:bg-navy">시세</a></li><li><a href="tier.html" class="block px-4 py-2 hover:bg-navy">랭커 선수 티어</a></li><li><a href="analysis.html" class="block px-4 py-2 hover:bg-navy">플레이 분석</a></li><li><a href="shop.html" class="block px-4 py-2 hover:bg-navy">현질 효율</a></li><li><a href="terms.html" class="block px-4 py-2 hover:bg-navy">용어 사전</a></li><li><a href="community.html" class="block px-4 py-2 hover:bg-navy">커뮤니티</a></li><li><a href="fun.html" class="block px-4 py-2 hover:bg-navy">재미</a></li></ul></details>
+  </nav>
+</header>
+
+<style>
+  /* ── 스쿼드메이커 v3: 게임 같은 어두운 작업판 ── */
+  .tool { background: var(--navy); color: #fff; }
+  .frame { background: #0A1320; border: 1px solid rgba(255,255,255,.09); }
+  .side-card { background: var(--navy-2); border: 1px solid rgba(255,255,255,.08); padding: 14px 16px; }
+  .side-card h3 { font-size: 15px; font-weight: 700; color: rgba(255,255,255,.72); display: flex; align-items: center; gap: 6px; }
+  .tbtn { height: 40px; padding: 0 14px; border: 1px solid rgba(255,255,255,.18); font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .tbtn:hover { background: rgba(255,255,255,.08); }
+  .tbtn.on { background: var(--lime); color: var(--navy); border-color: var(--lime); }
+  .seg { display: inline-flex; border: 1px solid rgba(255,255,255,.18); }
+  .seg button { height: 38px; padding: 0 12px; font-weight: 700; font-size: 15px; color: rgba(255,255,255,.7); white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--lime); color: var(--navy); }
+  .lbar { height: 6px; background: rgba(255,255,255,.12); overflow: hidden; } .lbar > i { display: block; height: 100%; background: var(--lime); }
+  .lbar.sky > i { background: var(--sky); } .lbar.warn > i { background: #FFB020; }
+
+  .pitch3 {
+    position: relative;
+    background:
+      linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.28)) center / 100% 2px no-repeat,
+      radial-gradient(circle at 50% 50%, transparent 70px, rgba(255,255,255,.3) 71px 73px, transparent 74px),
+      repeating-linear-gradient(0deg, #1F6B3C 0 64px, #1B6337 64px 128px);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.25);
+  }
+  .pitch3 .box { position: absolute; left: 50%; transform: translateX(-50%); width: 46%; height: 14%; border: 2px solid rgba(255,255,255,.25); }
+  .pitch3 .box.t { top: 0; border-top: 0; } .pitch3 .box.b { bottom: 0; border-bottom: 0; }
+
+  /* 카드: 테두리 색 = 강화 등급 */
+  .pc { position: absolute; transform: translate(-50%, -50%); width: 104px; text-align: left; z-index: 2; }
+  .pc .cd { display: block; position: relative; height: 138px; overflow: hidden; background: linear-gradient(165deg, #22395A, #0E1A2B 70%); border: 2px solid var(--gc, #5B6B80);
+    clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); }
+  .pc .o { position: absolute; top: 5px; left: 7px; font: 700 26px/1 "Chakra Petch", sans-serif; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .pc .p { position: absolute; top: 33px; left: 7px; font: 700 12px/1 "Chakra Petch", sans-serif; color: var(--pcol); }
+  .pc .ci { position: absolute; top: 6px; right: 6px; height: 18px; }
+  .pc .face { display: block; position: absolute; left: 0; right: 0; bottom: 22px; margin: auto; width: 92px; height: 92px; object-fit: contain; object-position: bottom; }
+  .pc .nm { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-weight: 800; font-size: 13px; line-height: 1.2; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  .pc .chips { display: flex; justify-content: center; gap: 3px; margin-top: 3px; }
+  .pc .chips span { height: 20px; min-width: 26px; padding: 0 5px; display: inline-grid; place-items: center; font: 700 12px/1 "Chakra Petch", sans-serif; background: rgba(10,19,32,.85); }
+  .pc .chips .lv { background: var(--gc); color: var(--gt, #fff); }
+  .pc .chips .tr { background: var(--lime); color: var(--navy); }
+  .pc.empty .cd { background: rgba(10,19,32,.35); border: 2px dashed rgba(255,255,255,.45); clip-path: none; display: grid; place-items: center; }
+  .pc.empty .plus { font: 500 36px/1 "Chakra Petch"; color: rgba(255,255,255,.85); }
+  .pc.empty .p { left: 50%; transform: translateX(-50%); top: 8px; }
+  .pc.sel .cd { box-shadow: 0 0 0 3px var(--lime); border-color: var(--lime); }
+  .pc:hover .cd { filter: brightness(1.15); }
+  .g0 { --gc: #5B6B80; } .g1 { --gc: var(--g-bronze); } .g2 { --gc: var(--g-silver); } .g3 { --gc: var(--g-gold); --gt: var(--navy); } .g4 { --gc: var(--g-plat); --gt: var(--navy); }
+  .fw { --pcol: #FF7A7E; } .mf { --pcol: #4ADE80; } .df { --pcol: #7AA5FF; } .gk { --pcol: #FFC940; }
+
+  /* 카드 누르면 뜨는 작은 메뉴 (PC). 폰에서는 아래에서 올라오는 판 */
+  .pop { position: absolute; z-index: 20; width: 292px; background: #0A1320; border: 1px solid rgba(255,255,255,.2); box-shadow: 0 12px 32px rgba(0,0,0,.5); padding: 12px; }
+  .pop .grid9 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .pop .grid9 button { height: 48px; background: var(--navy-2); font-weight: 700; font-size: 14px; display: grid; place-items: center; line-height: 1.2; }
+  .pop .grid9 button:hover { background: #24395A; }
+  .pop .grid9 button.warn { color: #FF8A8E; }
+  .step3 { width: 36px; height: 36px; border: 1px solid rgba(255,255,255,.25); font: 700 18px/1 "Chakra Petch"; }
+  .step3:disabled { opacity: .3; }
+
+  /* 모달 */
+  .modal-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(4,8,14,.7); display: none; align-items: center; justify-content: center; padding: 24px; }
+  .modal-wrap.open { display: flex; }
+  .modal { width: min(1040px, 100%); height: min(820px, calc(100vh - 48px)); display: flex; flex-direction: column; background: #fff; color: var(--ink); }
+  .mtab { height: 46px; padding: 0 14px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; }
+  .mtab[aria-selected="true"] { color: var(--ink); border-color: var(--lime); }
+  .mseg { display: inline-flex; border: 1px solid var(--line); }
+  .mseg button { height: 38px; padding: 0 14px; font-weight: 700; font-size: 15px; color: var(--muted); white-space: nowrap; }
+  .mseg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .rank { display: grid; grid-template-columns: 28px minmax(0,1fr) 120px 52px; gap: 10px; align-items: center; padding: 10px 0; }
+  .rank .n { font: 700 18px/1 "Chakra Petch"; color: var(--muted); text-align: center; }
+  .rank.top .n { color: var(--lime-ink); }
+  .bar2 { height: 8px; background: #E6EAEF; overflow: hidden; } .bar2 > i { display: block; height: 100%; background: var(--sky); }
+  .tag { display: inline-block; padding: 0 6px; font-size: 12px; font-weight: 700; line-height: 1.7; vertical-align: middle; white-space: nowrap; }
+  .tag.own { background: #CFF5E1; color: var(--lime-ink); } .tag.pick { background: var(--lime); color: var(--navy); }
+  .basis { display: inline-block; padding: 0 6px; font-size: 12px; font-weight: 700; line-height: 1.7; white-space: nowrap; vertical-align: middle; }
+  .basis.off { background: var(--navy); color: #fff; } .basis.agg { background: #DDF3FB; color: #0B6E8C; }
+  .basis.un { background: #FFF1CC; color: #7A5300; } .basis.ex { background: #FDE2E3; color: #A1262B; } .basis.none { background: #E6EAEF; color: var(--muted); }
+  .tool .basis.off { background: rgba(0,230,118,.16); color: var(--lime); } .tool .basis.none { background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); }
+  .tool .basis.un { background: rgba(255,201,64,.16); color: #FFC940; }
+  .modecard { border: 2px solid var(--line); padding: 14px; min-width: 0; text-align: left; width: 100%; }
+  .modecard[aria-pressed="true"] { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); background: #F5F8FB; }
+  .face-pick { aspect-ratio: 1; background: var(--navy); border: 2px solid transparent; position: relative; overflow: hidden; }
+  .face-pick img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+  .face-pick span { position: absolute; left: 0; right: 0; bottom: 0; font: 700 11px/1.5 "Chakra Petch"; color: #fff; background: rgba(10,19,32,.8); text-align: center; }
+  .face-pick[aria-pressed="true"] { border-color: var(--lime); box-shadow: 0 0 0 2px var(--lime); }
+  .srow { display: grid; grid-template-columns: 52px minmax(0,1fr) 70px 70px 56px; gap: 12px; align-items: center; padding: 8px 10px; text-align: left; width: 100%; min-height: 64px; }
+  .srow:hover { background: #F4F6F9; }
+  .srow[aria-disabled="true"] { opacity: .45; }
+
+  .bslot3 { height: 92px; border: 1px dashed rgba(255,255,255,.3); display: grid; place-items: center; color: rgba(255,255,255,.55); font-weight: 700; position: relative; overflow: hidden; }
+  .bslot3.f { border: 1px solid rgba(255,255,255,.12); background: linear-gradient(165deg, #22395A, #0E1A2B 70%); color: #fff; }
+  .bslot3 img { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); height: 60px; }
+  .bslot3 b { position: absolute; top: 4px; left: 6px; font: 700 16px/1 "Chakra Petch"; }
+  .bslot3 em { position: absolute; bottom: 2px; left: 2px; right: 2px; font-style: normal; font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  @media (max-width: 639px) {
+    .pc { width: 64px; }
+    .pc .cd { height: 86px; border-width: 1.5px; }
+    .pc .o { font-size: 17px; top: 3px; left: 4px; }
+    .pc .p { font-size: 10px; top: 21px; left: 4px; }
+    .pc .ci { height: 12px; top: 4px; right: 3px; }
+    .pc .face { width: 58px; height: 58px; bottom: 14px; }
+    .pc .nm { font-size: 11px; bottom: 6px; padding: 0 2px; }
+    .pc .chips span { height: 16px; min-width: 18px; font-size: 10px; padding: 0 3px; }
+    .pc .chips .pay { display: none; }
+    .pc.empty .plus { font-size: 24px; }
+    .pop { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; padding: 16px; }
+    .modal-wrap { padding: 0; align-items: stretch; }
+    .modal { max-height: 100vh; height: 100vh; }
+    .rank { grid-template-columns: 24px minmax(0,1fr) 44px; } .rank .bar2 { display: none; }
+      .modecard { padding: 8px; } .modecard p:first-child { font-size: 14px; } .modecard .text-\[26px\] { font-size: 20px; }
+  .srow { grid-template-columns: 44px minmax(0,1fr) 54px 40px; } .srow .hide-sm { display: none; }
+  }
+  @media (max-width: 639px) { .slotchip { flex: 0 0 104px; } }
+  .slotchip { text-align: left; padding: 6px 8px; border: 1px dashed var(--line); background: #fff; min-width: 0; min-height: 52px; }
+  .slotchip.on { border: 1px solid var(--lime-ink); background: #EFFBF4; }
+  .slotchip.lock { opacity: .5; }
+  .abtn { height: 34px; padding: 0 12px; border: 1.5px solid var(--navy); font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .abtn:hover { background: var(--navy); color: #fff; }
+  .abtn.on { background: var(--lime); border-color: var(--lime); color: var(--navy); }
+  .pm { width: 32px; height: 32px; border: 1px solid var(--line); font: 700 18px/1 "Chakra Petch"; }
+  .pm:disabled { opacity: .3; }
+  .rank.rank5 { grid-template-columns: 28px minmax(0,1fr) 110px 48px 96px; }
+  .pc .chips .st { background: var(--sky); color: var(--navy); }
+  @media (max-width: 639px) { .rank.rank5 { grid-template-columns: 22px minmax(0,1fr) 40px auto; } .modecard { padding: 6px; } .modecard p:first-child { font-size: 13px; } }
+  .lvbadge { height: 36px; min-width: 64px; padding: 0 10px; font-weight: 700; background: var(--gc); color: var(--gt, #fff); border: 2px solid rgba(255,255,255,.35); }
+  .lvbadge[aria-expanded="true"] { border-color: var(--lime); }
+  .lvgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 10px; background: #13233A; border: 1px solid rgba(255,255,255,.12); max-width: 360px; }
+  .lvcell { height: 38px; font: 700 16px/1 "Chakra Petch"; background: var(--gc); color: var(--gt, #fff); border: 2px solid transparent; }
+  .lvcell[aria-pressed="true"] { border-color: var(--lime); box-shadow: 0 0 0 2px var(--lime); }
+  .lvcell:hover { filter: brightness(1.15); }
+  .ticon { flex: none; object-fit: contain; }
+  .ticon.tnone { display: inline-grid; place-items: center; background: #DDE3EA; color: var(--muted); font-weight: 700; font-size: 13px; border-radius: 50%; }
+  .picon { display: inline-grid; place-items: center; width: 38px; height: 38px; background: #13233A; border: 1px solid var(--lime); }
+  .picon { border-color: rgba(255,255,255,.18); }
+  .picon.on { border-color: var(--lime); }
+  .picon.empty { border-style: dashed; color: rgba(255,255,255,.4); font: 700 12px/1 "Chakra Petch"; }
+  /* 강화 배지: 공식 강화 등급 색(1 회색, 2~4 동, 5~7 은, 8~10 금, 11~13 백금 홀로그램)을 CSS로 흉내. 공식 이미지 주소를 받으면 교체 */
+  .gb { font-family: "Chakra Petch", sans-serif; font-weight: 700; text-shadow: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.18); }
+  .gb.g0, .pc .chips .lv.gb.g0 { background: linear-gradient(#7a7f88, #474b52); color: #fff; border-color: #a3a8af; }
+  .gb.g1, .pc .chips .lv.gb.g1 { background: linear-gradient(#d98d64, #a0532f); color: #fff; border-color: #eaa884; }
+  .gb.g2, .pc .chips .lv.gb.g2 { background: linear-gradient(#eef1f3, #aeb6be); color: #2b3440; border-color: #f7f9fa; }
+  .gb.g3, .pc .chips .lv.gb.g3 { background: linear-gradient(#ffd75e, #d6960a); color: #3a2a00; border-color: #ffe69c; }
+  .gb.g4, .pc .chips .lv.gb.g4 { background: linear-gradient(115deg, #ffd3ef 0%, #c6eeff 30%, #e6ffd6 52%, #ffe4bf 72%, #ddd0ff 100%); color: #26303c; border-color: #fff; }
+  .pc .chips .lv.gb { border: 1px solid; }
+</style>
+
+<div class="tool">
+  <div class="max-w-page mx-auto px-5 pt-4 pb-10">
+    <!-- 제목 + 도구줄 -->
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <h1 class="text-[24px] font-black tracking-tight">스쿼드메이커</h1>
+      <label for="formation" class="sr-only">포메이션</label>
+      <select id="formation" class="h-10 pl-3 pr-8 bg-navy-2 border border-white/20 font-bold num">
+        <option selected>4-2-3-1</option><option>4-2-2-2</option><option>4-2-2-1-1</option><option>4-1-2-1-2</option><option>4-1-4-1</option><option>4-3-3</option><option>4-3-1-2</option><option>4-4-2</option><option>4-4-1-1</option><option>4-5-1</option><option>3-4-3</option><option>3-4-1-2</option><option>3-5-2</option><option>5-2-1-2</option><option>5-3-2</option>
+      </select>
+      <div class="flex items-center gap-2 lg:ml-auto max-sm:w-full max-sm:overflow-x-auto">
+        <button class="tbtn">이미지 저장</button>
+        <button id="copy" class="tbtn">주소 복사</button>
+        <a href="community.html" class="tbtn">커뮤니티 공유</a>
+        <button class="tbtn text-white/70">초기화</button>
+      </div>
+    </div>
+
+    <!-- 카드에 보일 정보 (토글) -->
+    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px]">
+      <span class="font-bold text-white/70 max-sm:hidden">카드에 보기</span>
+      <button data-show="lv" class="tbtn !h-9 on" aria-pressed="true">강화</button>
+      <button data-show="pay" class="tbtn !h-9 on" aria-pressed="true">급여</button>
+      <button data-show="set" class="tbtn !h-9 on" aria-pressed="true">세팅</button>
+      <button data-show="tr" class="tbtn !h-9 on" aria-pressed="true">집중훈련 반영 OVR</button>
+      <span class="flex items-center gap-2 lg:ml-auto">
+        <label for="bulk" class="font-bold text-white/70">집중훈련 한 번에</label>
+        <select id="bulk" class="h-9 pl-2 pr-7 bg-navy-2 border border-white/20 font-bold">
+          <option value="">선수 전체에 적용…</option><option value="ovr">OVR 집중</option><option value="mgr">감독모드 집중</option><option value="pub">공식경기 집중</option><option value="clear">모두 비우기</option>
+        </select>
+      </span>
+    </div>
+
+    <div class="mt-4 grid lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
+      <!-- 피치 -->
+      <section aria-label="내 스쿼드" class="frame p-3 sm:p-4 min-w-0">
+        <p id="mini" class="sm:hidden mb-2 flex justify-between text-[15px] font-bold"></p>
+        <div id="pitch" class="pitch3 h-[820px] max-sm:h-[560px]">
+          <span class="box t"></span><span class="box b"></span>
+        </div>
+        <section class="mt-3" aria-label="후보">
+          <div class="flex items-baseline justify-between"><h2 class="font-bold">후보 <span class="num text-white/60">2/7</span></h2><p class="text-[15px] text-white/60">후보는 급여 합계에 넣지 않아요.</p></div>
+          <div id="bench" class="mt-2 grid grid-cols-7 gap-2 max-sm:gap-1"></div>
+        </section>
+      </section>
+
+      <!-- 옆 칸: 스쿼드 요약 + 제안 -->
+      <aside id="side" class="grid gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1"></aside>
+    </div>
+  </div>
+</div>
+
+<!-- 선수 설정 / 선수 고르기 모달 -->
+<div id="mw" class="modal-wrap" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal" id="modal"></div></div>
+<!-- 공통 푸터 (다른 목업은 그대로 복사) -->
+<footer class="bg-navy text-white/60 text-[15px]">
+  <div class="max-w-page mx-auto px-5 py-10 grid md:grid-cols-[1fr_1.6fr] gap-8">
+    <div>
+      <p class="font-num text-white text-2xl font-bold">BUILD<span class="text-lime">UP</span></p>
+      <p class="mt-1">FC온라인 초보 구단주를 위한 선수 키우기 도우미</p>
+      <p class="mt-4 text-white/80">만든 사람 <span class="font-bold text-white">SteadyToVivid Studio</span> (이준환)</p>
+      <p><a href="https://Steady2vivid.kro.kr" class="underline underline-offset-4 hover:text-lime">https://Steady2vivid.kro.kr</a></p>
+      <p>&copy; 2026 SteadyToVivid Studio</p>
+    </div>
+    <div class="space-y-2">
+      <p>이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API를 사용해 만들었습니다. Data based on NEXON Open API</p>
+      <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
+      <p><span class="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.</p>
+      <ul class="pt-3 flex flex-wrap gap-x-5 gap-y-1 font-bold text-white/85">
+        <li><a href="policy.html" class="hover:text-lime">데이터 이용 정책</a></li>
+        <li><a href="#" class="hover:text-lime">개인정보처리방침</a></li>
+        <li><a href="#" class="hover:text-lime">오픈소스 라이선스</a></li>
+        <li><a href="#" class="hover:text-lime">문의하기</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+const BONUS = [0, 0, 1, 2, 4, 6, 8, 11, 15, 17, 19, 21, 24, 27];
+const PAY_CAP = 315;
+const FACE = (spid) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${spid}.png`;
+const BASE = (spid) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${spid % 1000000}.png`;
+const img = (spid, cls = "", extra = "") => `<img class="${cls}" src="${FACE(spid)}" alt="" ${extra} onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${BASE(spid)}'}else{this.remove()}">`;
+
+// ── 실제 DB 값 (datacenter_player, meta_player, 2026-12-10) ──
+const C = { "854241486" : {"name" : "쥘 쿤데", "cls" : "26 TOTY", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26toty.png", "pos" : "RB", "pay" : 31, "ovr" : {"CB": 122, "CF": 113, "CM": 118, "GK": 32, "LB": 122, "LM": 118, "LW": 115, "RB": 122, "RM": 118, "RW": 115, "ST": 110, "SW": 122, "CAM": 116, "CDM": 121, "LWB": 121, "RWB": 121}, "traits" : ["체이서","긴 패스 선호","슬라이딩 태클 선호"], "stats" : {"GK 킥": 26, "속력": 124, "시야": 117, "점프": 128, "커브": 113, "태클": 124, "헤더": 120, "가속력": 123, "드리블": 117, "몸싸움": 120, "민첩성": 118, "밸런스": 126, "적극성": 121, "침착성": 121, "크로스": 118, "프리킥": 86, "긴 패스": 122, "발리 슛": 85, "슛 파워": 96, "GK 다이빙": 22, "GK 핸들링": 20, "가로채기": 119, "스태미너": 124, "골 결정력": 93, "대인 수비": 125, "반응 속도": 121, "볼 컨트롤": 119, "위치 선정": 116, "중거리 슛": 85, "짧은 패스": 125, "페널티 킥": 84, "GK 반응속도": 22, "GK 위치 선정": 23, "슬라이딩 태클": 123}, "h" : 181, "w" : 84, "fl" : 3, "fr" : 5}, "856247635" : {"name" : "크바라츠헬리아", "cls" : "25 UCL", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/25ucl.png", "pos" : "LW", "pay" : 30, "ovr" : {"CB": 94, "CF": 124, "CM": 118, "GK": 38, "LB": 102, "LM": 124, "LW": 124, "RB": 102, "RM": 124, "RW": 124, "ST": 122, "SW": 94, "CAM": 124, "CDM": 103, "LWB": 105, "RWB": 105}, "traits" : ["스피드스터","예리한 감아차기","아웃사이드 슈팅/크로스","화려한 개인기","테크니컬 드리블러","플레이 메이커"], "stats" : {"GK 킥": 26, "속력": 126, "시야": 124, "점프": 114, "커브": 127, "태클": 80, "헤더": 110, "가속력": 127, "드리블": 128, "몸싸움": 110, "민첩성": 128, "밸런스": 124, "적극성": 114, "침착성": 124, "크로스": 123, "프리킥": 117, "긴 패스": 119, "발리 슛": 121, "슛 파워": 127, "GK 다이빙": 28, "GK 핸들링": 27, "가로채기": 75, "스태미너": 123, "골 결정력": 124, "대인 수비": 75, "반응 속도": 125, "볼 컨트롤": 122, "위치 선정": 125, "중거리 슛": 126, "짧은 패스": 124, "페널티 킥": 114, "GK 반응속도": 28, "GK 위치 선정": 27, "슬라이딩 태클": 76}, "h" : 183, "w" : 70, "fl" : 5, "fr" : 5}, "866202126" : {"name" : "해리 케인", "cls" : "26 TOTS", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26tots.png", "pos" : "ST", "pay" : 34, "ovr" : {"CB": 94, "CF": 125, "CM": 119, "GK": 36, "LB": 97, "LM": 122, "LW": 122, "RB": 97, "RM": 122, "RW": 122, "ST": 126, "SW": 95, "CAM": 124, "CDM": 102, "LWB": 100, "RWB": 100}, "traits" : ["크로스 포쳐","예리한 감아차기","파워 헤더","중거리 슛 선호","긴 패스 선호","플레이 메이커"], "stats" : {"GK 킥": 24, "속력": 120, "시야": 127, "점프": 118, "커브": 126, "태클": 74, "헤더": 128, "가속력": 120, "드리블": 120, "몸싸움": 124, "민첩성": 115, "밸런스": 128, "적극성": 112, "침착성": 129, "크로스": 107, "프리킥": 115, "긴 패스": 128, "발리 슛": 125, "슛 파워": 128, "GK 다이빙": 24, "GK 핸들링": 25, "가로채기": 69, "스태미너": 122, "골 결정력": 134, "대인 수비": 72, "반응 속도": 122, "볼 컨트롤": 127, "위치 선정": 131, "중거리 슛": 129, "짧은 패스": 120, "페널티 킥": 133, "GK 반응속도": 28, "GK 위치 선정": 28, "슬라이딩 태클": 69}, "h" : 188, "w" : 86, "fl" : 5, "fr" : 5}, "866212198" : {"name" : "브루누 페르난데스", "cls" : "26 TOTS", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26tots.png", "pos" : "CAM", "pay" : 33, "ovr" : {"CB": 111, "CF": 124, "CM": 125, "GK": 35, "LB": 117, "LM": 125, "LW": 124, "RB": 117, "RM": 125, "RW": 124, "ST": 121, "SW": 111, "CAM": 125, "CDM": 119, "LWB": 119, "RWB": 119}, "traits" : ["커맨더","예리한 감아차기","아웃사이드 슈팅/크로스","패스 마스터","긴 패스 선호","플레이 메이커"], "stats" : {"GK 킥": 25, "속력": 119, "시야": 132, "점프": 105, "커브": 129, "태클": 115, "헤더": 105, "가속력": 118, "드리블": 120, "몸싸움": 107, "민첩성": 120, "밸런스": 119, "적극성": 126, "침착성": 123, "크로스": 130, "프리킥": 126, "긴 패스": 129, "발리 슛": 124, "슛 파워": 127, "GK 다이빙": 24, "GK 핸들링": 24, "가로채기": 106, "스태미너": 129, "골 결정력": 121, "대인 수비": 104, "반응 속도": 126, "볼 컨트롤": 126, "위치 선정": 126, "중거리 슛": 126, "짧은 패스": 127, "페널티 킥": 123, "GK 반응속도": 24, "GK 위치 선정": 26, "슬라이딩 태클": 108}, "h" : 179, "w" : 69, "fl" : 5, "fr" : 5}, "866212622" : {"name" : "요주아 키미히", "cls" : "26 TOTS", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26tots.png", "pos" : "CDM", "pay" : 32, "ovr" : {"CB": 119, "CF": 118, "CM": 123, "GK": 33, "LB": 122, "LM": 121, "LW": 119, "RB": 122, "RM": 121, "RW": 119, "ST": 114, "SW": 119, "CAM": 121, "CDM": 123, "LWB": 122, "RWB": 122}, "traits" : ["커맨더","예리한 감아차기","중거리 슛 선호","패스 마스터","긴 패스 선호","얼리 크로스 선호","플레이 메이커"], "stats" : {"GK 킥": 21, "속력": 118, "시야": 127, "점프": 112, "커브": 126, "태클": 125, "헤더": 112, "가속력": 118, "드리블": 118, "몸싸움": 113, "민첩성": 119, "밸런스": 122, "적극성": 119, "침착성": 125, "크로스": 128, "프리킥": 116, "긴 패스": 128, "발리 슛": 106, "슛 파워": 122, "GK 다이빙": 22, "GK 핸들링": 23, "가로채기": 120, "스태미너": 124, "골 결정력": 97, "대인 수비": 119, "반응 속도": 121, "볼 컨트롤": 124, "위치 선정": 116, "중거리 슛": 123, "짧은 패스": 128, "페널티 킥": 98, "GK 반응속도": 23, "GK 위치 선정": 23, "슬라이딩 태클": 122}, "h" : 177, "w" : 75, "fl" : 5, "fr" : 5}, "866220901" : {"name" : "다비드 라야", "cls" : "26 TOTS", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26tots.png", "pos" : "GK", "pay" : 28, "ovr" : {"CB": 70, "CF": 73, "CM": 85, "GK": 123, "LB": 71, "LM": 77, "LW": 72, "RB": 71, "RM": 77, "RW": 72, "ST": 68, "SW": 71, "CAM": 80, "CDM": 81, "LWB": 72, "RWB": 72}, "traits" : ["GK 데드아이","긴 패스 선호","강철몸","GK 멀리 던지기","스위퍼 키퍼","GK 적극적 크로스 수비"], "stats" : {"GK 킥": 122, "속력": 78, "시야": 102, "점프": 114, "커브": 56, "태클": 57, "헤더": 51, "가속력": 100, "드리블": 53, "몸싸움": 102, "민첩성": 102, "밸런스": 102, "적극성": 72, "침착성": 107, "크로스": 48, "프리킥": 64, "긴 패스": 109, "발리 슛": 49, "슛 파워": 77, "GK 다이빙": 122, "GK 핸들링": 122, "가로채기": 47, "스태미너": 90, "골 결정력": 43, "대인 수비": 72, "반응 속도": 124, "볼 컨트롤": 76, "위치 선정": 47, "중거리 슛": 49, "짧은 패스": 101, "페널티 킥": 64, "GK 반응속도": 127, "GK 위치 선정": 125, "슬라이딩 태클": 54}, "h" : 183, "w" : 75, "fl" : 3, "fr" : 5}, "866243715" : {"name" : "윌리암 살리바", "cls" : "26 TOTS", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26tots.png", "pos" : "CB", "pay" : 31, "ovr" : {"CB": 124, "CF": 113, "CM": 117, "GK": 34, "LB": 120, "LM": 114, "LW": 111, "RB": 120, "RM": 114, "RW": 111, "ST": 112, "SW": 124, "CAM": 114, "CDM": 123, "LWB": 119, "RWB": 119}, "traits" : ["와일드 태클러","파워 헤더","긴 패스 선호","슬라이딩 태클 선호"], "stats" : {"GK 킥": 23, "속력": 123, "시야": 110, "점프": 124, "커브": 104, "태클": 128, "헤더": 125, "가속력": 121, "드리블": 118, "몸싸움": 125, "민첩성": 112, "밸런스": 124, "적극성": 123, "침착성": 122, "크로스": 87, "프리킥": 79, "긴 패스": 124, "발리 슛": 81, "슛 파워": 107, "GK 다이빙": 24, "GK 핸들링": 25, "가로채기": 122, "스태미너": 123, "골 결정력": 97, "대인 수비": 123, "반응 속도": 122, "볼 컨트롤": 121, "위치 선정": 106, "중거리 슛": 78, "짧은 패스": 125, "페널티 킥": 86, "GK 반응속도": 21, "GK 위치 선정": 25, "슬라이딩 태클": 127}, "h" : 192, "w" : 92, "fl" : 3, "fr" : 5}, "866277846" : {"name" : "니콜라스 파스", "cls" : "26 TOTS", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26tots.png", "pos" : "CAM", "pay" : 31, "ovr" : {"CB": 109, "CF": 124, "CM": 122, "GK": 32, "LB": 112, "LM": 123, "LW": 124, "RB": 112, "RM": 123, "RW": 124, "ST": 122, "SW": 109, "CAM": 124, "CDM": 113, "LWB": 114, "RWB": 114}, "traits" : ["트릭스터","예리한 감아차기","중거리 슛 선호","화려한 개인기","테크니컬 드리블러","플레이 메이커"], "stats" : {"GK 킥": 22, "속력": 123, "시야": 127, "점프": 116, "커브": 127, "태클": 112, "헤더": 115, "가속력": 121, "드리블": 129, "몸싸움": 114, "민첩성": 126, "밸런스": 123, "적극성": 124, "침착성": 125, "크로스": 120, "프리킥": 122, "긴 패스": 117, "발리 슛": 102, "슛 파워": 126, "GK 다이빙": 22, "GK 핸들링": 20, "가로채기": 94, "스태미너": 123, "골 결정력": 120, "대인 수비": 93, "반응 속도": 125, "볼 컨트롤": 124, "위치 선정": 123, "중거리 슛": 129, "짧은 패스": 126, "페널티 킥": 101, "GK 반응속도": 24, "GK 위치 선정": 19, "슬라이딩 태클": 98}, "h" : 186, "w" : 81, "fl" : 5, "fr" : 3}, "867200145" : {"name" : "카제미루", "cls" : "SPT", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/spt.png", "pos" : "CDM", "pay" : 32, "ovr" : {"CB": 124, "CF": 117, "CM": 120, "GK": 36, "LB": 121, "LM": 116, "LW": 115, "RB": 121, "RM": 116, "RW": 115, "ST": 117, "SW": 124, "CAM": 117, "CDM": 124, "LWB": 121, "RWB": 121}, "traits" : ["와일드 태클러","파워 헤더","긴 패스 선호","슬라이딩 태클 선호","강철몸","승부욕"], "stats" : {"GK 킥": 25, "속력": 118, "시야": 113, "점프": 124, "커브": 106, "태클": 125, "헤더": 124, "가속력": 116, "드리블": 117, "몸싸움": 123, "민첩성": 114, "밸런스": 125, "적극성": 129, "침착성": 122, "크로스": 102, "프리킥": 102, "긴 패스": 126, "발리 슛": 108, "슛 파워": 120, "GK 다이빙": 26, "GK 핸들링": 27, "가로채기": 128, "스태미너": 126, "골 결정력": 108, "대인 수비": 123, "반응 속도": 122, "볼 컨트롤": 121, "위치 선정": 114, "중거리 슛": 118, "짧은 패스": 123, "페널티 킥": 103, "GK 반응속도": 25, "GK 위치 선정": 25, "슬라이딩 태클": 128}, "h" : 185, "w" : 84, "fl" : 3, "fr" : 5}, "877001605" : {"name" : "로베르 피레스", "cls" : "UC", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/uc.png", "pos" : "LM", "pay" : 33, "ovr" : {"CB": 94, "CF": 124, "CM": 119, "GK": 40, "LB": 102, "LM": 124, "LW": 124, "RB": 102, "RM": 124, "RW": 124, "ST": 121, "SW": 93, "CAM": 124, "CDM": 103, "LWB": 106, "RWB": 106}, "traits" : ["예리한 감아차기","중거리 슛 선호","테크니컬 드리블러","플레이 메이커"], "stats" : {"GK 킥": 30, "속력": 126, "시야": 125, "점프": 113, "커브": 131, "태클": 80, "헤더": 105, "가속력": 126, "드리블": 129, "몸싸움": 115, "민첩성": 125, "밸런스": 124, "적극성": 104, "침착성": 126, "크로스": 125, "프리킥": 120, "긴 패스": 121, "발리 슛": 112, "슛 파워": 125, "GK 다이빙": 31, "GK 핸들링": 30, "가로채기": 81, "스태미너": 125, "골 결정력": 122, "대인 수비": 75, "반응 속도": 123, "볼 컨트롤": 124, "위치 선정": 122, "중거리 슛": 127, "짧은 패스": 124, "페널티 킥": 118, "GK 반응속도": 31, "GK 위치 선정": 28, "슬라이딩 태클": 70}, "h" : 187, "w" : 74, "fl" : 4, "fr" : 5}, "877001625" : {"name" : "티에리 앙리", "cls" : "UC", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/uc.png", "pos" : "ST", "pay" : 34, "ovr" : {"CB": 92, "CF": 126, "CM": 115, "GK": 37, "LB": 100, "LM": 124, "LW": 126, "RB": 100, "RM": 124, "RW": 126, "ST": 125, "SW": 92, "CAM": 123, "CDM": 98, "LWB": 104, "RWB": 104}, "traits" : ["라인 브레이커","예리한 감아차기","아웃사이드 슈팅/크로스","화려한 개인기","스피드 드리블러","테크니컬 드리블러"], "stats" : {"GK 킥": 29, "속력": 134, "시야": 117, "점프": 120, "커브": 130, "태클": 71, "헤더": 114, "가속력": 131, "드리블": 130, "몸싸움": 116, "민첩성": 131, "밸런스": 127, "적극성": 106, "침착성": 131, "크로스": 121, "프리킥": 127, "긴 패스": 107, "발리 슛": 123, "슛 파워": 128, "GK 다이빙": 26, "GK 핸들링": 27, "가로채기": 70, "스태미너": 126, "골 결정력": 131, "대인 수비": 75, "반응 속도": 126, "볼 컨트롤": 123, "위치 선정": 130, "중거리 슛": 127, "짧은 패스": 116, "페널티 킥": 128, "GK 반응속도": 28, "GK 위치 선정": 27, "슬라이딩 태클": 73}, "h" : 188, "w" : 83, "fl" : 4, "fr" : 5}, "877156616" : {"name" : "프랑크 리베리", "cls" : "UC", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/uc.png", "pos" : "LW", "pay" : 35, "ovr" : {"CB": 90, "CF": 125, "CM": 119, "GK": 40, "LB": 100, "LM": 126, "LW": 126, "RB": 100, "RM": 126, "RW": 126, "ST": 121, "SW": 90, "CAM": 125, "CDM": 101, "LWB": 105, "RWB": 105}, "traits" : ["스피드스터","예리한 감아차기","아웃사이드 슈팅/크로스","화려한 개인기","스피드 드리블러","테크니컬 드리블러","플레이 메이커"], "stats" : {"GK 킥": 30, "속력": 127, "시야": 128, "점프": 100, "커브": 129, "태클": 73, "헤더": 98, "가속력": 132, "드리블": 132, "몸싸움": 110, "민첩성": 132, "밸런스": 132, "적극성": 112, "침착성": 131, "크로스": 129, "프리킥": 120, "긴 패스": 120, "발리 슛": 118, "슛 파워": 126, "GK 다이빙": 30, "GK 핸들링": 29, "가로채기": 73, "스태미너": 123, "골 결정력": 120, "대인 수비": 73, "반응 속도": 127, "볼 컨트롤": 127, "위치 선정": 127, "중거리 슛": 123, "짧은 패스": 119, "페널티 킥": 109, "GK 반응속도": 31, "GK 위치 선정": 30, "슬라이딩 태클": 72}, "h" : 170, "w" : 72, "fl" : 5, "fr" : 5}, "877158023" : {"name" : "리오넬 메시", "cls" : "UC", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/uc.png", "pos" : "CF", "pay" : 35, "ovr" : {"CB": 87, "CF": 126, "CM": 118, "GK": 40, "LB": 97, "LM": 125, "LW": 126, "RB": 97, "RM": 125, "RW": 126, "ST": 124, "SW": 86, "CAM": 126, "CDM": 98, "LWB": 102, "RWB": 102}, "traits" : ["크로스 포쳐","예리한 감아차기","아웃사이드 슈팅/크로스","중거리 슛 선호","칩슛 선호","테크니컬 드리블러","플레이 메이커"], "stats" : {"GK 킥": 31, "속력": 127, "시야": 124, "점프": 112, "커브": 130, "태클": 68, "헤더": 107, "가속력": 132, "드리블": 134, "몸싸움": 108, "민첩성": 133, "밸런스": 134, "적극성": 96, "침착성": 132, "크로스": 118, "프리킥": 129, "긴 패스": 119, "발리 슛": 125, "슛 파워": 128, "GK 다이빙": 31, "GK 핸들링": 29, "가로채기": 71, "스태미너": 126, "골 결정력": 132, "대인 수비": 63, "반응 속도": 127, "볼 컨트롤": 123, "위치 선정": 126, "중거리 슛": 129, "짧은 패스": 120, "페널티 킥": 129, "GK 반응속도": 29, "GK 위치 선정": 28, "슬라이딩 태클": 63}, "h" : 169, "w" : 67, "fl" : 5, "fr" : 4}, "878244067" : {"name" : "막상스 라크루아", "cls" : "26UP", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26up.png", "pos" : "CB", "pay" : 31, "ovr" : {"CB": 123, "CF": 108, "CM": 113, "GK": 32, "LB": 119, "LM": 110, "LW": 108, "RB": 119, "RM": 110, "RW": 108, "ST": 106, "SW": 123, "CAM": 109, "CDM": 121, "LWB": 117, "RWB": 117}, "traits" : ["프레데터","파워 헤더","긴 패스 선호"], "stats" : {"GK 킥": 23, "속력": 125, "시야": 97, "점프": 126, "커브": 88, "태클": 124, "헤더": 121, "가속력": 123, "드리블": 118, "몸싸움": 125, "민첩성": 117, "밸런스": 115, "적극성": 126, "침착성": 122, "크로스": 84, "프리킥": 75, "긴 패스": 121, "발리 슛": 80, "슛 파워": 93, "GK 다이빙": 22, "GK 핸들링": 20, "가로채기": 126, "스태미너": 118, "골 결정력": 91, "대인 수비": 127, "반응 속도": 122, "볼 컨트롤": 120, "위치 선정": 90, "중거리 슛": 77, "짧은 패스": 119, "페널티 킥": 80, "GK 반응속도": 22, "GK 위치 선정": 21, "슬라이딩 태클": 121}, "h" : 190, "w" : 89, "fl" : 3, "fr" : 5}, "878256769" : {"name" : "A. 트뤼페르", "cls" : "26UP", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/26up.png", "pos" : "LB", "pay" : 30, "ovr" : {"CB": 119, "CF": 117, "CM": 119, "GK": 31, "LB": 122, "LM": 120, "LW": 118, "RB": 122, "RM": 120, "RW": 118, "ST": 114, "SW": 119, "CAM": 118, "CDM": 121, "LWB": 122, "RWB": 122}, "traits" : ["체이서","얼리 크로스 선호"], "stats" : {"GK 킥": 20, "속력": 122, "시야": 112, "점프": 120, "커브": 117, "태클": 123, "헤더": 108, "가속력": 122, "드리블": 123, "몸싸움": 111, "민첩성": 125, "밸런스": 123, "적극성": 117, "침착성": 119, "크로스": 126, "프리킥": 97, "긴 패스": 119, "발리 슛": 104, "슛 파워": 113, "GK 다이빙": 19, "GK 핸들링": 20, "가로채기": 123, "스태미너": 126, "골 결정력": 101, "대인 수비": 122, "반응 속도": 121, "볼 컨트롤": 121, "위치 선정": 122, "중거리 슛": 99, "짧은 패스": 123, "페널티 킥": 95, "GK 반응속도": 22, "GK 위치 선정": 20, "슬라이딩 태클": 121}, "h" : 176, "w" : 72, "fl" : 5, "fr" : 3}, "881013128" : {"name" : "안드리 셰우첸코", "cls" : "DR", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/dr.png", "pos" : "ST", "pay" : 34, "ovr" : {"CB": 88, "CF": 122, "CM": 109, "GK": 43, "LB": 93, "LM": 118, "LW": 120, "RB": 93, "RM": 118, "RW": 120, "ST": 124, "SW": 88, "CAM": 118, "CDM": 92, "LWB": 96, "RWB": 96}, "traits" : ["크로스 포쳐","예리한 감아차기","아웃사이드 슈팅/크로스","파워 헤더","중거리 슛 선호","칩슛 선호","스피드 드리블러"], "stats" : {"GK 킥": 33, "속력": 127, "시야": 108, "점프": 127, "커브": 126, "태클": 62, "헤더": 128, "가속력": 129, "드리블": 121, "몸싸움": 117, "민첩성": 126, "밸런스": 126, "적극성": 110, "침착성": 127, "크로스": 104, "프리킥": 123, "긴 패스": 98, "발리 슛": 125, "슛 파워": 124, "GK 다이빙": 37, "GK 핸들링": 32, "가로채기": 66, "스태미너": 121, "골 결정력": 130, "대인 수비": 63, "반응 속도": 125, "볼 컨트롤": 120, "위치 선정": 128, "중거리 슛": 123, "짧은 패스": 109, "페널티 킥": 125, "GK 반응속도": 33, "GK 위치 선정": 34, "슬라이딩 태클": 58}, "h" : 183, "w" : 72, "fl" : 5, "fr" : 5}, "881190042" : {"name" : "마라도나", "cls" : "DR", "clsImg" : "https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/dr.png", "pos" : "CAM", "pay" : 33, "ovr" : {"CB": 102, "CF": 124, "CM": 119, "GK": 41, "LB": 106, "LM": 124, "LW": 124, "RB": 106, "RM": 124, "RW": 124, "ST": 122, "SW": 101, "CAM": 124, "CDM": 108, "LWB": 109, "RWB": 109}, "traits" : ["스피드스터","예리한 감아차기","화려한 개인기","스피드 드리블러","테크니컬 드리블러","플레이 메이커","주발 선호"], "stats" : {"GK 킥": 33, "속력": 127, "시야": 124, "점프": 127, "커브": 130, "태클": 99, "헤더": 107, "가속력": 129, "드리블": 130, "몸싸움": 118, "민첩성": 129, "밸런스": 133, "적극성": 123, "침착성": 130, "크로스": 119, "프리킥": 132, "긴 패스": 116, "발리 슛": 123, "슛 파워": 124, "GK 다이빙": 30, "GK 핸들링": 32, "가로채기": 89, "스태미너": 119, "골 결정력": 123, "대인 수비": 80, "반응 속도": 125, "볼 컨트롤": 125, "위치 선정": 122, "중거리 슛": 122, "짧은 패스": 122, "페널티 킥": 127, "GK 반응속도": 31, "GK 위치 선정": 31, "슬라이딩 태클": 80}, "h" : 165, "w" : 70, "fl" : 5, "fr" : 3} };
+const FACES = { "1605" : [{"s" : 877001605, "c" : "UC"}, {"s" : 861001605, "c" : "WG"}, {"s" : 848001605, "c" : "WS"}, {"s" : 840001605, "c" : "LE"}, {"s" : 839001605, "c" : "NO7"}, {"s" : 836001605, "c" : "WB"}, {"s" : 829001605, "c" : "GRU"}], "1625" : [{"s" : 886001625, "c" : "EVO-CU"}, {"s" : 881001625, "c" : "DR"}, {"s" : 877001625, "c" : "UC"}, {"s" : 868001625, "c" : "26FSL"}, {"s" : 861001625, "c" : "WG"}, {"s" : 850001625, "c" : "25FSL"}, {"s" : 848001625, "c" : "WS"}, {"s" : 845001625, "c" : "CH"}, {"s" : 840001625, "c" : "LE"}, {"s" : 836001625, "c" : "WB"}, {"s" : 827001625, "c" : "BDO"}, {"s" : 825001625, "c" : "CU"}, {"s" : 814001625, "c" : "UT"}], "13128" : [{"s" : 886013128, "c" : "EVO-CU"}, {"s" : 881013128, "c" : "DR"}, {"s" : 877013128, "c" : "UC"}, {"s" : 868013128, "c" : "26FSL"}, {"s" : 861013128, "c" : "WG"}, {"s" : 850013128, "c" : "25FSL"}, {"s" : 839013128, "c" : "NO7"}, {"s" : 827013128, "c" : "BDO"}, {"s" : 825013128, "c" : "CU"}, {"s" : 814013128, "c" : "UT"}], "156616" : [{"s" : 886156616, "c" : "EVO-CU"}, {"s" : 877156616, "c" : "UC"}, {"s" : 861156616, "c" : "WG"}, {"s" : 848156616, "c" : "WS"}, {"s" : 846156616, "c" : "DCB"}, {"s" : 839156616, "c" : "NO7"}, {"s" : 829156616, "c" : "GRU"}, {"s" : 827156616, "c" : "BDO"}, {"s" : 825156616, "c" : "CU"}, {"s" : 813156616, "c" : "JNM"}], "158023" : [{"s" : 886158023, "c" : "EVO-CU"}, {"s" : 877158023, "c" : "UC"}, {"s" : 866158023, "c" : "26 TOTS"}, {"s" : 863158023, "c" : "PTG"}, {"s" : 855158023, "c" : "26 TOTY-N"}, {"s" : 852158023, "c" : "FAC"}, {"s" : 848158023, "c" : "WS"}, {"s" : 845158023, "c" : "CH"}, {"s" : 844158023, "c" : "25 TOTS"}, {"s" : 836158023, "c" : "WB"}, {"s" : 832158023, "c" : "25 TOTY-N"}, {"s" : 829158023, "c" : "GRU"}, {"s" : 828158023, "c" : "BLD"}, {"s" : 825158023, "c" : "CU"}, {"s" : 820158023, "c" : "24 TOTS"}], "190042" : [{"s" : 881190042, "c" : "DR"}, {"s" : 861190042, "c" : "WG"}, {"s" : 852190042, "c" : "FAC"}, {"s" : 848190042, "c" : "WS"}, {"s" : 840190042, "c" : "LE"}], "200145" : [{"s" : 886200145, "c" : "EVO-CU"}, {"s" : 877200145, "c" : "UC"}, {"s" : 867200145, "c" : "SPT"}, {"s" : 866200145, "c" : "26 TOTS"}, {"s" : 863200145, "c" : "PTG"}, {"s" : 848200145, "c" : "WS"}, {"s" : 845200145, "c" : "CH"}, {"s" : 829200145, "c" : "GRU"}, {"s" : 828200145, "c" : "BLD"}, {"s" : 825200145, "c" : "CU"}, {"s" : 814200145, "c" : "UT"}], "202126" : [{"s" : 866202126, "c" : "26 TOTS"}, {"s" : 863202126, "c" : "PTG"}, {"s" : 856202126, "c" : "25 UCL"}, {"s" : 855202126, "c" : "26 TOTY-N"}, {"s" : 848202126, "c" : "WS"}, {"s" : 844202126, "c" : "25 TOTS"}, {"s" : 836202126, "c" : "WB"}, {"s" : 834202126, "c" : "24 UCL"}, {"s" : 832202126, "c" : "25 TOTY-N"}, {"s" : 828202126, "c" : "BLD"}, {"s" : 820202126, "c" : "24 TOTS"}, {"s" : 815202126, "c" : "EU24"}, {"s" : 810202126, "c" : "23 UCL"}, {"s" : 807202126, "c" : "24 TOTY"}, {"s" : 802202126, "c" : "DC"}], "212198" : [{"s" : 867212198, "c" : "SPT"}, {"s" : 866212198, "c" : "26 TOTS"}, {"s" : 863212198, "c" : "PTG"}, {"s" : 852212198, "c" : "FAC"}, {"s" : 844212198, "c" : "25 TOTS"}, {"s" : 840212198, "c" : "LE"}, {"s" : 832212198, "c" : "25 TOTY-N"}, {"s" : 828212198, "c" : "BLD"}, {"s" : 826212198, "c" : "24EP"}, {"s" : 815212198, "c" : "EU24"}], "212622" : [{"s" : 885212622, "c" : "EVO-EP"}, {"s" : 866212622, "c" : "26 TOTS"}, {"s" : 863212622, "c" : "PTG"}, {"s" : 856212622, "c" : "25 UCL"}, {"s" : 855212622, "c" : "26 TOTY-N"}, {"s" : 848212622, "c" : "WS"}, {"s" : 844212622, "c" : "25 TOTS"}, {"s" : 834212622, "c" : "24 UCL"}, {"s" : 832212622, "c" : "25 TOTY-N"}, {"s" : 828212622, "c" : "BLD"}, {"s" : 826212622, "c" : "24EP"}, {"s" : 815212622, "c" : "EU24"}, {"s" : 814212622, "c" : "UT"}, {"s" : 810212622, "c" : "23 UCL"}], "220901" : [{"s" : 866220901, "c" : "26 TOTS"}, {"s" : 856220901, "c" : "25 UCL"}, {"s" : 855220901, "c" : "26 TOTY-N"}, {"s" : 851220901, "c" : "25DP"}, {"s" : 834220901, "c" : "24 UCL"}, {"s" : 829220901, "c" : "GRU"}, {"s" : 810220901, "c" : "23 UCL"}], "241486" : [{"s" : 863241486, "c" : "PTG"}, {"s" : 856241486, "c" : "25 UCL"}, {"s" : 854241486, "c" : "26 TOTY"}, {"s" : 852241486, "c" : "FAC"}, {"s" : 844241486, "c" : "25 TOTS"}, {"s" : 840241486, "c" : "LE"}, {"s" : 834241486, "c" : "24 UCL"}, {"s" : 820241486, "c" : "24 TOTS"}, {"s" : 815241486, "c" : "EU24"}, {"s" : 810241486, "c" : "23 UCL"}, {"s" : 808241486, "c" : "24 TOTY-N"}], "243715" : [{"s" : 866243715, "c" : "26 TOTS"}, {"s" : 863243715, "c" : "PTG"}, {"s" : 856243715, "c" : "25 UCL"}, {"s" : 854243715, "c" : "26 TOTY"}, {"s" : 844243715, "c" : "25 TOTS"}, {"s" : 836243715, "c" : "WB"}, {"s" : 834243715, "c" : "24 UCL"}, {"s" : 831243715, "c" : "25 TOTY"}, {"s" : 829243715, "c" : "GRU"}, {"s" : 820243715, "c" : "24 TOTS"}, {"s" : 810243715, "c" : "23 UCL"}, {"s" : 808243715, "c" : "24 TOTY-N"}], "244067" : [{"s" : 878244067, "c" : "26UP"}, {"s" : 852244067, "c" : "FAC"}, {"s" : 851244067, "c" : "25DP"}], "247635" : [{"s" : 866247635, "c" : "26 TOTS"}, {"s" : 856247635, "c" : "25 UCL"}, {"s" : 855247635, "c" : "26 TOTY-N"}, {"s" : 848247635, "c" : "WS"}, {"s" : 834247635, "c" : "24 UCL"}, {"s" : 832247635, "c" : "25 TOTY-N"}, {"s" : 828247635, "c" : "BLD"}, {"s" : 826247635, "c" : "24EP"}, {"s" : 815247635, "c" : "EU24"}, {"s" : 810247635, "c" : "23 UCL"}, {"s" : 808247635, "c" : "24 TOTY-N"}], "256769" : [{"s" : 878256769, "c" : "26UP"}], "277846" : [{"s" : 866277846, "c" : "26 TOTS"}, {"s" : 855277846, "c" : "26 TOTY-N"}, {"s" : 844277846, "c" : "25 TOTS"}, {"s" : 836277846, "c" : "WB"}, {"s" : 810277846, "c" : "23 UCL"}] };
+
+// 포지션 OVR 가중치 (src/lib/ovr/weights.ts)
+const W = {
+  ST: { "골 결정력": 18, "위치 선정": 13, "헤더": 10, "볼 컨트롤": 10, "슛 파워": 10, "반응 속도": 8, "드리블": 7, "짧은 패스": 5, "몸싸움": 5, "속력": 5, "가속력": 4, "중거리 슛": 3, "발리 슛": 2 },
+  CAM: { "짧은 패스": 16, "볼 컨트롤": 15, "시야": 14, "드리블": 13, "위치 선정": 9, "골 결정력": 7, "반응 속도": 7, "중거리 슛": 5, "긴 패스": 4, "가속력": 4, "속력": 3, "민첩성": 3 },
+  CDM: { "짧은 패스": 14, "가로채기": 14, "태클": 12, "볼 컨트롤": 10, "긴 패스": 10, "대인 수비": 9, "반응 속도": 7, "스태미너": 6, "슬라이딩 태클": 5, "적극성": 5, "몸싸움": 4, "시야": 4 },
+  CB: { "태클": 17, "대인 수비": 14, "가로채기": 13, "헤더": 10, "슬라이딩 태클": 10, "몸싸움": 10, "적극성": 7, "반응 속도": 5, "짧은 패스": 5, "볼 컨트롤": 4, "점프": 3, "속력": 2 },
+  LB: { "슬라이딩 태클": 14, "가로채기": 12, "태클": 11, "크로스": 9, "대인 수비": 8, "스태미너": 8, "반응 속도": 8, "짧은 패스": 7, "볼 컨트롤": 7, "속력": 7, "가속력": 5, "헤더": 4 },
+  GK: { "GK 다이빙": 21, "GK 핸들링": 21, "GK 위치 선정": 21, "GK 반응속도": 21, "반응 속도": 11, "GK 킥": 5 },
+};
+W.RB = W.LB;
+
+// 집중훈련 3가지 기준
+// 공식경기: 직접 조작하는 경기라 몸으로 느끼는 능력치. 게임 안 "공식 추천" 목록(FC INFO 코드에서 확인, 넥슨 원문 미확인).
+const PUB = {
+  ST: ["속력", "가속력", "골 결정력", "슛 파워", "중거리 슛", "커브"], CAM: ["속력", "가속력", "중거리 슛", "슛 파워", "골 결정력", "커브"],
+  CDM: ["속력", "가속력", "몸싸움", "태클", "가로채기", "대인 수비"], CB: ["속력", "가속력", "몸싸움", "대인 수비", "태클", "가로채기"],
+  LB: ["속력", "가속력", "크로스", "몸싸움", "대인 수비", "커브"], RB: ["속력", "가속력", "크로스", "몸싸움", "대인 수비", "커브"],
+  GK: ["GK 다이빙", "GK 반응속도", "GK 핸들링", "GK 위치 선정", "반응 속도", "GK 킥"],
+};
+// 감독모드: AI가 뛰므로 자리를 잡고 먼저 반응하는 능력치를 먼저, 나머지는 OVR 비중 순 (빌드업 기준, 비공식)
+const MGR = { ST: ["위치 선정", "반응 속도"], CAM: ["시야", "반응 속도"], CDM: ["가로채기", "반응 속도"], CB: ["가로채기", "대인 수비", "반응 속도"], LB: ["가로채기", "반응 속도"], RB: ["가로채기", "반응 속도"], GK: ["GK 반응속도", "GK 위치 선정"] };
+const MODES = {
+  ovr: { name: "OVR 집중", short: "OVR", why: "OVR 숫자만 높이면 될 때. 그 자리 OVR 비중이 큰 능력치부터 +2씩 넣어요.", basis: "un" },
+  mgr: { name: "감독모드 집중", short: "감독모드", why: "AI가 대신 뛰는 감독모드용. 자리를 잡고 먼저 반응하는 능력치(위치 선정, 반응 속도 등)를 먼저 넣고, 남은 칸은 OVR 비중 순이에요.", basis: "un" },
+  pub: { name: "공식경기 집중", short: "공식경기", why: "내가 직접 조작하는 공식경기용. 속력, 가속력처럼 손으로 바로 느끼는 능력치를 넣어요. OVR은 덜 올라도 체감이 커요.", basis: "un" },
+};
+
+function trainPlan(spid, g, lv, mode) {
+  const c = C[spid], w = W[g], n = lv >= 11 ? 6 : 5, b = BONUS[lv];
+  const byW = Object.entries(w).sort((a, z) => z[1] - a[1]).map(([k]) => k);
+  const order = mode === "ovr" ? byW : mode === "mgr" ? [...MGR[g], ...byW.filter((k) => !MGR[g].includes(k))] : PUB[g];
+  const picks = order.slice(0, n);
+  const sum = (add) => Object.entries(w).reduce((s, [k, v]) => s + (c.stats[k] + b + (add.includes(k) ? 2 : 0)) * v, 0);
+  const base = c.ovr[g] + b;
+  const after = base + (Math.floor(sum(picks) / 100) - Math.floor(sum([]) / 100));
+  return { n, picks, base, after, b };
+}
+
+// ── 같은 자리 랭커 선호 순위: 코치헬퍼 수집 전이라 예시 값 ──
+const PREF = {
+  pub: {
+    n: 1873, at: "예시",
+    gold: [["아크로바틱 피니셔", 31], ["크로스 포쳐", 22], ["라인 브레이커", 17], ["트릭스터", 12], ["스피드스터", 8]],
+    trait: [["예리한 감아차기", 38], ["파워 헤더", 29], ["승부욕", 12], ["아웃사이드 슈팅/크로스", 8], ["칩슛 선호", 5]],
+    combo: [[["침투 요청에 즉각 반응", "퍼스트 터치 후 바로 이동", "빠른 템포 공격"], 33], [["근거리 슛 향상", "침투 요청에 즉각 반응", "퍼스트 터치 후 바로 이동"], 18], [["능숙한 몸 싸움", "침투 요청에 즉각 반응", "퍼스트 터치 후 바로 이동"], 11]],
+    slot11: [["근거리 슛 향상", 30], ["빠른 템포 공격", 19], ["능숙한 몸 싸움", 13]],
+  },
+  mgr: {
+    n: 1402, at: "예시",
+    gold: [["2개의 심장", 64], ["라인 브레이커", 15], ["크로스 포쳐", 9], ["아크로바틱 피니셔", 6], ["스피드스터", 3]],
+    trait: [["승부욕", 71], ["파워 헤더", 11], ["예리한 감아차기", 8], ["중거리 슛 선호", 5], ["스피드 드리블러", 2]],
+    combo: [[["능숙한 몸 싸움", "빠른 템포 공격", "근거리 슛 향상"], 48], [["능숙한 몸 싸움", "침착하게 골 찬스 만들기", "빠른 템포 공격"], 27], [["능숙한 몸 싸움", "중거리 슛 향상", "빠른 템포 공격"], 9]],
+    slot11: [["침착하게 골 찬스 만들기", 33], ["근거리 슛 향상", 21], ["능숙한 몸 싸움", 14]],
+  },
+};
+// 쉬운 설명 (목업 문구: 출시 전 게임 안 설명과 대조 필요)
+const DESC = {
+  "아크로바틱 피니셔": ["발리, 시저스킥처럼 어려운 자세에서 차는 슛이 더 정확해져요.", "크로스를 바로 차는 일이 많은 ST에게 잘 맞아요."],
+  "크로스 포쳐": ["크로스가 올 때 공이 떨어질 자리에 먼저 들어가요.", "헤더가 좋은 선수일수록 효과가 커요."],
+  "라인 브레이커": ["수비 뒷공간으로 빠져 들어가는 움직임이 좋아져요.", "스루패스를 자주 쓰면 체감이 커요."],
+  "트릭스터": ["개인기 동작이 더 빠르고 매끄러워져요.", "개인기로 수비를 벗기는 사람에게 맞아요."],
+  "스피드스터": ["공 없이 빈 공간으로 달릴 때 더 빨라져요.", "역습을 많이 하면 좋아요."],
+  "2개의 심장": ["체력이 덜 떨어져서 경기 끝까지 많이 뛰어요.", "AI가 90분을 뛰는 감독모드에서 특히 많이 골라요."],
+  "예리한 감아차기": ["감아차기 슛이 더 크게 휘고 정확해져요.", "박스 밖에서 감아 차는 골이 늘어요."],
+  "파워 헤더": ["헤더 슛을 더 세게 때려요.", "크로스와 코너킥 득점에 좋아요."],
+  "승부욕": ["지고 있을 때 더 적극적으로 뛰어요.", "AI가 뛰는 감독모드에서 많이 골라요."],
+  "아웃사이드 슈팅/크로스": ["발 바깥쪽으로 차는 슛과 크로스를 써요.", "몸을 돌리지 않고 바로 찰 수 있어요."],
+  "칩슛 선호": ["AI가 조작할 때 칩슛을 더 자주 골라요.", "직접 조작할 때는 효과가 작아요."],
+  "중거리 슛 선호": ["AI가 조작할 때 박스 밖에서 슛을 더 자주 쏴요.", "감독모드에서 득점 경로가 늘어요."],
+  "스피드 드리블러": ["AI가 조작할 때 공을 몰고 빠르게 치고 나가요.", ""],
+  "침투 요청에 즉각 반응": ["침투를 요청하면 바로 뒷공간으로 뛰어요.", "스루패스를 받는 ST에게 많이 씁니다."],
+  "퍼스트 터치 후 바로 이동": ["공을 받은 뒤 다음 동작으로 빨리 넘어가요.", "원터치 플레이가 매끄러워져요."],
+  "빠른 템포 공격": ["공격 전개가 빨라지게 움직여요.", ""],
+  "근거리 슛 향상": ["박스 안 가까운 거리 슛이 더 정확해져요.", "ST가 가장 많이 쏘는 거리예요."],
+  "능숙한 몸 싸움": ["몸싸움에서 덜 밀려요.", "등지는 플레이가 많은 ST에게 좋아요."],
+  "침착하게 골 찬스 만들기": ["골 앞에서 서두르지 않고 기회를 만들어요.", ""],
+  "중거리 슛 향상": ["먼 거리 슛이 더 정확해져요.", ""],
+  "크로스 포쳐 ": ["", ""],
+};
+
+// 4-2-3-1. 화면 이름은 넥슨식, 계산은 g(가중치 그룹)
+const SLOTS = [
+  { k: "ST", g: "ST", x: 50, y: 11, l: "FW" },
+  { k: "LAM", g: "CAM", x: 16, y: 29, l: "MF" }, { k: "CAM", g: "CAM", x: 50, y: 31, l: "MF" }, { k: "RAM", g: "CAM", x: 84, y: 29, l: "MF" },
+  { k: "LDM", g: "CDM", x: 32, y: 50, l: "MF" }, { k: "RDM", g: "CDM", x: 68, y: 50, l: "MF" },
+  { k: "LB", g: "LB", x: 10, y: 68, l: "DF" }, { k: "LCB", g: "CB", x: 36, y: 71, l: "DF" }, { k: "RCB", g: "CB", x: 64, y: 71, l: "DF" }, { k: "RB", g: "RB", x: 90, y: 68, l: "DF" },
+  { k: "GK", g: "GK", x: 50, y: 90, l: "GK" },
+];
+const squad = { ST: { s: 866202126, lv: 8 }, CAM: { s: 866212198, lv: 5 }, LDM: { s: 867200145, lv: 5 }, RDM: { s: 866212622, lv: 5 }, LB: { s: 878256769, lv: 4 }, LCB: { s: 866243715, lv: 5 }, RCB: { s: 878244067, lv: 5 }, RB: { s: 854241486, lv: 4 }, GK: { s: 866220901, lv: 5 } };
+const bench = [{ s: 877001625, lv: 1 }, { s: 881013128, lv: 1 }];
+const CAND = { CAM: [877158023, 866212198, 877156616, 877001605, 856247635, 866202126, 866277846, 881190042] };
+
+const gcls = (lv) => lv >= 11 ? "g4" : lv >= 8 ? "g3" : lv >= 5 ? "g2" : lv >= 2 ? "g1" : "g0";
+const lcls = (l) => ({ FW: "fw", MF: "mf", DF: "df", GK: "gk" }[l]);
+const posL = (p) => (["ST", "CF", "LW", "RW", "LS", "RS"].includes(p) ? "FW" : ["CB", "LB", "RB", "LWB", "RWB", "SW"].includes(p) ? "DF" : p === "GK" ? "GK" : "MF");
+const B = (k) => ({ off: `<span class="basis off">공식</span>`, agg: `<span class="basis agg">집계</span>`, un: `<span class="basis un">비공식</span>`, ex: `<span class="basis ex">예시 값</span>`, none: `<span class="basis none">데이터 없음</span>` }[k]);
+const short = (n) => n.length > 6 ? n.split(" ").slice(-1)[0] : n;
+
+// ── 슬롯 규칙 (사용자 확인: 11강 이상이면 훈련코치 1칸 + 일반 특성 + 신규특성, 집중훈련 6칸) ──
+const RULE = {
+  coachBase: 3,                                  // 훈련코치 기본 칸
+  unlock11: (lv) => lv >= 11,                    // 11강 칸(훈련코치 +1, 일반 특성, 신규특성)
+  trainSlots: (lv) => (lv >= 11 ? 6 : 5),        // 집중훈련 능력치 칸
+  trainMax: 2,                                   // 한 능력치에 +2까지
+};
+const COACHES = ["침투 요청에 즉각 반응", "퍼스트 터치 후 바로 이동", "빠른 템포 공격", "근거리 슛 향상", "중거리 슛 향상", "능숙한 몸 싸움", "침착하게 골 찬스 만들기", "감아차기 향상"];
+DESC["감아차기 향상"] = ["감아차기 슛과 패스가 더 정확해져요.", ""];
+const ALL_STATS = ["속력", "가속력", "골 결정력", "슛 파워", "중거리 슛", "위치 선정", "발리 슛", "페널티 킥", "짧은 패스", "시야", "크로스", "긴 패스", "프리킥", "커브", "드리블", "볼 컨트롤", "민첩성", "밸런스", "반응 속도", "침착성", "대인 수비", "태클", "가로채기", "헤더", "슬라이딩 태클", "몸싸움", "스태미너", "적극성", "점프", "GK 다이빙", "GK 핸들링", "GK 킥", "GK 반응속도", "GK 위치 선정"];
+
+// 선수마다 세팅: coach[3], c11(11강 훈련코치), trait(일반 특성), gold(신규특성), train{능력치:+n}
+const blank = () => ({ coach: [null, null, null], c11: null, trait: null, gold: null, train: {} });
+Object.values(squad).forEach((q) => Object.assign(q, blank()));
+squad.ST.lv = 11;
+squad.ST.coach = [...PREF.pub.combo[0][0]];
+
+// 특성·훈련코치 아이콘 (넥슨 CDN 파일 번호. 출처: FC INFO 전술 페이지·데이터센터 화면에서 이름과 짝지음)
+const ICON = {"근거리 슛 향상":"c000","근거리 슛 방어 (GK 전용)":"c001","중거리 슛 향상":"c002","중거리 슛 방어 (GK 전용)":"c003","낮은 슛 방어 (GK 전용)":"c005","감아차기 향상":"c006","감아차기 방어 (GK 전용)":"c007","프리킥 방어 (GK 전용)":"c009","능숙한 몸 싸움":"c012","스탠딩 태클 향상":"c013","슬라이딩 태클 향상":"c015","크로스 향상":"c019","로빙 쓰루 패스 향상":"c020","쓰루 패스 향상":"c021","스로우 향상 (GK 전용)":"c026","침투 요청에 즉각 반응":"c028","퍼스트 터치 후 바로 이동":"c030","페이스 업 드리블 향상":"c032","능숙한 압박":"c034","안정적인 빌드업":"c036","티키타카 패스 전술 이해":"c038","침착하게 골 찬스 만들기":"c041","빠른 템포 공격":"c042","재정비":"c044","가로채기 노리기":"c049","좌측 수비 강화":"c050","우측 수비 강화":"c051","강철몸":"t05","얼리 크로스 선호":"t12","예리한 감아차기":"t13","긴 패스 선호":"t15","중거리 슛 선호":"t16","플레이 메이커":"t18","GK 능숙한 펀칭":"t20","GK 멀리 던지기":"t21","파워 헤더":"t22","GK 침착한 1:1 수비":"t23","아웃사이드 슈팅/크로스":"t25","패스 마스터":"t27","승부욕":"t28","화려한 걷어내기":"t29","스위퍼 키퍼":"t43","GK 적극적 크로스 수비":"t49","아크로바틱 피니셔":"t50","크로스 포쳐":"t51","라인 브레이커":"t52","와일드 태클러":"t53","체이서":"t54","2개의 심장":"t55","파이터":"t56","GK 빠른 반응":"t57","커맨더":"t59","GK 공중볼 장악":"t60","블로커":"t62","스피드스터":"t63","타이탄":"t64","트릭스터":"t65","레이저 슈터":"t66","프레데터":"t67","GK 데드아이":"t68"};
+const ICON_URL = (id) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/${id[0] === "t" ? `traits/trait_icon_${+id.slice(1)}` : `trainingTrait/training_trait_icon_${id.slice(1)}`}.png`;
+// 번호를 모르는 항목은 첫 글자 타일로 대신한다
+const ti = (name, px = 28) => ICON[name] ? `<img class="ticon" src="${ICON_URL(ICON[name])}" alt="" width="${px}" height="${px}" loading="lazy">` : `<span class="ticon tnone" style="width:${px}px;height:${px}px" aria-hidden="true">${name[0]}</span>`;
+// 카드 메뉴: 게임 선수 정보처럼 고유 특성 / 훈련 코치 / 획득 특성(11강 훈련코치 + 신규특성 + 일반 특성) 세 줄
+const popIcons = (q) => {
+  const open = RULE.unlock11(q.lv);
+  const cell = (v, title, lock) => v ? `<span class="picon on" title="${title}: ${v}">${ti(v, 30)}</span>`
+    : `<span class="picon empty" title="${title}: ${lock ? "11강부터" : "비어 있음"}">${lock ? "11" : ""}</span>`;
+  const row = (label, items) => `<div class="flex items-center gap-2"><span class="w-[60px] shrink-0 text-[12px] font-bold text-white/60 leading-tight">${label}</span><div class="flex flex-wrap gap-1">${items}</div></div>`;
+  return `<div class="mt-3 space-y-1.5">
+    ${row("고유 특성", C[q.s].traits.map((t) => `<span class="picon" title="고유 특성: ${t}">${ti(t, 30)}</span>`).join(""))}
+    ${row("훈련 코치", q.coach.map((v, i) => cell(v, `훈련코치 ${i + 1}`, false)).join(""))}
+    ${row("획득 특성", cell(q.c11, "11강 훈련코치", !open) + cell(q.gold, "신규특성", !open) + cell(q.trait, "특성", !open))}</div>`;
+};
+let lvOpen = false;
+// 강화 배지를 누르면 1~13강 판이 열린다
+const lvBadge = (q) => `<button data-lvopen class="lvbadge gb ${gcls(q.lv)} num" aria-expanded="${lvOpen}" aria-label="강화 ${q.lv}강, 눌러서 바꾸기">${q.lv}강 <span aria-hidden="true">▾</span></button>`;
+const lvGrid = (q) => lvOpen ? `<div class="lvgrid mt-3" role="group" aria-label="강화 고르기">${Array.from({ length: 13 }, (_, i) => i + 1).map((n) => `<button data-lvset="${n}" class="lvcell gb ${gcls(n)}" aria-pressed="${q.lv === n}">${n}</button>`).join("")}</div>` : "";
+const setLv = (n) => { const q = squad[sel]; q.lv = n; lvOpen = false; flash = enforce(q, sg(sel).g).join(", "); };
+let sel = null, show = { lv: true, pay: true, set: true, tr: true }, ptab = "stat", pmode = "pub", flash = "";
+
+const sg = (k) => SLOTS.find((x) => x.k === k);
+const used = (q) => Object.values(q.train).filter(Boolean).length;
+// 강화가 내려가면 규칙을 넘는 세팅을 정리 (OVR 비중이 낮은 집중훈련부터 뺀다)
+function enforce(q, g) {
+  const notes = [];
+  if (!RULE.unlock11(q.lv)) {
+    if (q.c11 || q.trait || q.gold) notes.push("11강 칸(훈련코치·특성·신규특성)을 비웠어요");
+    q.c11 = q.trait = q.gold = null;
+  }
+  while (used(q) > RULE.trainSlots(q.lv)) {
+    const k = Object.keys(q.train).filter((x) => q.train[x]).sort((a, z) => (W[g][a] ?? 0) - (W[g][z] ?? 0))[0];
+    delete q.train[k]; notes.push(`집중훈련 ${k}를 뺐어요(칸 ${RULE.trainSlots(q.lv)}개)`);
+  }
+  return notes;
+}
+const ovrWith = (q, g, train) => {
+  const c = C[q.s], w = W[g], b = BONUS[q.lv];
+  const sum = (t) => Object.entries(w).reduce((s, [k, v]) => s + (c.stats[k] + b + (t[k] || 0)) * v, 0);
+  return c.ovr[g] + b + (Math.floor(sum(train) / 100) - Math.floor(sum({}) / 100));
+};
+const slotOvr = (k) => { const q = squad[k]; if (!q) return null; const g = sg(k).g; return show.tr ? ovrWith(q, g, q.train) : C[q.s].ovr[g] + BONUS[q.lv]; };
+const payUsed = () => Object.values(squad).reduce((a, q) => a + C[q.s].pay, 0);
+const planObj = (q, g, mode) => Object.fromEntries(trainPlan(q.s, g, q.lv, mode).picks.map((k) => [k, RULE.trainMax]));
+const sameTrain = (a, b) => { const ka = Object.keys(a).filter((k) => a[k]), kb = Object.keys(b).filter((k) => b[k]); return ka.length === kb.length && ka.every((k) => a[k] === b[k]); };
+const setCount = (q) => q.coach.filter(Boolean).length + (q.c11 ? 1 : 0) + (q.trait ? 1 : 0) + (q.gold ? 1 : 0);
+const setMax = (q) => RULE.coachBase + (RULE.unlock11(q.lv) ? 3 : 0);
+
+function renderPitch() {
+  const p = document.getElementById("pitch");
+  p.querySelectorAll(".pc, .pop").forEach((e) => e.remove());
+  for (const s of SLOTS) {
+    const q = squad[s.k], b = document.createElement("button");
+    b.style.left = s.x + "%"; b.style.top = s.y + "%"; b.dataset.slot = s.k;
+    if (q) {
+      const c = C[q.s], o = slotOvr(s.k), n = used(q);
+      b.className = `pc ${gcls(q.lv)} ${lcls(s.l)} ${sel === s.k ? "sel" : ""}`;
+      b.setAttribute("aria-label", `${s.k} ${c.name} ${q.lv}강 OVR ${o}, 세팅 ${setCount(q)}개, 집중훈련 ${n}칸`);
+      b.innerHTML = `<span class="cd"><span class="o">${o}</span><span class="p">${s.k}</span>${c.clsImg ? `<img class="ci" src="${c.clsImg}" alt="${c.cls}">` : ""}
+        ${img(q.face || q.s, "face")}<span class="nm">${short(c.name)}</span></span>
+        <span class="chips">${show.lv ? `<span class="lv gb ${gcls(q.lv)}">${q.lv}</span>` : ""}${show.pay ? `<span class="pay">${c.pay}</span>` : ""}${show.set && setCount(q) ? `<span class="st" title="세팅 ${setCount(q)}/${setMax(q)}">${setCount(q)}/${setMax(q)}</span>` : ""}${n ? `<span class="tr" title="집중훈련 ${n}칸">집${n}</span>` : ""}</span>`;
+    } else {
+      b.className = `pc empty ${lcls(s.l)} ${sel === s.k ? "sel" : ""}`;
+      b.setAttribute("aria-label", `${s.k} 빈 자리, 선수 고르기`);
+      b.innerHTML = `<span class="cd"><span class="p">${s.k}</span><span class="plus">+</span></span>`;
+    }
+    p.appendChild(b);
+  }
+  document.getElementById("bench").innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const q = bench[i]; if (!q) return `<button class="bslot3" aria-label="후보 ${i + 1} 빈 자리">+</button>`;
+    const c = C[q.s];
+    return `<button class="bslot3 f" aria-label="후보 ${c.name}"><b>${c.ovr[c.pos] + BONUS[q.lv]}</b>${img(q.s)}<em>${short(c.name)}</em></button>`;
+  }).join("");
+  if (sel && squad[sel]) renderPop();
+}
+
+function renderSide() {
+  const used0 = payUsed(), left = PAY_CAP - used0, empty = SLOTS.filter((s) => !squad[s.k]);
+  const avg = (l) => { const v = SLOTS.filter((s) => s.l === l && squad[s.k]).map((s) => slotOvr(s.k)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+  const all = SLOTS.filter((s) => squad[s.k]).map((s) => slotOvr(s.k)), tot = all.length ? (all.reduce((a, b) => a + b, 0) / all.length).toFixed(1) : "-";
+  const trained = Object.values(squad).filter((q) => used(q)).length;
+  const noTrain = SLOTS.filter((s) => squad[s.k] && !used(squad[s.k]));
+  document.getElementById("mini").innerHTML = `<span>급여 <span class="num">${used0}</span><span class="text-white/55 num">/${PAY_CAP}</span> <span class="text-white/55">남은 <span class="num">${left}</span></span></span><span>평균 OVR <span class="num">${tot}</span></span>`;
+  document.getElementById("side").innerHTML = `
+    <div class="side-card">
+      <h3>급여 ${B("off")}</h3>
+      <p class="mt-1 num"><span class="text-[30px] font-bold">${used0}</span> <span class="text-white/55 text-[18px]">/ ${PAY_CAP}</span></p>
+      <span class="lbar ${left < empty.length * 20 ? "warn" : ""} block mt-1"><i style="width:${Math.min(100, used0 / PAY_CAP * 100)}%"></i></span>
+      <p class="mt-1.5 text-[15px] text-white/70">남은 <b class="num text-white">${left}</b>${empty.length ? `, 빈 자리 ${empty.length}곳에 평균 <b class="num text-white">${Math.floor(left / empty.length)}</b>` : ""}</p>
+    </div>
+    <div class="side-card">
+      <h3>평균 OVR ${show.tr && trained ? `<span class="basis un">집중훈련 ${trained}명 반영</span>` : B("off")}</h3>
+      <p class="mt-1 num text-[30px] font-bold leading-tight">${tot}</p>
+      <dl class="mt-2 space-y-1.5">${["FW", "MF", "DF", "GK"].map((l) => { const v = avg(l); return `<div class="grid grid-cols-[30px_1fr_36px] items-center gap-2"><dt class="num text-[13px] font-bold ${lcls(l)}" style="color:var(--pcol)">${l}</dt><dd class="lbar sky"><i style="width:${v ? (v - 100) * 2.5 : 0}%"></i></dd><dd class="num text-right font-bold">${v ?? "-"}</dd></div>`; }).join("")}</dl>
+    </div>
+    <div class="side-card max-sm:hidden">
+      <div class="flex justify-between"><h3>구단가치</h3>${B("none")}</div><p class="mt-1 font-bold">시세 수집 전</p>
+      <div class="mt-3 pt-3 border-t border-white/10 flex justify-between"><h3>팀컬러</h3>${B("none")}</div><p class="mt-1 font-bold">계산 준비 중</p>
+    </div>
+    <div class="side-card">
+      <h3>빌드업 제안</h3>
+      <ul class="mt-2 space-y-2 text-[15px]">
+        ${empty.length ? `<li><button data-open="${empty[0].k}" class="w-full text-left p-2.5 bg-white/5 hover:bg-white/10"><span class="tag pick">빈 자리</span> <b>${empty.map((s) => s.k).join(", ")}</b>가 비어 있어요<br><span class="text-white/65">남은 급여 ${left} 안에서 고를 수 있는 카드를 보여 드려요.</span></button></li>` : ""}
+        ${noTrain.length ? `<li><button data-train="${noTrain[0].k}" class="w-full text-left p-2.5 bg-white/5 hover:bg-white/10"><span class="tag own">집중훈련</span> 아직 안 한 선수 <b>${noTrain.length}명</b><br><span class="text-white/65">${C[squad[noTrain[0].k].s].name}부터 해 볼까요? OVR 집중이면 ${ovrWith(squad[noTrain[0].k], noTrain[0].g, {})} → ${ovrWith(squad[noTrain[0].k], noTrain[0].g, planObj(squad[noTrain[0].k], noTrain[0].g, "ovr"))}</span></button></li>` : ""}
+      </ul>
+    </div>`;
+}
+
+function renderPop() {
+  const s = sg(sel), q = squad[sel], c = C[q.s];
+  const pop = document.createElement("div");
+  pop.className = "pop"; pop.setAttribute("role", "menu");
+  const pitch = document.getElementById("pitch"), pw = pitch.clientWidth, ph = pitch.clientHeight;
+  const x = s.x / 100 * pw, y = s.y / 100 * ph;
+  pop.style.left = Math.max(4, Math.min(pw - 296, x - 146)) + "px";
+  pop.style.top = (y > ph * 0.55 ? y - 90 - 300 : y + 82) + "px";
+  pop.innerHTML = `
+    <div class="flex items-center gap-2">
+      <div class="min-w-0 flex-1"><p class="font-bold truncate">${c.name}</p><p class="text-[13px] text-white/60 num">${s.k} OVR ${slotOvr(sel)}, 세팅 ${setCount(q)}/${setMax(q)}, 집훈 ${used(q)}/${RULE.trainSlots(q.lv)}</p></div>
+      ${lvBadge(q)}
+    </div>
+    ${lvGrid(q)}
+    ${popIcons(q)}
+    ${flash ? `<p class="mt-2 text-[13px] text-[#FFC940]">${flash}</p>` : ""}
+    <div class="grid9 mt-3">
+      <button data-m="stat">능력치</button><button data-m="face">미페</button><button data-m="trait">특성</button><button data-m="gold">신규<br>특성</button>
+      <button data-m="coach">훈련<br>코치</button><button data-m="train">집중<br>훈련</button><button data-act="swap">바꾸기</button><button data-act="remove" class="warn">빼기</button>
+    </div>
+    <button data-act="close" class="sm:hidden mt-3 w-full h-11 border border-white/20 font-bold">닫기</button>`;
+  pitch.appendChild(pop);
+}
+
+// ── 선수 설정 모달: 위에 "적용한 세팅" 슬롯 줄 ──
+function slotBar(q, s) {
+  const open = RULE.unlock11(q.lv), n = used(q), max = RULE.trainSlots(q.lv);
+  const chip = (tab, label, val, locked) => `<button data-pt="${tab}" class="slotchip ${val ? "on" : ""} ${locked ? "lock" : ""}" ${locked ? 'aria-disabled="true"' : ""}>
+      <span class="text-[12px] font-bold ${val ? "text-lime-ink" : "text-muted"}">${label}</span><span class="flex items-center gap-1.5 font-bold text-[14px] min-w-0">${val && !locked ? ti(val, 24) : ""}<span class="truncate">${locked ? "11강부터" : val || "비어 있음"}</span></span></button>`;
+  return `<div class="px-4 py-3 bg-[#F3F6F9] border-b border-line">
+    <div class="flex items-baseline justify-between"><p class="font-bold text-[15px]">적용한 세팅 <span class="num text-muted">${setCount(q)}/${setMax(q)}</span></p>
+      <p class="max-sm:hidden text-[13px] text-muted">${open ? "11강 이상: 훈련코치 1칸, 특성, 신규특성이 열려 있어요" : `11강이 되면 훈련코치 1칸, 특성, 신규특성이 열려요`}</p></div>
+    <div class="mt-2 flex overflow-x-auto sm:grid sm:grid-cols-8 gap-1.5">
+      ${q.coach.map((v, i) => chip("coach", `훈련코치 ${i + 1}`, v, false)).join("")}
+      ${chip("coach", "11강 훈련코치", q.c11, !open)}${chip("trait", "특성", q.trait, !open)}${chip("gold", "신규특성", q.gold, !open)}
+      <button data-pt="train" class="slotchip ${n ? "on" : ""}"><span class="text-[12px] font-bold ${n ? "text-lime-ink" : "text-muted"}">집중훈련</span><span class="block font-bold text-[14px] num">${n}/${max}칸${n ? ` +${ovrWith(q, s.g, q.train) - ovrWith(q, s.g, {})}` : ""}</span></button>
+    </div></div>`;
+}
+
+const modeSeg = () => `<div class="mseg" role="group" aria-label="경기 종류">${[["pub", "공식경기"], ["mgr", "감독모드"]].map(([k, l]) => `<button data-pm="${k}" aria-pressed="${pmode === k}">${l}</button>`).join("")}</div>`;
+
+function prefSection(kind, q) {
+  const c = C[q.s], P = PREF[pmode], rows = kind === "gold" ? P.gold : P.trait, field = kind === "gold" ? "gold" : "trait";
+  const open = RULE.unlock11(q.lv), cur = q[field];
+  const pool = kind === "gold" ? [...new Set([...PREF.pub.gold, ...PREF.mgr.gold].map((r) => r[0]))] : [...new Set([...PREF.pub.trait, ...PREF.mgr.trait].map((r) => r[0]))];
+  const firstFree = rows.find(([t]) => !c.traits.includes(t));
+  const label = kind === "gold" ? "신규특성" : "특성";
+  const btn = (t) => c.traits.includes(t) ? `<span class="tag own">이미 있음</span>`
+    : !open ? `<span class="tag" style="background:#E6EAEF;color:var(--muted)">11강부터</span>`
+    : cur === t ? `<button data-unset="${field}" class="abtn on">적용됨 ✕</button>` : `<button data-set="${field}" data-v="${t}" class="abtn">적용</button>`;
+  return `
+    <div class="flex flex-wrap items-center justify-between gap-2">${modeSeg()}<p class="text-[15px] text-muted">같은 자리 랭커 <span class="num">${P.n.toLocaleString()}</span>명 ${B("ex")}</p></div>
+    ${!open ? `<p class="mt-3 p-3 bg-[#FFF6DD] text-[15px]">${label} 칸은 <b>11강부터</b> 열려요. 지금 ${q.lv}강이에요. 위에서 강화를 올리면 바로 적용할 수 있어요.</p>` : ""}
+    ${firstFree ? `<div class="mt-4 p-4 bg-[#EFFBF4] border-l-4 border-lime flex flex-wrap items-start gap-3">
+      <div class="flex-1 min-w-[220px]"><p class="text-[15px] text-muted">이 카드에 추천하는 ${label}</p>
+        <p class="mt-1 text-[20px] font-extrabold flex items-center gap-2.5">${ti(firstFree[0], 44)}${firstFree[0]} <span class="num text-[15px] text-muted font-semibold">랭커 ${firstFree[1]}%</span></p>
+        <p class="mt-1">${DESC[firstFree[0]]?.[0] ?? ""} ${DESC[firstFree[0]]?.[1] ?? ""}</p>
+        ${rows[0][0] !== firstFree[0] ? `<p class="mt-1 text-[15px] text-muted">${rows.slice(0, rows.indexOf(firstFree)).map((r, i) => `${i + 1}위 ${r[0]}`).join(", ")}은 이 카드에 이미 있어서 그다음 순위를 골랐어요.</p>` : ""}</div>
+      <div class="pt-1">${btn(firstFree[0])}</div>
+    </div>` : ""}
+    <ol class="mt-4 divide-y divide-line">${rows.map(([t, pct], i) => `
+      <li class="rank rank5 ${i === 0 ? "top" : ""}"><span class="n">${i + 1}</span>
+        <div class="min-w-0"><p class="font-bold flex items-center gap-2">${ti(t)}<span>${t}</span></p><p class="text-[15px] text-muted">${DESC[t]?.[0] ?? ""}</p></div>
+        <span class="bar2"><i style="width:${pct}%"></i></span><span class="num text-right font-bold">${pct}%</span><span class="text-right">${btn(t)}</span></li>`).join("")}</ol>
+    <details class="mt-3"><summary class="cursor-pointer font-semibold">순위 밖 ${label}에서 고르기</summary>
+      <div class="mt-2 flex flex-wrap gap-1.5">${pool.filter((t) => !rows.some((r) => r[0] === t)).map((t) => `<span class="inline-flex items-center gap-1.5 px-2 py-1 border border-line text-[15px]">${ti(t, 24)}${t} ${btn(t)}</span>`).join("") || `<span class="text-muted text-[15px]">목업에는 순위 밖 항목이 없어요.</span>`}</div></details>
+    ${kind === "trait" ? `<div class="mt-5 pt-4 border-t border-line"><p class="font-bold">이 카드가 원래 가진 특성 ${B("off")}</p>
+      <ul class="mt-2 flex flex-wrap gap-1.5">${c.traits.map((t) => `<li class="pl-1 pr-2.5 py-1 border border-line text-[15px] inline-flex items-center gap-1.5" title="${DESC[t]?.[0] ?? ""}">${ti(t, 26)}${t}</li>`).join("")}</ul></div>` : ""}
+    <p class="mt-4 text-[15px] text-muted">순위 숫자는 화면 예시예요. 실제 값은 넥슨 코치헬퍼를 모으면 채워져요. 설명 문구는 게임 안 설명과 대조해 다듬을 예정이에요.</p>`;
+}
+
+function coachSection(q) {
+  const P = PREF[pmode], open = RULE.unlock11(q.lv), all = [...q.coach, q.c11].filter(Boolean);
+  const free = q.coach.indexOf(null);
+  const addBtn = (t) => all.includes(t) ? `<button data-uncoach="${t}" class="abtn on">적용됨 ✕</button>` : free >= 0 ? `<button data-coach="${t}" class="abtn">추가</button>` : `<span class="text-[13px] text-muted">3칸 가득</span>`;
+  const slotCell = (v, i, lock) => `<div class="p-2.5 border ${v ? "border-navy bg-[#F5F8FB]" : "border-dashed border-line"} ${lock ? "opacity-50" : ""} min-h-[64px]">
+      <p class="text-[12px] font-bold text-muted">${i === 3 ? "11강 칸" : `${i + 1}칸`}</p>
+      ${lock ? `<p class="font-bold text-muted">11강부터</p>` : v ? `<p class="font-bold flex justify-between gap-1"><span class="flex items-center gap-1.5 min-w-0">${ti(v, 26)}<span class="truncate">${v}</span></span><button data-${i === 3 ? "unc11" : "uncoach"}="${v}" aria-label="${v} 빼기" class="text-muted">✕</button></p>` : `<p class="text-muted">비어 있음</p>`}</div>`;
+  return `
+    <div class="flex flex-wrap items-center justify-between gap-2">${modeSeg()}<p class="text-[15px] text-muted">같은 자리 랭커 <span class="num">${P.n.toLocaleString()}</span>명 ${B("ex")}</p></div>
+    <h3 class="mt-4 font-bold">지금 끼운 훈련코치</h3>
+    <div class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">${q.coach.map((v, i) => slotCell(v, i, false)).join("")}${slotCell(q.c11, 3, !open)}</div>
+    <h3 class="mt-5 font-bold">3개 조합 추천</h3>
+    <ol class="mt-2 space-y-2">${P.combo.map(([set, pct], i) => { const applied = set.every((t) => q.coach.includes(t)); return `
+      <li class="p-3 border ${i === 0 ? "border-navy" : "border-line"}">
+        <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-bold">${i === 0 ? `<span class="tag pick">추천</span> ` : `<span class="num text-muted">${i + 1}</span> `}<span class="inline-flex gap-1 align-middle mr-1">${set.map((t) => ti(t, 30)).join("")}</span>${set.join(" + ")} <span class="num text-muted font-semibold">${pct}%</span></p>
+          ${applied ? `<span class="tag own">적용됨</span>` : `<button data-combo="${i}" class="abtn">이 조합 적용</button>`}</div>
+        ${i === 0 ? `<ul class="mt-2 space-y-1 text-[15px] text-muted">${set.map((t) => `<li class="flex gap-2">${ti(t, 22)}<span><b class="text-ink">${t}</b>: ${DESC[t]?.[0] ?? ""} ${DESC[t]?.[1] ?? ""}</span></li>`).join("")}</ul>` : ""}
+      </li>`; }).join("")}</ol>
+    <h3 class="mt-5 font-bold">11강 칸 추천 ${open ? "" : `<span class="tag" style="background:#E6EAEF;color:var(--muted)">11강부터</span>`}</h3>
+    <ol class="mt-2 divide-y divide-line">${P.slot11.map(([t, pct], i) => `<li class="rank rank5 ${i === 0 ? "top" : ""}"><span class="n">${i + 1}</span><div><p class="font-bold flex items-center gap-2">${ti(t)}<span>${t}</span></p><p class="text-[15px] text-muted">${DESC[t]?.[0] ?? ""}</p></div><span class="bar2"><i style="width:${pct}%"></i></span><span class="num text-right font-bold">${pct}%</span>
+      <span class="text-right">${!open ? "" : q.c11 === t ? `<button data-unc11="${t}" class="abtn on">적용됨 ✕</button>` : q.coach.includes(t) ? `<span class="text-[13px] text-muted">1~3칸에 있음</span>` : `<button data-c11="${t}" class="abtn">11강 칸에</button>`}</span></li>`).join("")}</ol>
+    <details class="mt-3"><summary class="cursor-pointer font-semibold">훈련코치 전체에서 고르기</summary>
+      <ul class="mt-2 divide-y divide-line">${COACHES.map((t) => `<li class="py-2 flex items-center justify-between gap-2"><div><p class="font-bold flex items-center gap-2">${ti(t)}<span>${t}</span></p><p class="text-[15px] text-muted">${DESC[t]?.[0] ?? ""}</p></div>${addBtn(t)}</li>`).join("")}</ul></details>
+    <p class="mt-4 text-[15px] text-muted">같은 훈련코치는 두 칸에 넣을 수 없어요. 순위 숫자는 예시예요.</p>`;
+}
+
+function trainSection(q, s) {
+  const c = C[q.s], w = W[s.g], b = BONUS[q.lv], n = used(q), max = RULE.trainSlots(q.lv);
+  const plans = Object.fromEntries(Object.keys(MODES).map((m) => [m, planObj(q, s.g, m)]));
+  const base = ovrWith(q, s.g, {}), now = ovrWith(q, s.g, q.train);
+  const matched = Object.keys(MODES).find((m) => sameTrain(plans[m], q.train));
+  const posStats = Object.keys(w), others = ALL_STATS.filter((k) => !(k in w) && c.stats[k] !== undefined);
+  const row = (k) => { const t = q.train[k] || 0, v = c.stats[k] + b, canUp = t < RULE.trainMax && (t > 0 || n < max);
+    return `<tr class="${t ? "bg-[#EFFBF4]" : ""}"><td class="py-1 ${t ? "font-bold" : ""}">${k}</td><td class="num text-right text-muted">${w[k] ?? "-"}</td><td class="num text-right">${v}</td>
+      <td class="py-1 text-right whitespace-nowrap"><button data-tk="${k}" data-d="-1" class="pm" aria-label="${k} 내리기" ${t ? "" : "disabled"}>−</button><span class="num inline-block w-8 text-center font-bold ${t ? "text-lime-ink" : "text-muted"}">${t ? "+" + t : "0"}</span><button data-tk="${k}" data-d="1" class="pm" aria-label="${k} 올리기" ${canUp ? "" : "disabled"}>+</button></td>
+      <td class="num text-right ${t ? "font-bold" : ""}">${v + t}</td></tr>`; };
+  return `
+    <div class="grid grid-cols-4 gap-2" role="group" aria-label="집중훈련 기준">${Object.entries(MODES).map(([k, m]) => `
+      <button class="modecard" data-tr="${k}" aria-pressed="${matched === k}">
+        <p class="font-bold">${m.name}</p>
+        <p class="num mt-1"><span class="text-muted">${base} →</span> <span class="text-[26px] font-bold ${ovrWith(q, s.g, plans[k]) > base ? "text-lime-ink" : ""}">${ovrWith(q, s.g, plans[k])}</span></p>
+        <p class="max-sm:hidden text-[13px] text-muted mt-0.5">${matched === k ? "적용됨" : "누르면 적용"}</p>
+      </button>`).join("")}
+      <div class="modecard" aria-pressed="${!matched && n > 0}" style="cursor:default">
+        <p class="font-bold">수동</p>
+        <p class="num mt-1"><span class="text-muted">${base} →</span> <span class="text-[26px] font-bold ${now > base ? "text-lime-ink" : ""}">${now}</span></p>
+        <p class="max-sm:hidden text-[13px] text-muted mt-0.5">${!matched && n ? "직접 넣은 값" : "아래 표에서 +/−"}</p>
+      </div></div>
+    <p class="mt-3 text-[15px]">${matched ? MODES[matched].why : n ? "직접 고른 배분이에요. 위 기준 버튼을 누르면 그 배분으로 바뀌어요." : "위 기준 중 하나를 누르거나, 아래 표에서 직접 +/−로 넣으세요."} ${B("un")}</p>
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 p-3 bg-navy text-white">
+      <p class="font-bold">${s.k} OVR <span class="num text-[22px]">${base}</span> → <span class="num text-[26px] text-lime">${now}</span></p>
+      <p class="num"><b>${n}</b><span class="text-white/60">/${max}칸</span> <span class="text-white/60 ml-2">한 능력치 +${RULE.trainMax}까지</span></p>
+      <button data-tclear class="h-9 px-3 border border-white/30 font-bold text-[15px]" ${n ? "" : "disabled"}>비우기</button>
+    </div>
+    <table class="mt-3 w-full text-[15px]">
+      <thead class="text-muted text-left"><tr><th class="font-semibold pb-1">능력치</th><th class="font-semibold pb-1 text-right">OVR 비중</th><th class="font-semibold pb-1 text-right">${q.lv}강</th><th class="font-semibold pb-1 text-right">훈련</th><th class="font-semibold pb-1 text-right">결과</th></tr></thead>
+      <tbody class="divide-y divide-line">${posStats.map(row).join("")}</tbody>
+    </table>
+    <details class="mt-2" ${others.some((k) => q.train[k]) ? "open" : ""}><summary class="cursor-pointer font-semibold">OVR에 안 들어가는 능력치 (${others.length}개)</summary>
+      <table class="mt-2 w-full text-[15px]"><tbody class="divide-y divide-line">${others.map(row).join("")}</tbody></table></details>
+    <p class="mt-3 text-[15px] text-muted">${q.lv >= 11 ? "11강 이상이라 6칸" : "10강 이하라 5칸"}, 한 능력치에 +2까지예요. 칸을 다 쓰면 + 버튼이 잠겨요. 강화를 낮추면 OVR 비중이 낮은 칸부터 빠져요.</p>`;
+}
+
+function statSection(q, s) {
+  const c = C[q.s], w = W[s.g], b = BONUS[q.lv];
+  const best = Object.entries(c.ovr).filter(([k]) => k !== "SW").sort((a, z) => z[1] - a[1]).slice(0, 4);
+  return `
+    <div class="grid sm:grid-cols-[1fr_260px] gap-6">
+      <div>
+        <h3 class="font-bold">${s.k} OVR에 들어가는 능력치 ${B("off")}</h3>
+        <ul class="mt-2 space-y-1.5">${Object.entries(w).map(([k, v]) => { const t = q.train[k] || 0; return `<li class="grid grid-cols-[110px_1fr_64px_30px] items-center gap-2 text-[15px]"><span>${k}</span><span class="bar2"><i style="width:${Math.min(100, c.stats[k] + b + t - 60)}%"></i></span><span class="num text-right font-bold">${c.stats[k] + b + t}${t ? `<span class="text-lime-ink text-[12px]"> +${t}</span>` : ""}</span><span class="num text-right text-muted">${v}</span></li>`; }).join("")}</ul>
+        <p class="mt-2 text-[15px] text-muted">오른쪽 숫자는 OVR 비중(100 중). ${q.lv}강 보정 +${b}${used(q) ? "과 적용한 집중훈련" : ""}이 들어간 값이에요.</p>
+      </div>
+      <div>
+        <h3 class="font-bold">포지션별 OVR <span class="num text-muted font-semibold">(${q.lv}강)</span></h3>
+        <ul class="mt-2 divide-y divide-line">${best.map(([k, v]) => `<li class="py-2 flex justify-between ${k === s.g ? "font-bold" : ""}"><span>${k}${k === s.g ? " (지금 자리)" : ""}</span><span class="num">${v + b}</span></li>`).join("")}</ul>
+        <dl class="mt-4 grid grid-cols-2 gap-2 text-[15px]">
+          <div class="p-2 bg-bg"><dt class="text-muted">키·몸무게</dt><dd class="num font-bold">${c.h}cm ${c.w}kg</dd></div>
+          <div class="p-2 bg-bg"><dt class="text-muted">왼발·오른발</dt><dd class="num font-bold">${c.fl} / ${c.fr}</dd></div>
+        </dl>
+      </div>
+    </div>`;
+}
+
+function faceSection(q) {
+  const list = FACES[q.s % 1000000] || [{ s: q.s, c: C[q.s].cls }];
+  return `
+    <p>이 선수가 다른 시즌 카드에서 가졌던 얼굴로 바꿔요. <b>능력치는 그대로</b>예요.</p>
+    <div class="mt-4 grid grid-cols-4 sm:grid-cols-8 gap-2">${list.map((f) => `<button class="face-pick" data-face="${f.s}" aria-pressed="${(q.face || q.s) === f.s}" aria-label="${f.c} 얼굴">${img(f.s)}<span>${f.c}</span></button>`).join("")}</div>`;
+}
+
+const PTABS = [["stat", "능력치"], ["face", "미페"], ["trait", "특성"], ["gold", "신규특성"], ["coach", "훈련코치"], ["train", "집중훈련"]];
+function openPlayer(k, tab) {
+  sel = k; ptab = tab || ptab;
+  const s = sg(k), q = squad[k], c = C[q.s];
+  const body = { stat: () => statSection(q, s), face: () => faceSection(q), trait: () => prefSection("trait", q), gold: () => prefSection("gold", q), coach: () => coachSection(q), train: () => trainSection(q, s) }[ptab]();
+  const sc = document.querySelector("#modal .mbody")?.scrollTop ?? 0, same = document.getElementById("mw").classList.contains("open") && document.querySelector(`#modal [data-pt="${ptab}"][aria-selected="true"]`);
+  document.getElementById("modal").innerHTML = `
+    <div class="bg-navy text-white px-5 py-4 flex items-center gap-4 max-sm:px-3 max-sm:gap-2">
+      <span class="w-16 h-16 shrink-0 bg-navy-2 overflow-hidden">${img(q.face || q.s, "w-full h-full object-contain object-bottom")}</span>
+      <div class="min-w-0 flex-1">
+        <p class="text-[15px] text-white/65"><b class="num ${lcls(s.l)}" style="color:var(--pcol)">${s.k}</b> 자리 ${c.clsImg ? `<img src="${c.clsImg}" alt="${c.cls}" class="inline h-4 align-[-2px] ml-1">` : ""}</p>
+        <h2 id="mtitle" class="text-[22px] font-extrabold leading-tight truncate">${c.name}</h2>
+        <div class="mt-1 flex items-center gap-2">
+          ${lvBadge(q)}
+          <span class="max-sm:hidden text-[15px] text-white/65 ml-1">급여 <b class="num text-white">${c.pay}</b></span>
+        </div>
+      </div>
+      <div class="text-right"><p class="num text-[40px] max-sm:text-[32px] font-bold leading-none">${ovrWith(q, s.g, q.train)}</p><p class="num text-[13px] text-white/60 font-bold">${s.k} OVR${used(q) ? " (집훈)" : ""}</p></div>
+      <button data-act="mclose" class="self-start h-10 w-10 border border-white/25 text-[20px]" aria-label="닫기">×</button>
+    </div>
+    ${lvOpen ? `<div class="bg-navy px-5 pb-4 max-sm:px-3">${lvGrid(q)}</div>` : ""}
+    ${flash ? `<p class="px-4 py-2 bg-[#FFF6DD] text-[15px]">${flash}</p>` : ""}
+    ${slotBar(q, s)}
+    <div role="tablist" class="flex border-b border-line px-3 overflow-x-auto shrink-0">${PTABS.map(([t, l]) => `<button role="tab" class="mtab" data-pt="${t}" aria-selected="${ptab === t}">${l}</button>`).join("")}</div>
+    <div class="mbody p-5 max-sm:p-4 overflow-y-auto">${body}</div>`;
+  if (same) document.querySelector("#modal .mbody").scrollTop = sc;
+  document.getElementById("mw").classList.add("open");
+}
+
+function openPick(k) {
+  sel = k;
+  const s = sg(k), left = PAY_CAP - payUsed();
+  const rows = (CAND[s.g] || []).map((id) => ({ id, c: C[id], inSq: Object.values(squad).some((q) => q.s === id), over: C[id].pay > left }));
+  document.getElementById("modal").innerHTML = `
+    <div class="bg-navy text-white px-5 py-4 flex items-center gap-3">
+      <h2 id="mtitle" class="text-[22px] font-extrabold flex-1"><b class="num mf" style="color:var(--pcol)">${s.k}</b> 자리에 선수 놓기</h2>
+      <button data-act="mclose" class="h-10 w-10 border border-white/25 text-[20px]" aria-label="닫기">×</button>
+    </div>
+    <div class="grid md:grid-cols-[minmax(0,1fr)_280px] min-h-0 flex-1">
+      <div class="p-5 overflow-y-auto min-h-0">
+        <form class="flex" role="search" onsubmit="return false"><label for="q" class="sr-only">선수 이름</label>
+          <input id="q" placeholder="선수 이름 (쉼표로 여러 명)" class="flex-1 min-w-0 h-11 px-3 border-2 border-line"><button class="h-11 px-5 bg-navy text-white font-bold">찾기</button></form>
+        <div class="mt-3 flex flex-wrap gap-1.5 text-[15px]"><span class="mseg"><button aria-pressed="true">${s.k} OVR순</button><button aria-pressed="false">급여 낮은 순</button><button aria-pressed="false">많이 쓰는 순</button></span></div>
+        <p class="mt-3 text-[15px] text-muted">모아 둔 카드 중 이 자리 OVR이 높은 순이에요. 남은 급여 <b class="num text-ink">${left}</b>를 넘는 카드는 흐리게 보여요.</p>
+        <ol class="mt-2 divide-y divide-line border-y border-line">${rows.map((r) => `
+          <li><button class="srow" data-pick="${r.id}" ${r.inSq || r.over ? 'aria-disabled="true"' : ""}>
+            <span class="w-12 h-12 bg-navy overflow-hidden">${img(r.id, "w-full h-full object-contain object-bottom")}</span>
+            <span class="min-w-0"><span class="block font-bold truncate">${r.c.name}</span>
+              <span class="text-[13px] flex items-center gap-1.5">${r.c.clsImg ? `<img src="${r.c.clsImg}" alt="${r.c.cls}" class="h-3.5">` : ""}<span class="text-muted num">${r.c.pos}</span>${r.inSq ? `<span class="text-muted">스쿼드에 있음</span>` : r.over ? `<span class="text-warn font-semibold">급여 초과</span>` : ""}</span></span>
+            <span class="text-right"><span class="block num text-[22px] font-bold leading-none">${r.c.ovr[s.g]}</span><span class="text-[12px] text-muted num">${s.k} 1강</span></span>
+            <span class="text-right hide-sm"><span class="block num font-bold">${r.c.ovr[r.c.pos] ?? "-"}</span><span class="text-[12px] text-muted num">${r.c.pos}</span></span>
+            <span class="text-right"><span class="block num font-bold">${r.c.pay}</span><span class="text-[12px] text-muted">급여</span></span>
+          </button></li>`).join("")}</ol>
+      </div>
+      <aside class="max-md:hidden border-l border-line p-5 overflow-y-auto bg-[#F7F9FB] space-y-5 text-[15px]">
+        <div><p class="font-bold">급여</p><label class="mt-1 flex items-center gap-2"><input type="checkbox" class="w-5 h-5" checked> 남은 급여(${left}) 안만</label></div>
+        <div><p class="font-bold">시즌</p><div class="mt-1 flex flex-wrap gap-1">${["전체", "UC", "26 TOTS", "25 UCL", "DR", "26UP"].map((t, i) => `<span class="px-2 py-0.5 border ${i ? "border-line bg-white" : "border-navy bg-navy text-white"}">${t}</span>`).join("")}</div></div>
+        <div><p class="font-bold">원래 포지션</p><div class="mt-1 flex flex-wrap gap-1">${["CAM", "CM", "LW", "RW", "CF"].map((t) => `<span class="px-2 py-0.5 border border-line bg-white num">${t}</span>`).join("")}</div></div>
+        <div><p class="font-bold">놓을 강화</p><select class="mt-1 h-10 px-2 border-2 border-line bg-white num w-full">${Array.from({ length: 13 }, (_, i) => `<option>${i + 1}강</option>`).join("")}</select></div>
+        <div><p class="font-bold">특성 포함</p><input class="mt-1 h-10 px-2 border-2 border-line w-full" placeholder="예: 예리한 감아차기"></div>
+      </aside>
+    </div>`;
+  document.getElementById("mw").classList.add("open");
+}
+
+const closeModal = () => { flash = ""; lvOpen = false; document.getElementById("mw").classList.remove("open"); renderAll(); };
+const renderAll = () => { renderPitch(); renderSide(); };
+const changeLv = (d) => { const q = squad[sel]; q.lv = Math.min(13, Math.max(1, q.lv + d)); flash = enforce(q, sg(sel).g).join(", "); };
+
+document.getElementById("pitch").addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.slot) {
+    const k = t.dataset.slot; flash = "";
+    if (!squad[k]) return openPick(k);
+    sel = sel === k ? null : k; lvOpen = false; renderPitch(); return;
+  }
+  if ("lvopen" in t.dataset) { lvOpen = !lvOpen; renderPitch(); }
+  if (t.dataset.lvset) { setLv(+t.dataset.lvset); renderAll(); }
+  if (t.dataset.m) { lvOpen = false; openPlayer(sel, t.dataset.m); }
+  if (t.dataset.act === "remove") { delete squad[sel]; sel = null; renderAll(); }
+  if (t.dataset.act === "swap") openPick(sel);
+  if (t.dataset.act === "close") { sel = null; renderPitch(); }
+});
+document.getElementById("side").addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.open) openPick(t.dataset.open);
+  if (t.dataset.train) openPlayer(t.dataset.train, "train");
+});
+document.getElementById("mw").addEventListener("click", (e) => {
+  if (e.target.id === "mw") return closeModal();
+  const t = e.target.closest("button"); if (!t || t.getAttribute("aria-disabled") === "true" && !t.dataset.pick) return;
+  const q = squad[sel], d = t.dataset;
+  if (d.act === "mclose") return closeModal();
+  if (d.pick) { if (t.getAttribute("aria-disabled") !== "true") { squad[sel] = { s: +d.pick, lv: 1, ...blank() }; closeModal(); } return; }
+  flash = "";
+  if (d.pt) ptab = d.pt;
+  if (d.pm) pmode = d.pm;
+  if ("lvopen" in d) lvOpen = !lvOpen;
+  if (d.lvset) setLv(+d.lvset);
+  if (d.face) q.face = +d.face;
+  if (d.set) q[d.set] = d.v;
+  if (d.unset) q[d.unset] = null;
+  if (d.coach) { const i = q.coach.indexOf(null); if (i >= 0) q.coach[i] = d.coach; }
+  if (d.uncoach) { const i = q.coach.indexOf(d.uncoach); if (i >= 0) q.coach[i] = null; }
+  if (d.combo) q.coach = [...PREF[pmode].combo[+d.combo][0]];
+  if (d.c11) q.c11 = d.c11;
+  if (d.unc11) q.c11 = null;
+  if (d.tr) q.train = planObj(q, sg(sel).g, d.tr);
+  if (d.tk) { const k = d.tk, v = (q.train[k] || 0) + +d.d; if (v <= 0) delete q.train[k]; else q.train[k] = Math.min(RULE.trainMax, v); }
+  if ("tclear" in d) q.train = {};
+  openPlayer(sel);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (document.getElementById("mw").classList.contains("open")) closeModal(); else { sel = null; renderPitch(); } } });
+document.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.show; show[k] = !show[k]; b.classList.toggle("on", show[k]); b.setAttribute("aria-pressed", show[k]); renderAll(); }));
+document.getElementById("bulk").addEventListener("change", (e) => {
+  const m = e.target.value; if (!m) return;
+  SLOTS.forEach((s) => { const q = squad[s.k]; if (q) q.train = m === "clear" ? {} : planObj(q, s.g, m); });
+  e.target.value = ""; renderAll();
+});
+document.getElementById("copy").addEventListener("click", (e) => { e.target.textContent = "복사했어요"; });
+window.addEventListener("resize", () => sel && renderPitch());
+
+// #ST=카드 메뉴, #ST/train=선수 설정 탭, #LAM=선수 고르기
+const [hk, ht] = location.hash.slice(1).split("/");
+renderAll();
+if (hk && SLOTS.some((s) => s.k === hk)) { if (!squad[hk]) openPick(hk); else if (ht) openPlayer(hk, ht); else { sel = hk; renderPitch(); } }
+</script>
+</body>
+</html>
