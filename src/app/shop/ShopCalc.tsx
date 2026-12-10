@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { Term } from "@/components/Term";
 import { CHECKED, PRODUCTS, SOURCE } from "@/lib/shop/data";
+import { bp, josa } from "@/lib/format";
 import { atLeastOnce, bySn, chanceAtLeast, expectedValue, floor, outcomes, perFc, type Values } from "@/lib/shop/model";
 
 const EOK = 100_000_000;
 const inputCls = "mt-1 w-full h-11 px-3 border-2 border-line bg-white font-semibold num text-base";
 const num = (n: number, d = 0) => n.toLocaleString("ko-KR", { maximumFractionDigits: d });
-const bp = (n: number) => (n >= EOK ? `${num(n / EOK, 2)}억 BP` : n >= 10_000 ? `${num(n / 10_000)}만 BP` : `${num(n)} BP`);
 const pct = (p: number) => `${(p * 100).toLocaleString("ko-KR", { maximumSignificantDigits: 4 })}%`;
 
 export function ShopCalc() {
@@ -52,7 +52,7 @@ export function ShopCalc() {
         </p>
         <p className="mt-2 text-[15px] text-muted">
           {eff !== null
-            ? `쉽게 말해, FC 1개를 쓰면 평균 ${num(eff)} BP어치를 돌려받아요.`
+            ? `쉽게 말해, FC 1개를 쓰면 평균 ${bp(eff)}어치를 돌려받아요.`
             : "아래에 가격(FC)을 넣으면 FC 1개당 몇 BP인지 알려 드려요."}
           {unknown.length > 0 &&
             ` 가치를 모르는 결과 ${unknown.length}줄(확률 합 ${pct(unknown.reduce((s, x) => s + x.p, 0))})은 0으로 계산해서 실제보다 낮게 나와요.`}
@@ -154,7 +154,7 @@ export function ShopCalc() {
                 "가치를 모두 넣으면 보여 드려요."
               ) : (
                 <>
-                  가장 낮게 나와도 <span className="num font-bold">{bp(fl.min)}</span>이에요. 이게 나올 확률은{" "}
+                  가장 낮게 나와도 <span className="num font-bold">{josa(bp(fl.min), "이에요/예요")}</span>. 이게 나올 확률은{" "}
                   <span className="num font-bold">{pct(fl.p)}</span>예요.
                 </>
               )}
@@ -202,7 +202,7 @@ export function ShopCalc() {
                   <p className="font-bold">{r.p.name}</p>
                   <p className="text-[15px]">
                     가격 <span className="num font-bold">{num(prices[r.p.sn])} FC</span>, 기댓값 <span className="num font-bold">{bp(r.ev)}</span>, FC 1개당{" "}
-                    <span className="num font-bold text-lime-ink">{num(r.eff!)} BP</span>
+                    <span className="num font-bold text-lime-ink">{bp(r.eff!)}</span>
                     {!r.known && <span className="text-warn"> (가치 미입력 포함)</span>}
                   </p>
                   <span className="bar block mt-1 max-w-xs"><i style={{ width: `${(r.eff! / ranked[0].eff!) * 100 || 0}%` }} /></span>

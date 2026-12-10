@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Term } from "@/components/Term";
+import { josa } from "@/lib/format";
 import { GROW_START_OVR, GROW_WEEKS, TRAININGS, grownOvr } from "@/lib/fun/model";
 
 export function Grow() {
@@ -43,7 +44,7 @@ export function Grow() {
         </div>
         <p className="mt-4 text-[15px]" aria-live="polite">
           {lastPick
-            ? `${week}주 차: ${lastPick.name}으로 OVR +${lastPick.gain}.${full ? ` 다 키웠어요. 마지막 OVR은 ${ovr}이에요(예시). 시작은 ${GROW_START_OVR}였어요.` : ""}`
+            ? `${week}주 차: ${josa(lastPick.name, "으로/로")} OVR +${lastPick.gain}.${full ? ` 다 키웠어요. 마지막 OVR은 ${josa(String(ovr), "이에요/예요")}(예시). 시작은 ${josa(String(GROW_START_OVR), "이었어요/였어요")}.` : ""}`
             : "훈련을 골라 보세요."}
         </p>
       </div>

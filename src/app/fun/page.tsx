@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Term } from "@/components/Term";
 import { NOPAY_EXAMPLES, evPercent, nopaySummary } from "@/lib/fun/model";
 import { Grow } from "./Grow";
+import { NoPay } from "./NoPay";
 import { Practice } from "./Practice";
 import { Reaction } from "./Reaction";
 
@@ -28,7 +29,7 @@ export default function FunPage() {
       <main className="max-w-page mx-auto px-5 pt-8 pb-16 space-y-8">
         <div className="tipbox">
           <p className="font-semibold">여기 결과는 실제 게임과 아무 상관이 없어요.</p>
-          <p className="text-[15px]">확률과 금액은 모두 연습용으로 지어낸 값이에요. 진짜 돈이나 게임 재화가 쓰이지 않아요.</p>
+          <p className="text-[15px]">상점 연습실의 확률만 넥슨이 공개한 실제 확률이고, FC와 나머지 숫자는 연습용으로 지어낸 값이에요. 진짜 돈이나 게임 재화가 쓰이지 않아요.</p>
         </div>
         <nav aria-label="재미 바로가기">
           <ul className="flex flex-wrap gap-2 font-semibold">
@@ -45,9 +46,11 @@ export default function FunPage() {
         <Grow />
 
         <section id="nopay" className="panel scroll-mt-20" aria-labelledby="h-nopay">
-          <h2 id="h-nopay" className="panel-head text-xl mx-6 mt-5">현질 안 했다면 <span className="text-[15px] text-warn">예시</span></h2>
+          <h2 id="h-nopay" className="panel-head text-xl mx-6 mt-5">현질 안 했다면</h2>
           <div className="p-6">
-            <p className="text-lg font-bold">
+            <NoPay />
+            <h3 className="mt-8 font-bold text-lg">받은 선수와 기댓값 비교 <span className="text-[15px] text-warn">예시</span></h3>
+            <p className="mt-1 font-semibold">
               예시 {NOPAY_EXAMPLES.length}건에 {fmt(sum.fc)} FC를 썼고, 받은 선수는 기댓값의 {sum.percent}%였어요.
             </p>
             <p className="mt-1 text-[15px] text-muted">

@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { Term } from "@/components/Term";
 import { SUCCESS } from "@/lib/enhance/data";
+import { bp, josa } from "@/lib/format";
 import { attemptQuantiles, costPerAttempt, cumOvr, effectiveGauge, expectedAttempts, expectedCost, gradeTone, PROTECT_FROM, step, type EnhanceConfig } from "@/lib/enhance/model";
+import { BpInput } from "./BpInput";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 const inputCls = "mt-1 w-full h-11 px-3 border-2 border-line bg-white font-semibold num text-base";
@@ -16,17 +18,19 @@ export function Enhancer() {
   const [gauge, setGauge] = useState(100);
   const [protect, setProtect] = useState(0);
   const [event, setEvent] = useState(0);
-  const [price, setPrice] = useState(1000);
-  const [protectPrice, setProtectPrice] = useState(0);
+  // 재료값은 사람마다 크게 달라 기본값을 두지 않는다(예전 기본 1,000 BP는 첫 결론을 오해하게 했다)
+  const [price, setPrice] = useState<number | null>(null);
+  const [protectPrice, setProtectPrice] = useState<number | null>(null);
+  const hasPrice = price !== null;
 
   const cfg: EnhanceConfig = useMemo(() => ({ material, gauge, protect, event }), [material, gauge, protect, event]);
   const g = effectiveGauge(cfg);
-  const costAt = (i: number) => costPerAttempt(i, price, protectPrice, cfg);
+  const costAt = (i: number) => costPerAttempt(i, price ?? 0, protectPrice ?? 0, cfg);
   const goals = Array.from({ length: 13 - start }, (_, i) => start + i + 1);
   const exp = expectedAttempts(start, goal, cfg);
   const expCost = expectedCost(start, goal, cfg, costAt);
   // 보호가 5강 미만에 안 걸리면 1회 비용이 단계마다 달라져, 분위수 x 1회 비용이 맞지 않는다
-  const flatCost = protect === 0 || protectPrice === 0 || (protect === 1 && start >= PROTECT_FROM);
+  const flatCost = protect === 0 || !protectPrice || (protect === 1 && start >= PROTECT_FROM);
   const [q50, q90] = useMemo(() => attemptQuantiles(start, goal, cfg, [0.5, 0.9]), [start, goal, cfg]);
   const rows = useMemo(
     () => goals.map((k) => ({ k, p: +((SUCCESS[k - 1] * g) / 100).toFixed(2), e: expectedAttempts(start, k, cfg), c: expectedCost(start, k, cfg, costAt) })),
@@ -75,14 +79,18 @@ export function Enhancer() {
     <>
       <section className="panel p-6" aria-label="결론" aria-live="polite">
         <p className="text-xl sm:text-2xl font-extrabold leading-snug">
-          {lv(start)}에서 {lv(goal)}까지 평균 <span className="num text-lime-ink">{fmt(exp)}번</span> 시도하고, 약{" "}
-          <span className="num text-lime-ink">{fmt(expCost)} BP</span>가 들어요.
+          {lv(start)}에서 {lv(goal)}까지 평균 <span className="num text-lime-ink">{fmt(exp)}번</span>{" "}
+          {hasPrice ? <>시도하고, 약 <span className="num text-lime-ink">{bp(expCost)}</span>가 들어요.</> : "시도해요."}
         </p>
         <p className="mt-2 text-[15px] text-muted">
           운이 보통이면(중앙값) {q50 === null ? "수십만" : fmt(q50)}번, 운이 나쁘면(10번 중 9번은 끝나는 횟수) {q90 === null ? "수십만" : fmt(q90)}번 안에 끝나요.
-          {flatCost
-            ? ` 이때 돈은 각각 약 ${q50 === null ? "-" : fmt(q50 * costAt(start))} BP, ${q90 === null ? "-" : fmt(q90 * costAt(start))} BP예요.`
-            : ` ${PROTECT_FROM}강 아래로 떨어지면 보호 비용이 빠져서, 횟수별 돈은 따로 계산하지 않았어요.`}
+          {!hasPrice
+            ? " 아래에 재료 1장 값을 넣으면 드는 BP도 계산해 드려요."
+            : flatCost
+              ? q90 !== null && q50 !== null
+                ? ` 이때 돈은 각각 약 ${bp(q50 * costAt(start))}, ${josa(bp(q90 * costAt(start)), "이에요/예요")}.`
+                : q50 !== null ? ` 운이 보통일 때 돈은 약 ${josa(bp(q50 * costAt(start)), "이에요/예요")}.` : ""
+              : ` ${PROTECT_FROM}강 아래로 떨어지면 보호 비용이 빠져서, 횟수별 돈은 따로 계산하지 않았어요.`}
         </p>
       </section>
 
@@ -109,10 +117,9 @@ export function Enhancer() {
                 {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>같은 선수 {i + 1}강 카드</option>)}
               </select>
             </label>
-            <label className="block">
-              <span className="font-semibold">재료 1장 값 (BP)</span>
-              <input type="number" min={0} step={100} value={price} onChange={(e) => setPrice(Math.max(0, +e.target.value || 0))} className={inputCls} />
-            </label>
+            <div className="sm:col-span-2">
+              <BpInput label="재료 1장 값 (BP)" placeholder="값을 넣으면 계산해요. 예: 3,000만" onChange={setPrice} />
+            </div>
             <fieldset className="sm:col-span-2">
               <legend className="font-semibold"><Term name="등급 보호" /> 확률</legend>
               <div className="mt-1 flex flex-wrap gap-2">
@@ -124,24 +131,32 @@ export function Enhancer() {
                 ))}
               </div>
             </fieldset>
-            <label className="block sm:col-span-2">
-              <span className="text-[15px]">100% 보호 1회 비용 (BP)</span>
-              <input type="number" min={0} step={100} value={protectPrice} disabled={protect === 0} onChange={(e) => setProtectPrice(Math.max(0, +e.target.value || 0))} className={inputCls + " disabled:opacity-40"} />
-            </label>
+            <div className="sm:col-span-2">
+              <BpInput label="100% 보호 1회 비용 (BP)" placeholder="예: 2억 8,480만" disabled={protect === 0} onChange={setProtectPrice} />
+            </div>
           </div>
           {protect > 0 && (
             <p className="mt-3 text-[15px] text-muted">
               실패하면 {protect * 100}% 확률로 강화가 그대로 남고, 나머지는 원래대로 떨어져요. 보호 비용은 확률에 비례해서 1회{" "}
-              {fmt(protectPrice * protect)} BP예요. 보호는 {PROTECT_FROM}강→{PROTECT_FROM + 1}강 시도부터 걸리고(그 아래는 보호 없이 계산),
+              {josa(bp((protectPrice ?? 0) * protect), "이에요/예요")}. 보호는 {PROTECT_FROM}강→{PROTECT_FROM + 1}강 시도부터 걸리고(그 아래는 보호 없이 계산),
               {" "}5→6~7→8강은 공지의 대상 클래스만, 8→9강부터는 모든 선수가 쓸 수 있어요. 보호를 쓰면 같은 선수를 재료로 넣을 수 없어요.
             </p>
           )}
-          <p className="mt-3 text-[15px] text-muted">BP는 게임 안 돈이에요. 재료 값을 내가 사는 값으로 바꿔 보세요.</p>
+          <p className="mt-3 text-[15px] text-muted">BP는 게임 안 돈이에요. 재료 값은 이적시장에서 내가 사는 값을 넣어 주세요. 비워 두면 시도 횟수만 계산해요.</p>
 
           <h3 className="mt-7 font-bold text-lg"><Term name="강화부스트">강화 부스트 게이지</Term></h3>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="게이지 칸 수">
+            {[1, 2, 3, 4, 5].map((k) => (
+              <button key={k} type="button" aria-pressed={gauge === k * 20} onClick={() => setGauge(k * 20)}
+                className={`h-11 px-4 border-2 font-semibold ${gauge === k * 20 ? "border-navy bg-navy text-white" : "border-line bg-white"}`}>
+                {k}칸
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-[15px] text-muted">게임처럼 칸으로 고르거나(1칸 = 20%, 5칸 = 100%), 아래 막대로 % 단위로 맞춰요.</p>
           <div className="mt-2 flex items-center gap-4">
             <input type="range" min={1} max={100} value={gauge} onChange={(e) => setGauge(+e.target.value)} className="flex-1 h-11" aria-label="강화 부스트 게이지 퍼센트" />
-            <p className="num text-2xl font-extrabold w-20 text-right">{gauge}%</p>
+            <p className="num text-2xl font-extrabold w-24 text-right">{gauge}%<span className="block text-[15px] font-semibold text-muted">{+(gauge / 20).toFixed(1)}칸</span></p>
           </div>
           <span className="bar block mt-1"><i style={{ width: `${gauge}%` }} /></span>
           <p className="mt-2 text-[15px]">
@@ -172,7 +187,7 @@ export function Enhancer() {
           <p className="mt-1 text-[15px] text-muted">버튼을 누를 때마다 위 조건대로 한 번씩 강화해요. 실패해도 카드는 사라지지 않고, 낮은 강화로 내려가요.</p>
           <div className="mt-5 flex items-center gap-4">
             <span className={`grade text-lg h-9 min-w-[56px] ${gradeTone(cur)}`}>{cur}강</span>
-            <p className="text-[15px]">시도 <span className="num font-bold text-lg">{fmt(att)}</span>번, 쓴 돈 <span className="num font-bold text-lg">{fmt(spent)}</span> BP</p>
+            <p className="text-[15px]">시도 <span className="num font-bold text-lg">{fmt(att)}</span>번{hasPrice && <>, 쓴 돈 <span className="num font-bold text-lg">{bp(spent)}</span></>}</p>
           </div>
           <span className="bar block mt-3"><i style={{ width: `${Math.min(100, Math.max(0, ((cur - 1) / (goal - 1)) * 100))}%` }} /></span>
           <p className="mt-2 font-semibold" aria-live="polite">{msg}</p>
@@ -199,7 +214,7 @@ export function Enhancer() {
                 <span className="bar block mt-1 max-w-xs"><i style={{ width: `${p}%` }} /></span>
               </div>
               <p className="col-span-2 text-[15px] text-muted">
-                {start}강에서 여기까지 평균 <span className="num font-bold text-ink">{fmt(e)}번</span>, <span className="num font-bold text-ink">{fmt(c)} BP</span>.{" "}
+                {start}강에서 여기까지 평균 <span className="num font-bold text-ink">{fmt(e)}번</span>{hasPrice && <>, <span className="num font-bold text-ink">{bp(c)}</span></>}.{" "}
                 {p < 10 ? "한 번에 오를 확률이 낮아 크게 쌓이는 구간이에요." : "비교적 잘 오르는 구간이에요."}
               </p>
             </li>
