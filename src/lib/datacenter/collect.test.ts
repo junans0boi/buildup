@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { abilityHtml } from "./fixtures";
-import { collect, createRequester, probe, StopError, USER_AGENT, type Db, type Deps } from "./collect";
+import { createRequester, probe, StopError, USER_AGENT, type Deps } from "./collect";
 
 const ABILITY = abilityHtml(() => "80");
 const INFO = (spid: number) => `<div class="_area_player_ability"></div>DataCenter.GetPlayerAbility(${spid}, 1);<span class="player">케인 <strong>0</strong>`;
@@ -22,20 +22,6 @@ function fake(respond: (url: string, init: RequestInit) => [number, string]) {
   return { deps, calls };
 }
 
-function fakeDb(ranToday = false) {
-  const saved: unknown[][] = [];
-  const logs: unknown[][] = [];
-  const db: Db = {
-    async query(text, values = []) {
-      if (text.includes("from collect_log")) return { rows: ranToday ? [{ "?column?": 1 }] : [] };
-      if (text.startsWith("insert into datacenter_player")) saved.push(values);
-      if (text.startsWith("insert into collect_log")) logs.push(values);
-      return { rows: [] };
-    },
-  };
-  return { db, saved, logs };
-}
-
 describe("createRequester", () => {
   it("요청 사이를 최소 3초 띄우고, 사이트 이름을 밝힌 User-Agent를 보낸다", async () => {
     const { deps, calls } = fake(() => [200, ABILITY]);
@@ -45,7 +31,14 @@ describe("createRequester", () => {
     expect(calls[2].at - calls[1].at).toBeGreaterThanOrEqual(3000);
     expect((calls[0].init.headers as Record<string, string>)["User-Agent"]).toBe(USER_AGENT);
     expect(calls[0].init.redirect).toBe("manual");
+    expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
     expect(calls[0].init.body).toMatch(/^spid=1&n1Strong=1&n1Grow=0&n4TeamColorId=0&n4TeamColorLv=0&n4TeamColorId_Enhance=0&n4TeamColorLv_Enhance=0&n4TeamColorId_Feature=0&n1Change=0&strPlayerImg=&rd=/);
+  });
+  it("간격 대기를 뺀 응답 시간을 잰다", async () => {
+    const { deps } = fake(() => [200, ABILITY]);
+    const req = createRequester(deps);
+    await req.postAbility(1);
+    expect((await req.postAbility(2)).ms).toBe(100);
   });
   it("상한을 넘으면 보내지 않고 멈춘다", async () => {
     const { deps, calls } = fake(() => [200, ABILITY]);
@@ -54,42 +47,6 @@ describe("createRequester", () => {
     await req.postAbility(2);
     await expect(req.postAbility(3)).rejects.toThrow(StopError);
     expect(calls).toHaveLength(2);
-  });
-});
-
-describe("collect", () => {
-  it("대상마다 POST 1회로 능력치를 저장하고 collect_log에 ok를 남긴다", async () => {
-    const { deps, calls } = fake(() => [200, ABILITY]);
-    const { db, saved, logs } = fakeDb();
-    const r = await collect(createRequester(deps), db, [11, 22]);
-    expect(r).toEqual({ saved: 2, requests: 2, stopped: null, skippedToday: false });
-    expect(calls.every((c) => c.url.endsWith("/datacenter/PlayerAbility"))).toBe(true);
-    expect(saved.map((v) => v[0])).toEqual([11, 22]);
-    expect(JSON.parse(saved[0][1] as string)["속력"]).toBe(80);
-    expect(logs).toEqual([["datacenter", 2, "ok", null]]);
-  });
-  it("오늘 이미 돌았으면 요청을 하나도 보내지 않는다", async () => {
-    const { deps, calls } = fake(() => [200, ABILITY]);
-    const { db, logs } = fakeDb(true);
-    const r = await collect(createRequester(deps), db, [11]);
-    expect(r.skippedToday).toBe(true);
-    expect(calls).toHaveLength(0);
-    expect(logs).toHaveLength(0);
-  });
-  it.each([
-    [403, ABILITY, "403"],
-    [429, ABILITY, "429"],
-    [200, "<div>captcha</div>", "캡차"],
-    [200, "<div>바뀐 형식</div>", "번 나옵니다"],
-  ])("%i 응답이면 즉시 멈추고 다음 요청을 보내지 않는다", async (status, body, why) => {
-    let n = 0;
-    const { deps, calls } = fake(() => (n++ === 1 ? [status, body] : [200, ABILITY]));
-    const { db, saved, logs } = fakeDb();
-    const r = await collect(createRequester(deps), db, [11, 22, 33]);
-    expect(calls).toHaveLength(2); // 재시도·다음 선수 없음
-    expect(saved).toHaveLength(1); // 멈추기 전에 받은 것은 남는다
-    expect(r.stopped).toMatch(why);
-    expect(logs[0].slice(0, 3)).toEqual(["datacenter", 1, "error"]);
   });
 });
 

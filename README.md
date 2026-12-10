@@ -19,19 +19,24 @@ pnpm dev
 넥슨 FC온라인 홈페이지 데이터센터에서 선수 능력치를 받는다. Claude 세션은 넥슨에 요청하지 않는다. 수집 코드는 `src/lib/datacenter/`에 있다.
 
 ```bash
-pnpm collect:datacenter:probe              # 1) 해리 케인 원본 응답 2개를 .cache/datacenter-samples/에 저장 (요청 2회)
-pnpm db:migrate                            # 2) datacenter_player 테이블
-pnpm collect:datacenter                    # 3) ranker_stat 카드의 능력치 저장 (파서를 채운 뒤에만)
-pnpm collect:datacenter --max=50 101000001 # 상한 조정, spid 추가
+pnpm collect:datacenter:probe              # 1) 해리 케인 원본 응답 2개를 .cache/datacenter-samples/에 저장 (요청 2회, DB 안 씀)
+pnpm db:migrate                            # 2) datacenter_player, 분산 수집 큐·중지 플래그·요청 로그 테이블
+pnpm collect:dc:seed                       # 3) 큐 채우기 (넥슨 요청 없음)
+pnpm collect:dc:worker                     # 4) 기기마다 실행. .env에 COLLECTOR_NAME 필요. --max=2000(기기별 하루 상한)
+pnpm collect:dc:status                     # 기기별 오늘 처리 수, 큐, 중지 플래그, 최근 오류 (넥슨 요청 없음)
+pnpm collect:dc:clear-stop                 # 전역 중지 플래그 끄기 (원인을 확인한 사람만)
 ```
 
+여러 기기로 나눠 받는 방법은 [docs/distributed-collect.md](docs/distributed-collect.md)에 있다.
+
 규칙(코드가 강제함)
-- 요청 간격 3초 이상, 1회 최대 300회(`--max`), 일반 수집은 하루 1회(`collect_log` source `datacenter`, 실패한 날도 1회로 침).
+- 기기마다 요청 간격 3초 이상, 하루 상한 기본 2,000회(`--max`, 한국 시간 기준, `datacenter_request_log`로 셈).
+- 한 기기라도 막히면(차단·형식 변경·크게 느려짐) 전역 중지 플래그를 켜고 모든 기기가 멈춘다. 자동 재시도 없음.
 - User-Agent에 사이트 이름만 밝힌다. 리다이렉트를 따라가지 않는다.
 - 프록시·IP 변경·쿠키 위조·캡차 처리·재시도를 하지 않는다.
 
 멈췄을 때(403, 429, 리다이렉트, 캡차, 형식이 바뀐 응답)
-- 다시 돌리지 않는다. 그날은 끝이다. 출력된 이유와 `.cache/datacenter-samples/`의 응답을 보고 판단한다.
+- 다시 돌리지 않는다. 그날은 끝이다. `pnpm collect:dc:status`와 `.cache/logs/`의 기기별 로그를 보고 판단한다. 플래그는 사람이 끈다.
 - 차단이면 수집과 해당 화면을 내리고 Open API 기능만 유지한다(SPEC.md 결정 6). 넥슨이 요청하면 `datacenter_player`를 지운다.
 
 probe 결과(2026-12-10, 해리 케인)
