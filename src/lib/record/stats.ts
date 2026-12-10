@@ -1,5 +1,14 @@
 import type { MatchDetail, Shot, Side } from "@/lib/nexon/record";
 
+/** 화면에서 다루는 경기 종류(matchtype). 전적·플레이 분석이 함께 쓴다. */
+export const MATCH_TYPES = [
+  { id: 50, label: "공식경기" },
+  { id: 52, label: "감독모드" },
+  { id: 40, label: "클래식 1on1" },
+  { id: 60, label: "공식 친선" },
+  { id: 30, label: "리그 친선" },
+];
+
 /** shootDetail.result 값. 실제 응답 경기 17개의 슛·유효슛·골 합계와 맞춰 확인했다(문서에는 없음). */
 export const SHOT = { onTarget: 1, off: 2, goal: 3 } as const;
 
