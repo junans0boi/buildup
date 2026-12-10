@@ -1,11 +1,11 @@
 -- 선수 시세 캐시(src/lib/price). 전체를 미리 모으지 않고, 방문자가 화면에서 고른 카드·강화만 그때 넥슨 데이터센터
--- (POST /datacenter/PlayerPriceGraph)에서 받아 둔다. 데이터센터 시세는 하루 단위라 몇 시간 동안 다시 묻지 않는다.
+-- (POST /datacenter/PlayerPriceGraph)에서 받아 현재가만 둔다. 데이터센터 시세는 하루 단위라 같은 날(한국 날짜)에는 다시 묻지 않는다.
+-- 일별 시세(365일)는 화면에서 쓰지 않아 저장하지 않는다(11단계 시세 추이에서 다시 정한다).
 -- 요청 기록은 datacenter_request_log(collector = 'site-price'), 차단 시 중지는 datacenter_stop을 수집기와 함께 쓴다.
 create table player_price (
   spid int not null,
   grade smallint not null check (grade between 1 and 13),   -- 강화 단계
   price bigint not null,                                     -- 현재가(BP)
-  history jsonb,                                             -- 일별 시세 [["11.16", 123], ...], 마지막이 어제
   fetched_at timestamptz not null default now(),
   primary key (spid, grade)
 );

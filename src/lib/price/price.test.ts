@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { createPriceService, DAILY_CAP, GAP_MS, kstDay, MAX_WAIT_MS, TTL_MS, type LogRow, type Slot, type Store } from "./price";
+import { createPriceService, DAILY_CAP, GAP_MS, kstDay, type LogRow, type Slot, type Store } from "./price";
 
 const OK = '<img alt="1,000"><script>{"value": ["900", "950"], "time": ["12.08", "12.09"]}</script>';
 
-/** 메모리 DB와 가짜 fetch. sleep은 시계를 앞으로 돌린다. */
+/** 메모리 DB와 가짜 fetch. */
 function setup(reply: (n: number) => { status: number; body: string } | Error = () => ({ status: 200, body: OK })) {
   let clock = Date.UTC(2026, 11, 10, 3);
-  const cache = new Map<string, { price: number; history: [string, number][] | null; fetchedAt: Date }>();
+  const cache = new Map<string, { price: number; fetchedAt: Date }>();
   const stops: string[] = [];
   const logs: LogRow[] = [];
   const sent: { url: string; at: number; body: string }[] = [];
   let slot: Slot = { nextAt: 0, day: "", n: 0, ver: 0 };
   const store: Store = {
     read: async (keys) => keys.flatMap(([spid, grade]) => { const c = cache.get(`${spid}.${grade}`); return c ? [{ spid, grade, ...c }] : []; }),
-    write: async (spid, grade, price, history) => void cache.set(`${spid}.${grade}`, { price, history, fetchedAt: new Date(clock) }),
+    write: async (spid, grade, price) => void cache.set(`${spid}.${grade}`, { price, fetchedAt: new Date(clock) }),
     stopReason: async () => stops[0] ?? null,
     setStop: async (r) => void stops.push(r),
     lastFormatError: async () => null,
@@ -24,7 +24,6 @@ function setup(reply: (n: number) => { status: number; body: string } | Error = 
   const svc = createPriceService({
     store,
     now: () => clock,
-    sleep: async (ms) => { clock += ms; },
     fetch: async (url, init) => {
       sent.push({ url, at: clock, body: String(init.body) });
       await Promise.resolve();
@@ -40,7 +39,7 @@ describe("getPrice 캐시", () => {
   it("처음엔 데이터센터에 묻고, 다음엔 캐시에서 준다", async () => {
     const t = setup();
     const a = await t.svc.getPrice(866202126, 5);
-    expect(a).toMatchObject({ price: 1000, history: [["12.08", 900], ["12.09", 950]] });
+    expect(a).toMatchObject({ price: 1000 });
     expect(t.sent).toHaveLength(1);
     expect(t.sent[0].url).toMatch(/\/datacenter\/PlayerPriceGraph$/);
     expect(t.sent[0].body).toBe("spid=866202126&n1strong=5");
@@ -48,13 +47,13 @@ describe("getPrice 캐시", () => {
     expect(t.sent).toHaveLength(1);
     expect(t.logs).toEqual([expect.objectContaining({ spid: 866202126, status: 200, result: "ok" })]);
   });
-  it("TTL이 지나면 다시 묻는다", async () => {
-    const t = setup();
+  it("같은 날(한국 날짜)엔 다시 묻지 않고, 날이 바뀌면 다시 묻는다", async () => {
+    const t = setup(); // 12-10 12:00 KST
     await t.svc.getPrice(1, 1);
-    t.advance(TTL_MS - 1);
+    t.advance(11 * 3600_000 + 59 * 60_000); // 23:59 KST
     await t.svc.getPrice(1, 1);
     expect(t.sent).toHaveLength(1);
-    t.advance(2);
+    t.advance(60_000); // 12-11 00:00 KST
     await t.svc.getPrice(1, 1);
     expect(t.sent).toHaveLength(2);
   });
@@ -62,7 +61,7 @@ describe("getPrice 캐시", () => {
     const t = setup();
     await t.svc.getPrice(1, 1);
     expect([...(await t.svc.cached([[1, 1], [2, 1]])).keys()]).toEqual(["1.1"]);
-    t.advance(TTL_MS);
+    t.advance(24 * 3600_000);
     expect((await t.svc.cached([[1, 1]])).size).toBe(0);
     expect(t.sent).toHaveLength(1);
   });
@@ -86,13 +85,32 @@ describe("동시 요청", () => {
     expect(rs.map((r) => r.price)).toEqual([1000, 1000, 1000]);
     expect(t.sent).toHaveLength(1);
   });
-  it("다른 카드는 간격을 두고 차례로 보낸다", async () => {
+  it("여러 장을 한 번에 물으면 캐시는 바로, 차례가 된 한 장만 보내고 나머지는 받는 중", async () => {
     const t = setup();
-    await Promise.all([t.svc.getPrice(1, 1), t.svc.getPrice(2, 1), t.svc.getPrice(3, 1)]);
-    expect(t.sent).toHaveLength(3);
-    const at = t.sent.map((s) => s.at).sort((a, b) => a - b);
+    await t.svc.getPrice(9, 1);
+    t.advance(GAP_MS);
+    const r = await t.svc.getPrices([[9, 1], [1, 1], [2, 1], [3, 1]]);
+    expect(r.get("9.1")).toMatchObject({ price: 1000 });
+    expect(r.get("1.1")).toMatchObject({ price: 1000 });
+    expect(r.get("2.1")).toMatchObject({ price: null, wait: true });
+    expect(r.get("3.1")).toMatchObject({ price: null, wait: true });
+    expect(t.sent).toHaveLength(2);
+  });
+  it("간격이 지나면 다시 물을 때 다음 한 장을 보낸다(서버는 기다리지 않는다)", async () => {
+    const t = setup();
+    await t.svc.getPrices([[1, 1], [2, 1]]);
+    t.advance(GAP_MS - 1);
+    expect(await t.svc.getPrice(2, 1)).toMatchObject({ wait: true });
+    t.advance(1);
+    expect(await t.svc.getPrice(2, 1)).toMatchObject({ price: 1000 });
+    const at = t.sent.map((s) => s.at);
     expect(at[1] - at[0]).toBeGreaterThanOrEqual(GAP_MS);
-    expect(at[2] - at[1]).toBeGreaterThanOrEqual(GAP_MS);
+  });
+  it("동시에 다른 카드를 물어도 간격 안에서는 한 장만 보낸다", async () => {
+    const t = setup();
+    const rs = await Promise.all([t.svc.getPrice(1, 1), t.svc.getPrice(2, 1), t.svc.getPrice(3, 1)]);
+    expect(rs.filter((r) => r.price !== null)).toHaveLength(1);
+    expect(t.sent).toHaveLength(1);
   });
 });
 
@@ -108,10 +126,11 @@ describe("간격과 상한", () => {
     t.setSlot({ day: "2026-12-09", n: DAILY_CAP });
     expect(await t.svc.getPrice(1, 1)).toMatchObject({ price: 1000 });
   });
-  it("앞 요청이 너무 밀려 있으면 이번엔 묻지 않는다", async () => {
+  it("상한에 닿으면 뒤 카드도 묻지 않고 같은 답", async () => {
     const t = setup();
-    t.setSlot({ nextAt: Date.UTC(2026, 11, 10, 3) + MAX_WAIT_MS + 1 });
-    expect(await t.svc.getPrice(1, 1)).toMatchObject({ price: null, reason: expect.stringContaining("밀려") });
+    t.setSlot({ day: kstDay(Date.UTC(2026, 11, 10, 3)), n: DAILY_CAP });
+    const r = await t.svc.getPrices([[1, 1], [2, 1]]);
+    expect(r.get("2.1")).toMatchObject({ reason: expect.stringContaining("상한") });
     expect(t.sent).toHaveLength(0);
   });
 });
