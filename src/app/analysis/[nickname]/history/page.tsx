@@ -153,6 +153,12 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
                   ))}
                 </ul>
                 <p className="mt-3 text-[15px] text-muted">포메이션은 선발 포지션으로 센 추정이에요(비공식). 팀 전술·개인 전술 값은 Open API에 없어 보여 드리지 못해요.</p>
+                <Link
+                  href={`/community/new?${new URLSearchParams({ f: [...periods[0].formations].sort((a, b) => b.count - a.count)[0]?.name ?? "", spids: periods[0].starters.map((s) => s.spId).join(",") })}`}
+                  className="mt-4 btn-ghost"
+                >
+                  이 선발을 커뮤니티에 공유
+                </Link>
               </div>
             </div>
           </section>

@@ -1,0 +1,119 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { authReady, currentMember, signIn, signOut } from "@/auth";
+import { sharedPool } from "@/db/pool";
+import { lastWrittenAt } from "@/lib/community/queries";
+import { canModify, GAP_SECONDS, parseId, validateComment, validateNickname, validatePost, waitSeconds, writerError } from "@/lib/community/rules";
+
+export interface FormState {
+  error?: string;
+  values?: Record<string, string>;
+}
+
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
+const owner = async (table: "community_post" | "community_comment", id: number) =>
+  ((await sharedPool().query(`select user_id from ${table} where id = $1`, [id])).rows[0]?.user_id as number | undefined) ?? null;
+
+export async function login(fd: FormData) {
+  if (!authReady) return;
+  const back = str(fd, "back");
+  await signIn("google", { redirectTo: back.startsWith("/") && !back.startsWith("//") ? back : "/community" });
+}
+
+export async function logout() {
+  if (!authReady) return;
+  await signOut({ redirectTo: "/community" });
+}
+
+export async function savePost(_: FormState, fd: FormData): Promise<FormState> {
+  const values = { title: str(fd, "title"), body: str(fd, "body"), formation: str(fd, "formation"), spids: str(fd, "spids") };
+  const member = await currentMember();
+  const denied = writerError(member);
+  if (denied) return { error: denied, values };
+  const v = validatePost(values);
+  if (!v.ok) return { error: v.error, values };
+  const { title, body, formation, spids } = v.value;
+  const id = parseId(fd.get("id"));
+  const pool = sharedPool();
+  if (id) {
+    if (!canModify(member!.id, (await owner("community_post", id)) ?? -1)) return { error: "본인이 쓴 글만 고칠 수 있어요.", values };
+    await pool.query("update community_post set title=$1, body=$2, formation=$3, spids=$4, updated_at=now() where id=$5 and user_id=$6", [title, body, formation, spids, id, member!.id]);
+    redirect(`/community/${id}`);
+  }
+  const wait = waitSeconds(await lastWrittenAt("community_post", member!.id), new Date(), GAP_SECONDS.post);
+  if (wait) return { error: `글은 ${GAP_SECONDS.post}초에 한 번 쓸 수 있어요. ${wait}초 뒤에 다시 해 주세요.`, values };
+  const { rows } = await pool.query("insert into community_post (user_id, title, body, formation, spids) values ($1,$2,$3,$4,$5) returning id", [member!.id, title, body, formation, spids]);
+  redirect(`/community/${rows[0].id}`);
+}
+
+export async function deletePost(fd: FormData) {
+  const member = await currentMember();
+  const id = parseId(fd.get("id"));
+  if (!id || !canModify(member?.id, (await owner("community_post", id)) ?? -1)) return;
+  await sharedPool().query("delete from community_post where id=$1 and user_id=$2", [id, member!.id]);
+  redirect("/community");
+}
+
+export async function addComment(_: FormState, fd: FormData): Promise<FormState> {
+  const values = { body: str(fd, "body") };
+  const member = await currentMember();
+  const denied = writerError(member);
+  if (denied) return { error: denied, values };
+  const postId = parseId(fd.get("postId"));
+  if (!postId || (await owner("community_post", postId)) === null) return { error: "글을 찾을 수 없어요.", values };
+  const v = validateComment(values.body);
+  if (!v.ok) return { error: v.error, values };
+  const wait = waitSeconds(await lastWrittenAt("community_comment", member!.id), new Date(), GAP_SECONDS.comment);
+  if (wait) return { error: `댓글은 ${GAP_SECONDS.comment}초에 한 번 쓸 수 있어요. ${wait}초 뒤에 다시 해 주세요.`, values };
+  await sharedPool().query("insert into community_comment (post_id, user_id, body) values ($1,$2,$3)", [postId, member!.id, v.value]);
+  revalidatePath(`/community/${postId}`);
+  return {};
+}
+
+export async function deleteComment(fd: FormData) {
+  const member = await currentMember();
+  const id = parseId(fd.get("id"));
+  if (!id || !canModify(member?.id, (await owner("community_comment", id)) ?? -1)) return;
+  await sharedPool().query("delete from community_comment where id=$1 and user_id=$2", [id, member!.id]);
+  revalidatePath(`/community/${str(fd, "postId")}`);
+}
+
+/** 추천은 한 사람이 글마다 한 번. 다시 누르면 취소. 내 글에는 못 한다. */
+export async function toggleLike(fd: FormData) {
+  const member = await currentMember();
+  const postId = parseId(fd.get("postId"));
+  if (writerError(member) || !postId) return;
+  const author = await owner("community_post", postId);
+  if (author === null || author === member!.id) return;
+  const pool = sharedPool();
+  const added = await pool.query("insert into community_like (post_id, user_id) values ($1,$2) on conflict do nothing", [postId, member!.id]);
+  if (added.rowCount === 0) await pool.query("delete from community_like where post_id=$1 and user_id=$2", [postId, member!.id]);
+  revalidatePath("/community");
+  revalidatePath(`/community/${postId}`);
+}
+
+export async function saveNickname(_: FormState, fd: FormData): Promise<FormState> {
+  const values = { nickname: str(fd, "nickname") };
+  const member = await currentMember();
+  if (!member) return { error: "로그인이 필요해요.", values };
+  const v = validateNickname(values.nickname);
+  if (!v.ok) return { error: v.error, values };
+  try {
+    await sharedPool().query("update users set nickname=$1 where id=$2", [v.value, member.id]);
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") return { error: "이미 쓰는 닉네임이에요.", values };
+    throw e;
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** 탈퇴: 회원 줄을 지우면 글·댓글·추천·세션이 함께 지워진다(080_community.sql cascade). */
+export async function deleteAccount() {
+  const member = await currentMember();
+  if (!member) return;
+  await sharedPool().query("delete from users where id=$1", [member.id]);
+  await signOut({ redirectTo: "/community" });
+}

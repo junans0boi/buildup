@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function SiteFooter() {
   return (
     <footer className="bg-navy text-white/60 text-[15px]">
@@ -22,6 +24,9 @@ export function SiteFooter() {
           <p>BuildUp은 EA Sports 및 NEXON과 관련이 없는 비공식 사이트입니다. FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</p>
           <p>
             <span className="font-bold text-white/85">데이터 무단 수집 금지</span> 미리 허락받지 않은 자동 대량 수집, 복제, 재배포와 접근 제한 우회를 금지합니다. 일반 검색엔진의 색인 수집은 허용합니다.
+          </p>
+          <p className="pt-3 font-bold text-white/85">
+            <Link href="/policy" className="hover:text-lime">데이터 이용 정책·개인정보 처리 안내</Link>
           </p>
         </div>
       </div>
