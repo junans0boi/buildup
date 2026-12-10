@@ -17,6 +17,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
   return {
     adapter,
     session: { strategy: "database" },
+    // Vercel 밖(로컬 등)에서는 Host 헤더를 믿어야 콜백 주소를 만든다.
+    // shortcut: Host 헤더를 그대로 믿는다. 운영 배포 땐 AUTH_URL을 실제 도메인으로 고정한다.
+    trustHost: true,
     providers: [
       Google({
         authorization: { params: { scope: "openid email" } },
