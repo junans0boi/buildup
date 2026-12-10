@@ -3,10 +3,9 @@
 import { useMemo, useState } from "react";
 import { Term } from "@/components/Term";
 import { SUCCESS } from "@/lib/enhance/data";
-import { attemptQuantiles, costPerAttempt, cumOvr, expectedAttempts, step, type EnhanceConfig } from "@/lib/enhance/model";
+import { attemptQuantiles, costPerAttempt, cumOvr, expectedAttempts, gradeTone, step, type EnhanceConfig } from "@/lib/enhance/model";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
-const gradeCls = (l: number) => (l >= 11 ? "plat" : l >= 8 ? "gold" : l >= 5 ? "silver" : l >= 2 ? "bronze" : "");
 const inputCls = "mt-1 w-full h-11 px-3 border-2 border-line bg-white font-semibold num text-base";
 const lv = (n: number) => `${n}강`;
 
@@ -132,7 +131,7 @@ export function Enhancer() {
           <h2 id="h-sim" className="panel-head text-lg">2. 직접 강화해 보기</h2>
           <p className="mt-1 text-[15px] text-muted">버튼을 누를 때마다 위 조건대로 한 번씩 강화해요. 실패해도 카드는 사라지지 않고, 낮은 강화로 내려가요.</p>
           <div className="mt-5 flex items-center gap-4">
-            <span className={`grade text-lg h-9 min-w-[56px] ${gradeCls(cur)}`}>{cur}강</span>
+            <span className={`grade text-lg h-9 min-w-[56px] ${gradeTone(cur)}`}>{cur}강</span>
             <p className="text-[15px]">시도 <span className="num font-bold text-lg">{fmt(att)}</span>번, 쓴 돈 <span className="num font-bold text-lg">{fmt(att * perTry)}</span> BP</p>
           </div>
           <span className="bar block mt-3"><i style={{ width: `${Math.min(100, Math.max(0, ((cur - 1) / (goal - 1)) * 100))}%` }} /></span>
@@ -151,7 +150,7 @@ export function Enhancer() {
         <ol className="mt-4 divide-y divide-line border-y border-line">
           {rows.map(({ k, p, e }) => (
             <li key={k} className="py-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 items-center">
-              <span className={`grade ${gradeCls(k)} text-[15px] h-8 min-w-[52px]`}>{k}강</span>
+              <span className={`grade ${gradeTone(k)} text-[15px] h-8 min-w-[52px]`}>{k}강</span>
               <div className="min-w-0">
                 <p className="font-semibold">
                   <span className="num">{k - 1}→{k}</span> 성공 확률 <span className="num text-lime-ink">{p}%</span>{" "}
