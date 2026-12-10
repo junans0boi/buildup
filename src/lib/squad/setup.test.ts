@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { blankSetup, enforce, planFor, setCount, setMax, stepTrain, traitIcon, traitsFor, trainDelta, usedSlots } from "./setup";
+
+describe("슬롯 규칙", () => {
+  it("10강 이하 3칸, 11강부터 6칸", () => {
+    expect(setMax(10)).toBe(3);
+    expect(setMax(11)).toBe(6);
+  });
+  it("11강에서 10강으로 내리면 11강 칸을 비우고 집중훈련은 OVR 비중 낮은 것부터 뺀다", () => {
+    const s = { ...blankSetup(), coach: ["a", "b", null], c11: "c", gold: "d", trait: "e", train: planFor("ST", 11, "ovr") };
+    expect(usedSlots(s.train)).toBe(6);
+    const { setup, notes } = enforce(s, 10, "ST");
+    expect([setup.c11, setup.gold, setup.trait]).toEqual([null, null, null]);
+    expect(setCount(setup)).toBe(2);
+    expect(usedSlots(setup.train)).toBe(5);
+    expect(setup.train["골 결정력"]).toBe(2);
+    expect(notes).toHaveLength(2);
+  });
+});
+
+describe("집중훈련", () => {
+  it("칸이 다 차면 새 능력치는 못 넣고, +2를 넘지 않는다", () => {
+    const full = planFor("ST", 5, "ovr");
+    expect(stepTrain(full, "커브", 1, 5)).toBe(full);
+    expect(stepTrain(full, "골 결정력", 1, 5)).toBe(full);
+    expect(stepTrain(full, "골 결정력", -1, 5)["골 결정력"]).toBe(1);
+    expect(stepTrain({ 커브: 1 }, "커브", -1, 5)).toEqual({});
+  });
+  it("공식경기는 속력·가속력부터, 감독모드는 위치 선정·반응 속도부터", () => {
+    expect(Object.keys(planFor("ST", 5, "pub")).slice(0, 2)).toEqual(["속력", "가속력"]);
+    expect(Object.keys(planFor("ST", 5, "mgr")).slice(0, 2)).toEqual(["위치 선정", "반응 속도"]);
+    expect(Object.keys(planFor("GK", 11, "pub"))).toHaveLength(6);
+  });
+  it("훈련 없는 배분은 OVR을 바꾸지 않고, OVR 집중은 내림을 반영한다", () => {
+    const stats = { "골 결정력": 100, "위치 선정": 100, 헤더: 100, "볼 컨트롤": 100, "슛 파워": 100, "반응 속도": 100, 드리블: 100, "짧은 패스": 100, 몸싸움: 100, 속력: 100, 가속력: 100, "중거리 슛": 100, "발리 슛": 100 };
+    expect(trainDelta(stats, "ST", 1, {})).toBe(0);
+    // ST 상위 5개 가중치 합 61 × 2 = 122점 → OVR +1
+    expect(trainDelta(stats, "ST", 1, planFor("ST", 1, "ovr"))).toBe(1);
+  });
+});
+
+describe("특성 목록", () => {
+  it("아이콘 주소와 GK 구분", () => {
+    expect(traitIcon("근거리 슛 향상")).toMatch(/training_trait_icon_000\.png$/);
+    expect(traitIcon("예리한 감아차기")).toMatch(/traits\/trait_icon_13\.png$/);
+    expect(traitIcon("칩슛 선호")).toBeNull();
+    expect(traitsFor("coach", "GK").every((t) => t.gk)).toBe(true);
+    expect(traitsFor("gold", "ST").some((t) => t.name === "아크로바틱 피니셔")).toBe(true);
+    expect(traitsFor("trait", "ST").some((t) => t.name.startsWith("GK"))).toBe(false);
+  });
+});
