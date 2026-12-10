@@ -11,6 +11,9 @@ export function SiteHeader() {
           </span>
           <span className="hidden sm:inline text-[15px] text-white/60">빌드업</span>
         </Link>
+        <Link href="/enhance" className="px-3 py-5 text-[15px] font-bold text-white/75 hover:text-white">
+          육성 계산기
+        </Link>
       </nav>
     </header>
   );
