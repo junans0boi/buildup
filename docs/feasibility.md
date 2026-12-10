@@ -76,3 +76,15 @@
 3. **실시간:** Open API는 2시간 지연, 홈페이지는 1시간~하루 단위.
 4. **남의 보유 선수·구단 창고:** 경기에 나온 스쿼드만 보인다.
 5. **웹에서 게임 화면 위 오버레이:** 별도 PC 앱이 필요하다.
+
+## 수집 가능 여부 시험 (이슈 #7, 2026-12-10, 로컬 Mac, 국내 회선)
+요청은 한 번씩, 3초 간격으로 보냈다. User-Agent는 `buildup-feasibility-test`로 밝혔다.
+
+| 요청 | 결과 |
+|---|---|
+| `GET /robots.txt` | 200. Bingbot에 `/community/*`, `/news/*`만 막고 데이터센터는 막지 않음 |
+| `GET /DataCenter/PlayerInfo?spid=866202126&n1Strong=1` (해리 케인) | 200, 55KB HTML. 선수 이름은 있지만 능력치는 페이지에 없고 `DataCenter.GetPlayerAbility(...)`로 따로 불러옴 |
+| `GET /Scripts/datacenter/datacenter.js` | 200. 능력치는 `POST /datacenter/PlayerAbility`(본문 spid, n1Strong, n1Grow, 팀컬러 id·lv 등, HTML 조각 응답) |
+| `POST /datacenter/PlayerAbility` | **시험 못 함.** 이 환경의 자동 권한 검사가 거부. 사용자 판단 필요 |
+
+결론: 이 환경(국내 IP)에서 데이터센터 페이지 접근은 차단되지 않는다. 능력치 응답을 실제로 받을 수 있는지는 미확인이다. 해외 리전 서버에서의 차단 여부는 공개 전 서버 이전 때 다시 시험한다.
