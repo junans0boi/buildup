@@ -1,0 +1,19 @@
+/* mockups/record.html 인라인 스타일에서 옮김. 색 변수는 globals.css의 :root */
+.res { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px; font-weight: 900; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.res.w, .res-sq.w { background: var(--lime); color: var(--navy); }
+.res.d, .res-sq.d { background: var(--line); color: var(--ink); }
+.res.l, .res-sq.l { background: var(--warn); color: #fff; }
+.res-sq { display: grid; place-items: center; width: 28px; height: 28px; font-size: 15px; font-weight: 800; }
+.bg-navy .res-sq.d { background: #9AA6B2; color: var(--navy); }
+.match-row { list-style: none; cursor: pointer; display: grid; grid-template-columns: 48px auto 1fr 24px; align-items: center; column-gap: 16px; min-height: 76px; padding: 12px 24px; }
+.match-row:hover { background: var(--bg); }
+@media (min-width: 768px) { .match-row { grid-template-columns: 56px 120px 1fr 90px 70px 32px; } }
+.record summary::-webkit-details-marker { display: none; }
+.chev { width: 10px; height: 10px; border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); justify-self: center; transition: transform .15s; }
+details[open] > summary .chev { transform: rotate(-135deg); }
+.shot-filter button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
+.shot-filter button:hover { color: var(--ink); border-color: var(--muted); }
+.shot-filter button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.band .term .tip { background: #fff; color: var(--ink); }
+.type-tab { display: inline-block; min-height: 44px; padding: 8px 16px; font-weight: 700; color: #A9B6C8; border-bottom: 3px solid transparent; }
+.type-tab[aria-current="page"] { color: #fff; border-color: var(--lime); }
