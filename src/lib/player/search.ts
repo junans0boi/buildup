@@ -52,8 +52,8 @@ export function shortClassName(name: string | null | undefined) {
   return m && m[1] === m[2] ? m[1] : name;
 }
 
-// URL 규칙: docs/research.md 3.1 (p{spid}.png)
-export const playerImageUrl = (spid: number) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${spid}.png`;
+// p{spid}.png는 403이고 p{pid}.png만 열린다(2026-12-10 확인). 시즌별 사진이 아니라 선수 공통 사진이다.
+export const playerImageUrl = (spid: number) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${spid % 1_000_000}.png`;
 
 export function pageHref({ q, classId }: SearchParams, page: number) {
   const u = new URLSearchParams();

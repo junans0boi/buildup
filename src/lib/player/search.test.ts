@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSearchQuery, escapeLike, pageHref, PAGE_SIZE, parseSearchParams, shortClassName } from "./search";
+import { buildSearchQuery, escapeLike, pageHref, PAGE_SIZE, parseSearchParams, playerImageUrl, shortClassName } from "./search";
 
 describe("parseSearchParams", () => {
   it("기본값", () => expect(parseSearchParams({})).toEqual({ q: "", classId: null, page: 1 }));
@@ -32,5 +32,11 @@ describe("보조 함수", () => {
     expect(pageHref({ q: "케인", classId: null, page: 1 }, 1)).toBe("/player?q=%EC%BC%80%EC%9D%B8");
     expect(pageHref({ q: "", classId: 300, page: 1 }, 2)).toBe("/player?class=300&page=2");
     expect(pageHref({ q: "", classId: null, page: 1 }, 1)).toBe("/player");
+  });
+});
+
+describe("playerImageUrl", () => {
+  it("시즌 번호를 떼고 pid로 사진 주소를 만든다", () => {
+    expect(playerImageUrl(300268438)).toMatch(/\/p268438\.png$/);
   });
 });
