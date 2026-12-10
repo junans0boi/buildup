@@ -70,3 +70,12 @@ fc-buildup.kro.kr {
 - OCI 리전, 서버 사양, SSH 접속(사용자가 직접 연결해 주거나, 배포 전용 키를 만들어 서버에 등록)
 - 운영 `.env` 값 입력(서버에서 직접)
 - GitHub 저장소 Secrets 등록(`DEPLOY_*`)
+
+## 실제 적용 (2026-12-10)
+- 서버: OCI **ap-osaka-1**(일본), A1.Flex ARM 2코어/11GB, Ubuntu 24.04. 다른 서비스(메일, 다른 사이트, PostgreSQL·Caddy)와 같이 쓰는 서버라 기존 설정은 건드리지 않고 추가만 했다. 한국 리전이 아니므로 SPEC 결정 1과 다르다(데이터센터 probe는 통과).
+- 앱: `/srv/buildup/{repo,releases,current,shared,logs}`, systemd `buildup.service`(`next start -p 3500 -H 127.0.0.1`, User=ubuntu).
+- Caddy: `/etc/caddy/sites/fc-buildup.kro.kr.caddy`(기존 Caddyfile이 `sites/*.caddy`를 import). Let's Encrypt 인증서 발급 확인.
+- DB: 기존 PostgreSQL 16에 `buildup` DB, 계정 `buildup`(앱, 소유자)·`collector`(분산 수집). 비밀번호는 `/srv/buildup/shared/db_*.pw`(권한 600). `pg_hba.conf`에 `host buildup collector 100.64.0.0/10 scram-sha-256` 추가.
+- 운영 `.env`: `/srv/buildup/shared/.env`. `NEXON_API_KEY`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAILS`는 사용자가 직접 넣는다(넣은 뒤 `sudo systemctl restart buildup`).
+- 수동 배포: 서버에서 `bash /srv/buildup/deploy.sh origin/main`.
+- 릴리스 배포: `.github/workflows/deploy.yml` → 서버 `/srv/buildup/deploy-entry.sh`(배포 키는 `authorized_keys`의 `command=`로 이 스크립트만 실행, `v`로 시작하는 태그만 받음).
