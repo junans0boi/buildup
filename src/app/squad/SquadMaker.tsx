@@ -168,7 +168,7 @@ function Maker(props: Props) {
                       {show.pay && <span className="pay">{c?.ability?.pay ?? "-"}</span>}
                       {show.set && setCount(m) > 0 && <span className="st" title={`세팅 ${setCount(m)}/${setMax(m.lv)}`}>{setCount(m)}/{setMax(m.lv)}</span>}
                       {n > 0 && <span className="tr" title={`집중훈련 ${n}칸`}>집{n}</span>}
-                      {show.price && (() => { const v = priceOf(m); return <span className={`pr ${v.price === null ? "no" : ""}`} title={v.price === null ? `시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{v.price === null ? (v === LOADING ? "…" : "시세 없음") : bigNum(v.price)}</span>; })()}
+                      {show.price && (() => { const v = priceOf(m); return <span className={`pr ${v.price === null ? "no" : ""}`} title={v.price === null ? `시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{v.price === null ? (v.wait ? "…" : "시세 없음") : bigNum(v.price)}</span>; })()}
                     </span>
                   </button>
                 );

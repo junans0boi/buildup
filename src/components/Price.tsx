@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cachedPrices, priceOf, type PriceView } from "@/lib/price/actions";
+import { pricesOf, type PriceView } from "@/lib/price/actions";
 import { PRICE_SOURCE } from "@/lib/price/parse";
 
 /** 없는 키는 받는 중. */
 export type PriceMap = Record<string, PriceView>;
 export const priceKey = (spid: number, grade: number) => `${spid}.${grade}`;
-export const LOADING: PriceView = { price: null, reason: "받는 중" };
+export const LOADING: PriceView = { price: null, reason: "받는 중", wait: true };
+const AGAIN_MS = 2500;
+const MAX_ROUNDS = 40;
 
 /**
- * 화면에 놓인 카드들의 시세. 캐시에 있는 것을 먼저 한 번에 보여 주고, 나머지는 한 장씩 순서대로 묻는다.
- * 한 번 실패한 카드는 다시 묻지 않는다(차단 뒤 자동 재시도 금지). 새로 고치면 다시 묻는다.
+ * 화면에 놓인 카드들의 시세. 서버에 한 번에 묻고, 아직 받는 중(wait)인 카드만 잠시 뒤 다시 묻는다.
+ * 실패한 카드는 다시 묻지 않는다(차단 뒤 자동 재시도 금지). 새로 고치면 다시 묻는다.
  */
 export function usePrices(keys: [number, number][]): PriceMap {
   const [map, setMap] = useState<PriceMap>({});
@@ -20,17 +22,33 @@ export function usePrices(keys: [number, number][]): PriceMap {
   useEffect(() => {
     const todo = sig.split(",").filter((k) => k && !asked.current.has(k));
     if (!todo.length) return;
-    for (const k of todo) asked.current.add(k);
-    const pairs = todo.map((k) => k.split(".").map(Number) as [number, number]);
-    (async () => {
-      const hit = await cachedPrices(pairs).catch((): PriceMap => ({}));
-      setMap((m) => ({ ...m, ...hit }));
-      for (const [s, g] of pairs) {
-        if (hit[priceKey(s, g)]) continue;
-        const r = await priceOf(s, g).catch((): PriceView => ({ price: null, reason: "시세를 불러오지 못했어요." }));
-        setMap((m) => ({ ...m, [priceKey(s, g)]: r }));
+    const seen = asked.current;
+    for (const k of todo) seen.add(k);
+    // 이 실행에서 아직 답을 못 받은 카드. 화면이 바뀌어 이 실행을 끝내면 다음 실행이 다시 묻도록 돌려놓는다
+    const left = new Set(todo);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = async (round: number) => {
+      const ks = [...left];
+      const r = await pricesOf(ks.map((k) => k.split(".").map(Number) as [number, number])).catch((): PriceMap => ({}));
+      if (!left.size) return; // 그사이 끝남
+      setMap((m) => ({ ...m, ...r }));
+      for (const k of ks) if (r[k] && !(r[k].price === null && r[k].wait)) left.delete(k);
+      if (!left.size) return;
+      if (round >= MAX_ROUNDS) {
+        const gave = [...left];
+        left.clear();
+        for (const k of gave) seen.delete(k);
+        setMap((m) => ({ ...m, ...Object.fromEntries(gave.map((k) => [k, { price: null, reason: "시세 요청이 밀려 있어요. 잠시 뒤 다시 열어 주세요." }])) }));
+        return;
       }
-    })();
+      timer = setTimeout(() => ask(round + 1), AGAIN_MS);
+    };
+    ask(1);
+    return () => {
+      clearTimeout(timer);
+      for (const k of left) seen.delete(k);
+      left.clear();
+    };
   }, [sig]);
   return map;
 }
