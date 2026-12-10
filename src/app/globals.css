@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #0E1A2B;
+  --color-navy-2: #182A42;
+  --color-bg: #E8EDF3;
+  --color-ink: #111A26;
+  --color-muted: #46546A;
+  --color-line: #C5D0DC;
+  --color-lime: #00E676;
+  --color-lime-ink: #007A3D;
+  --color-sky: #18B8E8;
+  --color-warn: #E5484D;
+  --font-num: "Chakra Petch", sans-serif;
+  --container-page: 1240px;
+}
+
+/* 아래는 mockups/assets/style.css에서 옮긴 공통 스타일 */
+
+:root {
+  --navy: #0E1A2B;      /* 헤더·띠·카드 바탕 */
+  --navy-2: #182A42;
+  --bg: #E8EDF3;        /* 본문 배경 */
+  --ink: #111A26;
+  --muted: #46546A;
+  --line: #C5D0DC;
+  --lime: #00E676;      /* 주 행동(버튼) — 글자는 navy */
+  --lime-ink: #007A3D;  /* 흰 바탕 위 초록 글자 */
+  --sky: #18B8E8;       /* 정보·데이터 강조 */
+  --warn: #E5484D;      /* 약점·주의 */
+  /* 포지션 색 (게임과 같은 계열) */
+  --pos-fw: #E5484D; --pos-mf: #16A34A; --pos-df: #2F6FED; --pos-gk: #E0A100;
+  /* 강화 등급 색 */
+  --g-bronze: #B87333; --g-silver: #9AA6B2; --g-gold: #D4A017; --g-plat: #7FD3E6;
+}
+
+html { background: var(--bg); color: var(--ink); }
+body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; font-size: 17px; line-height: 1.65; word-break: keep-all; }
+.num, .ovr { font-family: "Chakra Petch", "Pretendard Variable", sans-serif; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+/* 비스듬한 도형: FC온라인의 '게임시작' 버튼 같은 평행사변형 */
+.skew { clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.btn-go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 28px; background: var(--lime); color: var(--navy);
+  font-weight: 800; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  transition: filter .15s;
+}
+.btn-go:hover { filter: brightness(1.08); }
+.btn-ghost {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px;
+  border: 2px solid currentColor; font-weight: 700;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+/* 남색 띠(페이지 제목 영역) + 삼각 패턴 */
+.band {
+  background:
+    linear-gradient(135deg, transparent 0 48%, rgba(255,255,255,.04) 48% 52%, transparent 52%) 0 0 / 120px 120px,
+    linear-gradient(45deg, transparent 0 48%, rgba(255,255,255,.04) 48% 52%, transparent 52%) 0 0 / 120px 120px,
+    var(--navy);
+  color: #fff;
+}
+.band-cut { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%); }
+
+/* 탭: 비스듬한 탭, 선택은 라임 밑줄 */
+.tab { padding: 10px 18px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; }
+.tab[aria-selected="true"] { color: var(--ink); border-color: var(--lime); }
+.band .tab { color: #A9B6C8; }
+.band .tab[aria-selected="true"] { color: #fff; }
+
+/* 패널 */
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 1px 2px rgba(14,26,43,.08), 0 4px 12px rgba(14,26,43,.06); }
+.panel-head { border-left: 4px solid var(--lime); padding-left: 12px; font-weight: 800; }
+
+/* 포지션 칩 */
+.pos { display: inline-block; min-width: 38px; padding: 1px 6px; text-align: center; color: #fff; font: 700 13px/1.6 "Chakra Petch", sans-serif; }
+.pos.fw { background: var(--pos-fw); } .pos.mf { background: var(--pos-mf); } .pos.df { background: var(--pos-df); } .pos.gk { background: var(--pos-gk); color: var(--navy); }
+
+/* 클래스 배지 (시즌 약어) */
+.cls { display: inline-block; padding: 0 6px; border: 1.5px solid currentColor; font: 700 12px/1.6 "Chakra Petch", sans-serif; letter-spacing: .02em; }
+
+/* 강화 배지 */
+.grade { display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; font: 700 13px/1 "Chakra Petch", sans-serif; color: var(--navy); background: #E6EAEF; }
+.grade.bronze { background: var(--g-bronze); color: #fff; } .grade.silver { background: var(--g-silver); color: #fff; }
+.grade.gold { background: var(--g-gold); color: var(--navy); } .grade.plat { background: var(--g-plat); color: var(--navy); }
+
+/* 선수 카드 (게임 카드 형태: 위에 OVR·포지션, 가운데 얼굴, 아래 이름) */
+.pcard {
+  position: relative; width: 132px; padding: 10px 10px 8px; color: #fff;
+  background: linear-gradient(160deg, var(--navy-2), var(--navy));
+  clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%);
+}
+.pcard .ovr { font-size: 30px; font-weight: 700; line-height: 1; }
+.pcard img { width: 100%; height: 96px; object-fit: contain; object-position: bottom; }
+.pcard .name { font-weight: 800; font-size: 14px; text-align: center; padding-bottom: 10px; }
+
+/* 피치 (스쿼드) */
+.pitch {
+  background:
+    linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.35)) center / 100% 2px no-repeat,
+    radial-gradient(circle at 50% 50%, transparent 58px, rgba(255,255,255,.45) 59px 61px, transparent 62px),
+    repeating-linear-gradient(0deg, #2E8B4E 0 56px, #28804A 56px 112px);
+  border: 3px solid rgba(255,255,255,.5);
+}
+.slot { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.slot .face { width: 60px; height: 60px; border-radius: 50%; background: rgba(14,26,43,.75); border: 2px solid rgba(255,255,255,.7); overflow: hidden; display: grid; place-items: center; font-size: 22px; }
+.slot .face img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.slot.is-active .face { border-color: var(--lime); box-shadow: 0 0 0 4px rgba(0,230,118,.45); }
+
+/* 근거 막대 */
+.bar { height: 8px; background: #E6EAEF; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--sky); }
+.bar.mine > i { background: var(--warn); }
+
+/* 도우미: "지금 할 일" 단계 안내 */
+.steps { display: flex; gap: 4px; }
+.steps li { flex: 1; padding: 8px 14px; background: #E6EAEF; color: var(--muted); font-weight: 700; font-size: 15px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%); }
+.steps li:first-child { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+.steps li[aria-current="step"] { background: var(--navy); color: #fff; }
+.steps li.done { background: #CFF5E1; color: var(--lime-ink); }
+
+/* 도움말 상자 (첫 방문 팁, 닫기 가능) */
+.tipbox { background: #E8F7FD; border-left: 4px solid var(--sky); padding: 12px 16px; }
+
+/* 용어 툴팁 */
+.term { position: relative; border-bottom: 2px dotted var(--sky); cursor: help; }
+.term .tip {
+  position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+  width: max-content; max-width: 260px; padding: 8px 12px; background: var(--navy); color: #fff;
+  font: 400 15px/1.5 "Pretendard Variable", sans-serif; text-align: left; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 50;
+}
+.term:hover .tip, .term:focus .tip { opacity: 1; }
+
+.mock-banner { background: #000; color: #fff; font-size: 13px; text-align: center; padding: 4px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

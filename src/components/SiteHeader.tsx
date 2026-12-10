@@ -1,0 +1,17 @@
+import Link from "next/link";
+
+// 화면이 만들어지는 대로 메뉴를 늘린다. mockups/squad.html의 메뉴가 최종 목표.
+export function SiteHeader() {
+  return (
+    <header className="bg-navy text-white sticky top-0 z-40">
+      <nav className="max-w-page mx-auto px-5 h-16 flex items-center gap-4" aria-label="주 메뉴">
+        <Link href="/" className="flex items-baseline gap-2 shrink-0">
+          <span className="font-num text-2xl font-bold tracking-wide">
+            BUILD<span className="text-lime">UP</span>
+          </span>
+          <span className="hidden sm:inline text-[15px] text-white/60">빌드업</span>
+        </Link>
+      </nav>
+    </header>
+  );
+}
