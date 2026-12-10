@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { addComment, saveNickname, savePost, type FormState } from "./actions";
-import { LIMITS } from "@/lib/community/rules";
+import { useActionState, useId } from "react";
+import { addComment, report, saveNickname, savePost, type FormState } from "./actions";
+import { LIMITS, REPORT_REASONS } from "@/lib/community/rules";
 
 const input = "mt-1 w-full p-3 border-2 border-line bg-white";
 const submit = "btn-go disabled:opacity-60";
@@ -72,5 +72,36 @@ export function NicknameForm() {
       <FormError state={state} />
       <button disabled={pending} className={`${submit} mt-2`}>닉네임 정하기</button>
     </form>
+  );
+}
+
+/** 글·댓글 신고. 접힌 "신고" 버튼을 열어 사유를 고른다. */
+export function ReportForm({ postId, commentId }: { postId: number; commentId?: number }) {
+  const [state, action, pending] = useActionState(report, {});
+  const id = useId();
+  const what = commentId ? "댓글" : "글";
+  if (state.done) return <p role="status" className="text-[15px] font-semibold text-muted">{state.done}</p>;
+  return (
+    <details>
+      <summary className="cursor-pointer text-[15px] font-semibold text-muted underline underline-offset-4">{what} 신고</summary>
+      <form action={action} className="mt-2 border-2 border-line p-4 bg-white">
+        <input type="hidden" name="postId" value={postId} />
+        {commentId && <input type="hidden" name="commentId" value={commentId} />}
+        <fieldset>
+          <legend className="font-semibold">이 {what}을 신고하는 이유</legend>
+          <div className="mt-2 grid gap-1">
+            {Object.entries(REPORT_REASONS).map(([k, label]) => (
+              <label key={k} htmlFor={`${id}-${k}`} className="flex items-center gap-2 min-h-9">
+                <input id={`${id}-${k}`} type="radio" name="reason" value={k} required className="size-4" />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <p className="mt-2 text-[15px] text-muted">같은 {what}은 한 번만 신고할 수 있어요. 기준은 데이터 이용 정책의 게시판 규칙에 적었어요.</p>
+        <FormError state={state} />
+        <button disabled={pending} className="mt-3 h-11 px-4 border-2 border-warn text-warn font-bold disabled:opacity-60">신고하기</button>
+      </form>
+    </details>
   );
 }

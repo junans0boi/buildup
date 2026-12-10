@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AUTO_HIDE_REPORTS, REPORT_GAP_SECONDS } from "@/lib/community/rules";
 
 export const metadata: Metadata = { title: "데이터 이용 정책 - 빌드업" };
 
@@ -62,6 +63,9 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
         <li>욕설·비방, 음란물, 다른 사람의 개인정보, 광고·도배 글은 쓰지 말아 주세요.</li>
         <li>이런 글과 닉네임은 운영자가 알리지 않고 지울 수 있어요.</li>
         <li>글은 60초, 댓글은 15초에 한 번 쓸 수 있어요.</li>
+        <li><b>신고:</b> 로그인한 회원은 남의 글·댓글을 사유(광고·도배, 욕설·비방, 음란·불법, 개인정보 노출, 그 밖의 규칙 위반)를 골라 신고할 수 있어요. 같은 글·댓글은 한 사람이 한 번만, 신고는 {REPORT_GAP_SECONDS}초에 한 번 할 수 있어요.</li>
+        <li><b>자동 숨김:</b> 처리 안 된 신고가 {AUTO_HIDE_REPORTS}건 쌓이면 운영자가 보기 전에 자동으로 숨겨요. {AUTO_HIDE_REPORTS}건은 빌드업이 정한 임시 기준이라 회원 수에 따라 바뀔 수 있어요.</li>
+        <li><b>운영자 처리:</b> 운영자는 신고된 글·댓글을 보고 숨기거나, 지우거나, 신고를 기각해 다시 보이게 해요. 지운 글·댓글은 되돌릴 수 없어요. 신고한 사람은 다른 회원에게 알리지 않아요.</li>
       </ul>
     ),
   },
