@@ -86,3 +86,45 @@ export function writerError(member: { id: number; nickname: string | null } | nu
   if (!member.nickname) return "닉네임을 먼저 정해 주세요.";
   return null;
 }
+
+// ── 신고와 운영자 ──
+
+export const REPORT_REASONS = {
+  spam: "광고·도배",
+  abuse: "욕설·비방",
+  adult: "음란·불법",
+  privacy: "개인정보 노출",
+  etc: "그 밖의 규칙 위반",
+} as const;
+export type ReportReason = keyof typeof REPORT_REASONS;
+export const isReportReason = (s: unknown): s is ReportReason => typeof s === "string" && Object.hasOwn(REPORT_REASONS, s);
+
+/** shortcut: 비공식 임의값. 처리 안 된 신고가 이만큼 쌓이면 운영자 확인 전에 자동으로 숨긴다. 회원이 늘면 신고자 신뢰도·비율로 바꾼다. */
+export const AUTO_HIDE_REPORTS = 3;
+/** 같은 사람이 다음 신고를 하기까지 기다릴 초. 빌드업이 정한 값. */
+export const REPORT_GAP_SECONDS = 30;
+
+export const shouldAutoHide = (openReports: number) => openReports >= AUTO_HIDE_REPORTS;
+
+/** 신고할 수 없는 이유. 할 수 있으면 null. 중복은 DB unique로도 막는다. */
+export function reportError(
+  member: { id: number; nickname: string | null } | null,
+  t: { ownerId: number | null; alreadyReported: boolean; lastReportAt: Date | null; now: Date },
+): string | null {
+  const denied = writerError(member);
+  if (denied) return denied;
+  if (t.ownerId === null) return "글이나 댓글을 찾을 수 없어요.";
+  if (t.ownerId === member!.id) return "내가 쓴 글·댓글은 신고할 수 없어요.";
+  if (t.alreadyReported) return "이미 신고했어요. 운영자가 확인할게요.";
+  const wait = waitSeconds(t.lastReportAt, t.now, REPORT_GAP_SECONDS);
+  if (wait) return `신고는 ${REPORT_GAP_SECONDS}초에 한 번 할 수 있어요. ${wait}초 뒤에 다시 해 주세요.`;
+  return null;
+}
+
+/** .env의 ADMIN_EMAILS("a@x.com, b@y.com")를 소문자 목록으로. */
+export const parseAdminEmails = (raw: string | undefined) =>
+  (raw ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+/** 운영자인지. 이메일이 없거나 목록이 비면 아무도 운영자가 아니다. */
+export const isAdminEmail = (email: string | null | undefined, admins: string[]) =>
+  Boolean(email) && admins.includes(email!.trim().toLowerCase());
