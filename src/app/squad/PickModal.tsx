@@ -5,7 +5,7 @@ import type { OvrPosition } from "@/lib/ovr";
 import { enhanceBonus } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
 import { pickCandidates } from "./actions";
-import { Face, lcls } from "./ui";
+import { Face, lcls, useStored } from "./ui";
 
 interface Props {
   /** 후보 자리는 null: 카드 대표 포지션 OVR로 본다. */
@@ -15,9 +15,12 @@ interface Props {
 
 /** 자리에 놓을 선수 고르기. 검색 전에는 그 자리 랭커 카드를 이 자리 OVR 순으로. */
 export function PickModal(p: Props) {
-  const [q, setQ] = useState(""), [asked, setAsked] = useState("");
+  // 검색어·정렬·급여 거르기·강화는 창을 닫았다 열어도, 다른 메뉴에 갔다 와도 그대로
+  const [q, setQ] = useStored("buildup.squad.pick.q", ""), [asked, setAsked] = useStored("buildup.squad.pick.asked", "");
   const [rows, setRows] = useState<SquadCard[] | null>(null);
-  const [sort, setSort] = useState<"ovr" | "pay">("ovr"), [inPay, setInPay] = useState(true), [lv, setLv] = useState(1);
+  const [sort, setSort] = useStored<"ovr" | "pay">("buildup.squad.pick.sort", "ovr", (v): v is "ovr" | "pay" => v === "ovr" || v === "pay");
+  const [inPay, setInPay] = useStored("buildup.squad.pick.inPay", true);
+  const [lv, setLv] = useStored("buildup.squad.pick.lv", 1, (v): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 13);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   useEffect(() => {
@@ -53,6 +56,7 @@ export function PickModal(p: Props) {
             </div>
             <p className="mt-3 text-[15px] text-mute">
               {asked ? <>&ldquo;{asked}&rdquo; 검색 결과예요.</> : p.pos ? <>공식경기 랭커가 이 자리에 많이 쓴 카드예요.</> : <>공식경기 랭커가 많이 쓴 카드예요.</>} 능력치를 모은 카드만 나와요. 남은 급여 <b className="num text-chalk">{p.payLeft}</b>.
+              {asked && <> <button type="button" className="underline underline-offset-2 min-h-[32px]" onClick={() => { setQ(""); setAsked(""); setRows(null); }}>검색 지우기</button></>}
             </p>
             {!rows ? <p className="mt-4 text-mute">불러오는 중이에요.</p> : list.length === 0 ? <p className="mt-4 text-mute">맞는 카드가 없어요.{inPay && " '남은 급여 안만'을 끄면 더 보여요."}</p> : (
               <ol className="mt-2 divide-y divide-rule border-y border-rule">
