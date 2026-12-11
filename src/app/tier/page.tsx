@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { ClassBadge } from "@/components/ClassBadge";
 import { Term } from "@/components/Term";
-import { playerImageUrl, shortClassName } from "@/lib/player/search";
+import { playerImageUrl } from "@/lib/player/search";
 import { listRankerStats } from "@/lib/tier/queries";
 import { FULL_SAMPLE, GROUPS, isGroupKey, rankRows, rate, SCORE, TIER_TOP, type GroupKey } from "@/lib/tier/tier";
 
@@ -73,14 +74,14 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
                       <img className="w-12 h-12 rounded-full bg-bg border-2 border-line object-cover object-top shrink-0" src={playerImageUrl(p.spid)} alt="" loading="lazy" />
                       <span className="min-w-0">
                         <span className="font-bold">{p.name}</span>{" "}
-                        <span className="font-num font-bold text-[15px] text-lime-ink">{shortClassName(p.className)}</span>{" "}
+                        <ClassBadge name={p.className} img={p.classImg} className="text-[15px] text-lime-ink" />{" "}
                         <span className={`pos ${group}`}>{p.positionName}</span>
                         <span className="block text-[15px] text-muted">
                           랭커 <span className="num">{p.matchCount}</span>경기 평균{p.few ? ", 표본이 적어 티어를 매기지 않았어요" : ""}
                         </span>
                       </span>
                     </Link>
-                    <dl className="max-sm:col-span-2 grid grid-cols-4 gap-x-3 text-[15px]">
+                    <dl className="max-sm:col-span-2 grid grid-cols-[repeat(4,minmax(0,1fr))] gap-x-3 text-[15px]">
                       {cells.map(([k, v]) => (
                         <div key={k}>
                           <dt className="text-muted">{k}</dt>
