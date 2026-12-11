@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ClassBadge } from "@/components/ClassBadge";
 import { Term } from "@/components/Term";
-import { enhanceBonus, MAX_LV, ovrByLevel, parseLv, positionOvrAt, posKind, STAT_GROUPS, statTone } from "@/lib/player/ability";
+import { enhanceBonus, gradeClass, MAX_LV, ovrByLevel, parseLv, positionOvrAt, posKind, STAT_GROUPS, STAT_TONES, statTone } from "@/lib/player/ability";
 import { getPlayer, type Ability } from "@/lib/player/queries";
 import { classAbbr } from "@/lib/player/season";
 import { rate } from "@/lib/tier/tier";
@@ -25,10 +25,17 @@ function AbilitySection({ a, lv }: { a: Ability; lv: number }) {
   const ovrs = positionOvrAt(a.positionOvr, lv);
   const best = ovrs[0]?.ovr;
   const byLv = ovrByLevel(a.position ? a.positionOvr[a.position] : undefined);
+  const isGk = a.position === "GK";
+  const gkGroup = STAT_GROUPS[STAT_GROUPS.length - 1];
+  // 필드 선수는 GK 능력치를 접어 둔다(개편 전과 같음)
+  const groups = isGk ? STAT_GROUPS : STAT_GROUPS.slice(0, -1);
   return (
     <>
-      <h2 className="sr-only">포지션별 OVR과 세부 능력치 ({lv}강)</h2>
-      <ul className={s.posovr} aria-label={`포지션별 OVR ${lv}강`}>
+      <div className={`${s.sec} pt-5 border-t border-rule`}>
+        <h2 id="posovr">포지션별 <Term name="OVR" /> <span className="mute text-[15px] font-medium">{lv}강</span></h2>
+        <p className="mute text-[15px]">넥슨 데이터센터가 계산한 값이에요. 대표 포지션은 {a.position ?? "–"}이에요. 노란 밑줄이 가장 높은 포지션이에요.</p>
+      </div>
+      <ul className={s.posovr} aria-labelledby="posovr">
         {ovrs.map((o) => (
           <li key={o.position} className={o.ovr === best ? s.best : undefined}>
             <span style={{ color: `var(--${posKind(o.position)})` }}>{o.position}</span>
@@ -36,8 +43,14 @@ function AbilitySection({ a, lv }: { a: Ability; lv: number }) {
           </li>
         ))}
       </ul>
-      <div className={s.stats}>
-        {STAT_GROUPS.map((g) => {
+      <div className={`${s.sec} pt-5`}>
+        <h2>세부 능력치 34개 <span className="mute text-[15px] font-medium">{lv}강</span></h2>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[15px]" aria-label="색 구간">
+          {STAT_TONES.map((t) => <li key={t.label} className={`num ${t.cls}`}><span aria-hidden>■ </span>{t.label}</li>)}
+        </ul>
+      </div>
+      <div className={`${s.stats} !pt-0`}>
+        {groups.map((g) => {
           const vals = g.stats.map((n) => a.stats[n] + bonus);
           const avg = Math.round(vals.reduce((x, y) => x + y, 0) / vals.length);
           return (
@@ -52,6 +65,16 @@ function AbilitySection({ a, lv }: { a: Ability; lv: number }) {
           );
         })}
       </div>
+      {!isGk && (
+        <details className={s.sec}>
+          <summary className="min-h-[44px] flex items-center cursor-pointer font-bold mute">골키퍼 능력치 5개 보기 (필드 선수는 신경 쓰지 않아도 돼요)</summary>
+          <dl className="max-w-sm">
+            {gkGroup.stats.map((n) => (
+              <div key={n} className={s.st}><dt className="mute">{n}</dt><dd className={`${s.v} ${statTone(a.stats[n] + bonus).cls}`}>{a.stats[n] + bonus}</dd></div>
+            ))}
+          </dl>
+        </details>
+      )}
       <section className={s.sec} aria-labelledby="traits">
         <h2 id="traits"><Term name="특성" /> {a.traits.length}개 <span className="mute text-[15px] font-medium">경기에서 자동으로 나오는 버릇이에요</span></h2>
         {a.traits.length === 0 ? (
@@ -77,7 +100,6 @@ function AbilitySection({ a, lv }: { a: Ability; lv: number }) {
       )}
       <p className={`${s.sec} mute text-[15px]`}>
         출처: 넥슨 FC온라인 데이터센터, {when(a.collectedAt)} 수집. 1강·<Term name="팀컬러" /> 없음 기준 값에 고른 <Term name="강화" /> 단계만큼 더했어요.
-        {lv > 1 && ` ${lv}강은 1강보다 모든 능력치와 OVR이 +${bonus} 높아요.`} 보정 값은 넥슨 강화 공지(26.4 기준)의 누적 OVR이에요.
       </p>
     </>
   );
@@ -108,7 +130,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
             {a && ovr !== undefined && a.position && (
               <div className="flex items-end gap-3.5">
                 <div className={`${s.big} ${statTone(ovr).cls}`}>{ovr}</div>
-                <div className="pb-1.5"><span className={`pos ${posKind(a.position)}`}>{a.position}</span><div className="mute text-[14px] mt-1">주 포지션 OVR, {lv}강</div></div>
+                <div className="pb-1.5"><span className={`pos ${posKind(a.position)}`}>{a.position}</span>{lv > 1 && <span className={`grade ${gradeClass(lv)} ml-1.5`}>{lv}강</span>}<div className="mute text-[14px] mt-1">주 포지션 OVR, {lv}강</div></div>
               </div>
             )}
             <h1 id="p-name"><ClassBadge name={player.className} img={player.classImg} />{player.name}</h1>
@@ -117,9 +139,9 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
               {a && (
                 <>
                   <span><Term name="급여" /> <b>{a.pay ?? "–"}</b></span>
-                  {(a.height || a.weight) && <span>{a.height ?? "–"}cm {a.weight ?? "–"}kg</span>}
-                  {a.foot && <span>주발 {a.foot === "L" ? "왼발" : "오른발"}</span>}
-                  <span>양발 <b>L{a.footLeft ?? "–"} / R{a.footRight ?? "–"}</b></span>
+                  <span>키·몸무게 {a.height ?? "–"}cm {a.weight ?? "–"}kg</span>
+                  <span>주발 {a.foot === "L" ? "왼발" : a.foot === "R" ? "오른발" : "–"}</span>
+                  <span>양발 수준(1~5) <b>L{a.footLeft ?? "–"} / R{a.footRight ?? "–"}</b></span>
                 </>
               )}
             </div>
@@ -134,6 +156,9 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
                     </Link>
                   ))}
                 </nav>
+                <p className="mt-2 mute text-[15px]">
+                  {lv === 1 ? "1강은 강화하지 않은 기본 카드예요." : `${lv}강은 1강보다 모든 능력치와 OVR이 +${enhanceBonus(lv)} 높아요.`} 보정 값은 넥슨 강화 공지(26.4 기준)의 누적 OVR이에요.
+                </p>
               </>
             )}
           </div>

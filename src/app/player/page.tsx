@@ -51,11 +51,12 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
             {SEARCH_ICON}
             <input id="q" name="q" type="search" defaultValue={params.q} placeholder="예: 케인" />
           </label>
+          <p className="mute text-[15px] mt-2">이름을 넣으면 그 선수의 카드를 모두 보여 드려요.</p>
           <div className={s.filters}>
             <div className={s.row2}>
               <label><span>시즌</span>
                 <select name="class" defaultValue={params.classId ?? ""} className={s.sel}>
-                  <option value="">전체</option>
+                  <option value="">모든 시즌</option>
                   {groups.map((g) => (
                     <optgroup key={g.kind} label={`${g.label} (최신순)`}>
                       {g.items.map((c) => <option key={c.id} value={c.id}>{shortClassName(c.name)}</option>)}
@@ -63,7 +64,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
                   ))}
                 </select>
               </label>
-              <label><span>포지션</span>
+              <label><span>대표 포지션</span>
                 <select name="pos" defaultValue={params.pos ?? ""} className={s.sel}>
                   <option value="">전체</option>
                   {POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -71,7 +72,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
               </label>
             </div>
             <details open={moreOpen} className={s.more}>
-              <summary>OVR·급여·주발·특성으로 거르기{moreOpen ? " (켜짐)" : ""}</summary>
+              <summary>능력치로 거르기(OVR·급여·주발·특성){moreOpen ? " (켜짐)" : ""}</summary>
               <div className="grid gap-3 pb-1">
                 <div className={s.row2}>
                   <label><span>OVR 최소</span><input name="ovrMin" type="number" inputMode="numeric" min={1} max={300} defaultValue={params.ovrMin ?? ""} className={s.sel} /></label>
@@ -97,12 +98,12 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
               </div>
             </details>
             <p className="mute text-[15px]">
-              포지션·OVR·급여·주발·특성은 넥슨 데이터센터에서 모은 카드 <span className="num">{meta.collected.toLocaleString()}</span>장에만 걸려요.
+              포지션·OVR·급여·주발·특성은 넥슨 데이터센터에서 모은 카드 <span className="num">{meta.collected.toLocaleString()}</span>장에만 걸려요. 아직 모으지 않은 카드는 조건을 넣으면 결과에서 빠져요.
               OVR은 고른 포지션(안 고르면 카드 대표 포지션)의 1강 값이에요.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <button className="btn pri">검색</button>
-              {(filtering || params.q || params.classId !== null) && <Link href="/player" className={s.link}>조건 모두 지우기</Link>}
+              {filtering && <Link href="/player" className={s.link}>조건 모두 지우기</Link>}
             </div>
           </div>
         </form>
@@ -126,7 +127,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
         <section aria-labelledby="ranker-title">
           <h2 id="ranker-title" className="text-[19px] font-extrabold">랭커가 쓴 카드</h2>
           <p className="mute mt-1 mb-3">
-            공식경기 상위 랭커 경기에 나온 카드를 기록된 경기가 많은 순으로 보여 드려요. <Link href="/tier" className={s.link}>포지션별 티어 보기</Link>
+            공식경기 상위 랭커 경기에 나온 카드를 기록된 경기가 많은 순으로 보여 드려요. 찾는 선수가 있으면 이름이나 시즌으로 찾아 보세요. <Link href="/tier" className={s.link}>포지션별 티어 보기</Link>
           </p>
           <ol className={s.results}>
             {ranker.map((p) => (
@@ -146,11 +147,11 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
       ) : (
         <section aria-labelledby="result-title">
           <h2 id="result-title" className="text-[19px] font-extrabold">
-            {params.q ? `${params.q} ` : ""}카드 <span className="num">{data.total.toLocaleString()}</span>장
+            {params.q ? `"${params.q}" ` : ""}카드 <span className="num">{data.total.toLocaleString()}</span>장
           </h2>
-          <p className="mute mt-1 mb-3">{filtering ? "능력치 조건을 넣어서 수집된 카드만, OVR 높은 순이에요." : "최근에 나온 시즌부터 보여 드려요."}</p>
+          {filtering ? <p className="mute mt-1 mb-3">능력치 조건을 넣어서 수집된 카드만, OVR 높은 순이에요.</p> : <div className="mb-3" />}
           {data.rows.length === 0 ? (
-            <p className="mute">찾는 선수가 없어요. 철자를 줄이거나 시즌을 &quot;전체&quot;로 바꿔 보세요.</p>
+            <p className="mute">찾는 선수가 없어요. 철자를 줄이거나 시즌을 &quot;모든 시즌&quot;으로 바꿔 보세요.</p>
           ) : (
             <ol className={s.results}>
               {data.rows.map((p) => {
