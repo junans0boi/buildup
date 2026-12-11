@@ -46,6 +46,12 @@ describe("코치헬퍼 서비스", () => {
     await t.svc.get(0, 14);
     expect(t.calls()).toBe(1);
   });
+  it("리다이렉트는 전역 중지 없이 format으로 남긴다", async () => {
+    const t = setup("", 302);
+    expect((await t.svc.get(0, 25)).ok).toBe(false);
+    expect(t.stops).toHaveLength(0);
+    expect(t.logs[0].result).toBe("format");
+  });
   it("형식이 다르면 format 로그만 남긴다", async () => {
     const t = setup("<html>점검</html>");
     expect((await t.svc.get(0, 25)).ok).toBe(false);

@@ -66,6 +66,11 @@ export function createCoachService(d: Deps) {
     }
     const ms = d.now() - t0, bytes = Buffer.byteLength(body);
     const block = blockReason(status, body);
+    if (block && status >= 300 && status < 400) {
+      // 리다이렉트는 요청 형식 문제일 수 있다. 분산 수집기 전체를 세우지 않고 코치헬퍼만 쉰다(format 로그 → FORMAT_PAUSE_MS).
+      await d.store.log({ spid, status, bytes, ms, result: "format", detail: `${detail} ${block}` });
+      return { ok: false, reason: FAIL };
+    }
     if (block) {
       await d.store.log({ spid, status, bytes, ms, result: "block", detail: `${detail} ${block}` });
       await d.store.setStop(`코치헬퍼 ${detail}: ${block}`);
