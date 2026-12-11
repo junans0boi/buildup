@@ -120,11 +120,21 @@ describe("runWorker", () => {
     expect(f.statuses()).toEqual({ 1: "done", 2: "pending", 3: "pending" });
   });
 
-  it("응답이 최근 중앙값의 5배 이상 느려지면 차단 조짐으로 보고 전체를 멈춘다", async () => {
-    const { deps, calls } = fake((n) => [200, ABILITY, n < 10 ? 300 : 2000]);
+  it("한 건만 튀면 계속 받는다", async () => {
+    const { deps, calls } = fake((n) => [200, ABILITY, n === 10 ? 2400 : 300]);
     const f = fakeDb(Array.from({ length: 15 }, (_, i) => i + 1));
     const r = await worker(f.db, deps).run;
-    expect(calls).toHaveLength(11);
+    expect(calls).toHaveLength(15);
+    expect(r.stopped).toBeNull();
+    expect(f.logs[10][5]).toBe("slow");
+    expect(f.stops).toHaveLength(0);
+  });
+
+  it("최근 3건 중 2건이 중앙값의 5배 이상 느리면 차단 조짐으로 보고 전체를 멈춘다", async () => {
+    const { deps, calls } = fake((n) => [200, ABILITY, n < 10 || n === 11 ? 300 : 2000]);
+    const f = fakeDb(Array.from({ length: 15 }, (_, i) => i + 1));
+    const r = await worker(f.db, deps).run;
+    expect(calls).toHaveLength(13);
     expect(r.stopped).toMatch("차단 조짐");
     expect(f.logs.at(-1)!.slice(4, 6)).toEqual([2000, "slow"]);
     expect(f.stops).toHaveLength(1);

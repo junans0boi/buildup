@@ -16,6 +16,9 @@ export const SLOW_WINDOW = 20;
 export const SLOW_FACTOR = 5;
 export const SLOW_MIN_MS = 2000;
 const SLOW_MIN_SAMPLES = 5;
+/** 한 건만 느린 건 집 Wi-Fi 흔들림일 때가 많다. 이 기기의 최근 SLOW_OF건 중 SLOW_HITS건이 느려야 멈춘다. */
+export const SLOW_HITS = 2;
+export const SLOW_OF = 3;
 
 /** 파일 이름에 들어가므로 영문·숫자·-·_만. */
 export function collectorName(raw: string | undefined): string {
@@ -115,6 +118,7 @@ export async function runWorker({ db, req, name, limit, writeLine }: WorkerOpts)
   let stopped: string | null = null;
   let held: number[] = [];
   const recent: number[] = [];
+  const lastSlow: boolean[] = [];
 
   async function record(e: LogEntry) {
     await db.query(SQL.log, [name, e.spid, e.status, e.bytes, e.ms, e.result, e.detail]);
@@ -171,11 +175,13 @@ export async function runWorker({ db, req, name, limit, writeLine }: WorkerOpts)
         saved++;
         const slow = isSlow(recent, ms);
         await record({ spid, status, bytes, ms, result: slow ? "slow" : "ok", detail: slow ? `최근 중앙값 ${median(recent.slice(-SLOW_WINDOW))}ms` : null });
-        if (slow) {
-          await stopAll(`spid ${spid}: 응답 ${ms}ms, 최근 ${SLOW_WINDOW}건 중앙값의 ${SLOW_FACTOR}배 이상(차단 조짐)`);
+        lastSlow.push(slow);
+        if (lastSlow.length > SLOW_OF) lastSlow.shift();
+        if (lastSlow.filter(Boolean).length >= SLOW_HITS) {
+          await stopAll(`spid ${spid}: 응답 ${ms}ms, 최근 ${SLOW_OF}건 중 ${SLOW_HITS}건이 중앙값의 ${SLOW_FACTOR}배 이상(차단 조짐)`);
           break outer;
         }
-        recent.push(ms);
+        if (!slow) recent.push(ms); // 튄 값은 중앙값 기준에 넣지 않는다
       }
     }
   } catch (e) {
