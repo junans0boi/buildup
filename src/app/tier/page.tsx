@@ -57,7 +57,20 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
   const main = score ? score.label : "경기";
   return (
     <>
-      <div className="mt-5">{tabs}</div>
+      <section className="box mt-5 p-4 sm:p-5">
+        <p className="max-w-[48em]">
+          <b>빌드업이 정한 비공식 티어</b>예요. 전적 검색에 나온 선수 <span className="num">{data.total.toLocaleString()}</span>명(자리 포함)만 조사해서, 여기 없는 선수도 랭커가 쓸 수 있어요.
+        </p>
+        <details className="mt-1 max-w-[48em]">
+          <summary className="cursor-pointer font-semibold min-h-11 flex items-center">티어를 매기는 법</summary>
+          <p className="text-mute">
+            넥슨이 매긴 등급이 아니에요. 랭커가 그 선수를 쓴 최근 {FULL_SAMPLE}경기의 한 경기 평균 기록으로 줄을 세워,{" "}
+            <b className="text-chalk">위에서 {TIER_TOP.S * 100}%</b> 안이면 S, <b className="text-chalk">{TIER_TOP.A * 100}%</b> 안이면 A, 그 아래는 B예요. {FULL_SAMPLE}경기를 못 채운 카드는 티어 없이 뒤에 둬요. 얼마나 많은 랭커가 쓰는지는 반영하지 못했어요.
+          </p>
+        </details>
+      </section>
+      <h2 id="t-h" className="mt-8 text-[19px] font-extrabold">{color ? `${color.name} 팀컬러 티어표` : teamView ? "팀컬러별 티어표" : "포지션별 티어표"}</h2>
+      <div className="mt-3">{tabs}</div>
       {teamView && (
         data.teamColors.length === 0 ? (
           <p className="box mt-4 p-4 max-w-[48em] text-mute">
@@ -91,8 +104,7 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
       {teamView && !color ? (
         data.teamColors.length > 0 && <p className="mt-5 text-mute">{tc !== null ? "이 팀컬러를 가진 랭커 카드가 없어요. 다른 팀컬러를 골라 주세요." : "팀컬러를 고르면 그 팀컬러 선수만 이 자리에서 줄 세워 보여 드려요."}</p>
       ) : top ? (
-        <section aria-labelledby="t-h" className="mt-5">
-          <h2 id="t-h" className="sr-only">{color ? `${color.name} 팀컬러 ${GROUPS[group].label} 티어표` : `${GROUPS[group].label} 티어표`}</h2>
+        <div className="mt-5">
           <p className="text-[17px] font-semibold">
             {score && top.score !== null
               ? <>{color ? `${color.name} ` : ""}{GROUPS[group].label} 1위는 <span className="text-amber">{top.name}</span>({top.positionName}). 랭커가 쓰면 한 경기에 {score.label} <span className="num">{fmt(top.score)}</span>개를 올렸어요.</>
@@ -133,9 +145,14 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
                       <b className="block font-bold truncate">{p.name}</b>
                       <span className="flex flex-wrap items-center gap-x-2 text-[15px] text-mute">
                         <ClassBadge name={p.className} img={p.classImg} className="text-chalk" />
-                        <span>{p.positionName} · 랭커 <span className="num">{p.matchCount}</span>경기{p.few ? ", 표본 적음" : ""}</span>
+                        <span className={`pos ${group}`}>{p.positionName}</span>
+                        <span>랭커 <span className="num">{p.matchCount}</span>경기 평균{p.few ? ", 표본이 적어 티어를 매기지 않았어요" : ""}</span>
                       </span>
                     </Link>
+                    {/* 좁은 화면은 골·도움·패스 열을 숨기니 이름 아래에 한 줄로 */}
+                    <p className="sm:hidden text-[15px] text-mute">
+                      {cells.slice(1).map(([k, v]) => <span key={k} className="mr-3">{k} <span className="num text-chalk">{v}</span></span>)}
+                    </p>
                     {!color && p.teamColors && (
                       <p className="mt-1 flex flex-wrap gap-x-3 text-[15px]">
                         <span className="sr-only">소속 팀컬러:</span>
@@ -162,17 +179,13 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
             출처는 NEXON Open API의 <Term name="공식경기" /> 상위 1만 명 <Term name="랭커" /> 통계예요.
             {data.createDate && <> 넥슨 집계 시각 <span className="num">{data.createDate.slice(0, 16).replace("T", " ")}</span>.</>}
           </p>
-        </section>
+        </div>
       ) : (
         <p className="mt-5 text-mute">{color ? `${color.name} 팀컬러 ${GROUPS[group].label} 중 랭커가 쓴 카드가 없어요.` : "아직 모은 랭커 기록이 없어요."}</p>
       )}
 
-      <section className="box mt-10 p-5" aria-labelledby="t-how">
-        <h2 id="t-how" className="text-[19px] font-extrabold">티어를 매기는 법</h2>
-        <p className="mt-2 max-w-[48em] text-mute">
-          <b className="text-chalk">빌드업이 정한 비공식 티어</b>예요. 넥슨이 매긴 등급이 아니에요. 전적 검색에 나온 선수 <span className="num">{data.total.toLocaleString()}</span>명(자리 포함)만 조사해서, 여기 없는 선수도 랭커가 쓸 수 있어요.
-          랭커가 그 선수를 쓴 최근 {FULL_SAMPLE}경기의 한 경기 평균 기록으로 줄을 세워 <b className="text-chalk">위에서 {TIER_TOP.S * 100}%</b> 안이면 S, <b className="text-chalk">{TIER_TOP.A * 100}%</b> 안이면 A, 그 아래는 B예요. {FULL_SAMPLE}경기를 못 채운 카드는 티어 없이 뒤에 둬요.
-        </p>
+      <section className="box mt-10 p-5" aria-labelledby="t-todo">
+        <h2 id="t-todo" className="text-[19px] font-extrabold">아직 준비 중인 것</h2>
         <p className="mt-2 max-w-[48em] text-mute">
           &quot;랭커 100명 중 몇 명이 쓰는지&quot;, <Term name="강화" /> 단계 분포, <Term name="포메이션" /> 사용률, 두 선수 능력치 비교는 아직 보여 드리지 못해요.
           NEXON Open API에는 이 값이 없어서, 근거 없는 숫자를 넣지 않았어요.
