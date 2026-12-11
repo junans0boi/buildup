@@ -48,7 +48,7 @@
 .fan > :global(.pc):nth-child(3):hover { transform: translateX(72%) rotate(12deg) translateY(-.3em); }
 
 /* ===== 바로가기 6개 ===== */
-.shortcuts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; margin-top: 40px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 40px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
 .shortcuts a { display: flex; flex-direction: column; gap: 6px; padding: 18px 16px; background: var(--night); min-height: 44px; height: 100%; }
 .shortcuts a:hover { background: var(--stand); }
 .shortcuts a:hover b { color: var(--amber); }
@@ -56,7 +56,6 @@
 .shortcuts svg { width: 26px; height: 26px; stroke: var(--amber); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .shortcuts b { font-size: 16px; }
 .shortcuts span { font-size: 15px; color: var(--mute); line-height: 1.45; }
-@media (max-width: 960px) { .shortcuts { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 520px) { .shortcuts { grid-template-columns: repeat(2, 1fr); } .shortcuts a { padding: 16px 14px; } }
 
 /* ===== 포지션별 1위 줄 ===== */
