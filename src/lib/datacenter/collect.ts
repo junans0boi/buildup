@@ -113,11 +113,11 @@ export interface Db {
 
 export async function saveAbility(db: Db, spid: number, a: PlayerAbility) {
   await db.query(
-    `insert into datacenter_player (spid, stats, position, position_ovr, pay, height, weight, foot, foot_left, foot_right, traits, collected_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
+    `insert into datacenter_player (spid, stats, position, position_ovr, pay, height, weight, foot, foot_left, foot_right, traits, team_colors, collected_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
      on conflict (spid) do update set stats = excluded.stats, position = excluded.position, position_ovr = excluded.position_ovr, pay = excluded.pay,
        height = excluded.height, weight = excluded.weight, foot = excluded.foot, foot_left = excluded.foot_left, foot_right = excluded.foot_right,
-       traits = excluded.traits, collected_at = now()`,
-    [spid, JSON.stringify(a.stats), a.position, JSON.stringify(a.positionOvr), a.pay, a.height, a.weight, a.foot?.main ?? null, a.foot?.left ?? null, a.foot?.right ?? null, a.traits],
+       traits = excluded.traits, team_colors = excluded.team_colors, collected_at = now()`,
+    [spid, JSON.stringify(a.stats), a.position, JSON.stringify(a.positionOvr), a.pay, a.height, a.weight, a.foot?.main ?? null, a.foot?.left ?? null, a.foot?.right ?? null, a.traits, a.teamColors && JSON.stringify(a.teamColors)],
   );
 }

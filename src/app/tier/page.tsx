@@ -5,7 +5,7 @@ import { ClassBadge } from "@/components/ClassBadge";
 import { Term } from "@/components/Term";
 import { playerImageUrl } from "@/lib/player/search";
 import { listRankerStats } from "@/lib/tier/queries";
-import { FULL_SAMPLE, GROUPS, isGroupKey, rankRows, rate, SCORE, TIER_TOP, type GroupKey } from "@/lib/tier/tier";
+import { FULL_SAMPLE, GROUPS, isGroupKey, rankRows, rate, SCORE, teamColorId, TIER_TOP, type GroupKey } from "@/lib/tier/tier";
 
 export const metadata = { title: "랭커 선수 티어 - 빌드업" };
 
@@ -15,17 +15,24 @@ const LIMIT = 30;
 
 async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["searchParams"] }) {
   await connection();
-  const pos = (await searchParams).pos;
-  const group: GroupKey = isGroupKey(pos) ? pos : "fw";
+  const sp = await searchParams;
+  const group: GroupKey = isGroupKey(sp.pos) ? sp.pos : "fw";
+  const tc = teamColorId(sp.tc);
+  // 팀컬러 보기: ?view=team(아직 안 고름) 또는 ?tc=id(고름)
+  const teamView = tc !== null || sp.view === "team";
   let data;
   try {
-    data = await listRankerStats(group);
+    data = await listRankerStats(group, tc);
   } catch {
     return <p className="panel p-5">랭커 데이터를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p>;
   }
   const score = SCORE[group];
   const rows = rankRows(data.rows, group).slice(0, LIMIT);
   const top = rows[0];
+  const color = data.teamColors.find((c) => c.id === tc) ?? null;
+  const href = (g: GroupKey) => (tc !== null ? `/tier?tc=${tc}&pos=${g}` : teamView ? `/tier?view=team&pos=${g}` : `/tier?pos=${g}`);
+  const belong = data.teamColors.filter((c) => c.kind === "belong");
+  const relation = data.teamColors.filter((c) => c.kind === "relation");
   return (
     <>
       <section className="tipbox">
@@ -42,17 +49,45 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
       </section>
 
       <section className="panel p-4 sm:p-6" aria-labelledby="t-h">
-        <h2 id="t-h" className="panel-head text-xl">포지션별 티어표</h2>
-        <nav aria-label="포지션" className="tier-filter mt-4 flex flex-wrap gap-2 text-[15px] font-bold">
+        <h2 id="t-h" className="panel-head text-xl">{color ? `${color.name} 팀컬러 티어표` : teamView ? "팀컬러별 티어표" : "포지션별 티어표"}</h2>
+        <nav aria-label="보기" className="tier-filter mt-4 flex flex-wrap gap-2 text-[15px] font-bold">
+          <Link href={`/tier?pos=${group}`} aria-current={!teamView ? "page" : undefined}>포지션별 전체</Link>
+          <Link href={`/tier?view=team&pos=${group}`} aria-current={teamView ? "page" : undefined}>팀컬러 → 포지션</Link>
+        </nav>
+        {teamView && (
+          data.teamColors.length === 0 ? (
+            <p className="mt-4 max-w-[48em] text-muted">
+              선수별 팀컬러를 아직 모으는 중이에요. 다 모이면 여기서 팀컬러를 골라 그 팀컬러 선수만 줄 세워 볼 수 있어요.
+              그동안은 <Link href={`/tier?pos=${group}`} className="underline underline-offset-4">포지션별 전체</Link>를 봐 주세요.
+            </p>
+          ) : (
+            <form action="/tier" className="mt-4 flex flex-wrap gap-2 max-w-full">
+              <input type="hidden" name="pos" value={group} />
+              <label className="sr-only" htmlFor="tc">팀컬러</label>
+              <select id="tc" name="tc" defaultValue={tc ?? ""} required className="h-12 px-3 border border-line bg-white text-ink min-w-0 max-w-full flex-1 sm:flex-none">
+                <option value="" disabled>팀컬러 고르기</option>
+                {([["소속 팀컬러(클럽·국가)", belong], ["관계 팀컬러", relation]] as const).map(([label, list]) => list.length > 0 && (
+                  <optgroup key={label} label={label}>
+                    {list.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.cards}장)</option>)}
+                  </optgroup>
+                ))}
+              </select>
+              <button className="h-12 px-6 bg-navy text-white font-bold">보기</button>
+            </form>
+          )
+        )}
+        <nav aria-label="포지션" className="tier-filter mt-3 flex flex-wrap gap-2 text-[15px] font-bold">
           {(Object.keys(GROUPS) as GroupKey[]).map((k) => (
-            <Link key={k} href={`/tier?pos=${k}`} aria-current={k === group ? "page" : undefined}>{GROUPS[k].label}</Link>
+            <Link key={k} href={href(k)} aria-current={k === group ? "page" : undefined}>{GROUPS[k].label}</Link>
           ))}
         </nav>
-        {top ? (
+        {teamView && !color ? (
+          data.teamColors.length > 0 && <p className="mt-4 text-muted">{tc !== null ? "이 팀컬러를 가진 랭커 카드가 없어요. 다른 팀컬러를 골라 주세요." : "팀컬러를 고르면 그 팀컬러 선수만 이 자리에서 줄 세워 보여 드려요."}</p>
+        ) : top ? (
           <>
             <p className="mt-4 text-lg font-bold">
               {score && top.score !== null
-                ? <>{GROUPS[group].label} 1위는 {top.name}({top.positionName}). 랭커가 쓰면 한 경기에 {score.label} <span className="num">{fmt(top.score)}</span>개를 올렸어요.</>
+                ? <>{color ? `${color.name} ` : ""}{GROUPS[group].label} 1위는 {top.name}({top.positionName}). 랭커가 쓰면 한 경기에 {score.label} <span className="num">{fmt(top.score)}</span>개를 올렸어요.</>
                 : <>골키퍼는 선방 기록이 Open API에 없어서 티어를 매기지 않았어요. 랭커가 쓴 기록이 있는 골키퍼만 보여 드려요.</>}
             </p>
             <ol className="mt-3 divide-y divide-line border-y border-line">
@@ -69,18 +104,28 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
                     {p.tier
                       ? <span className={`tier-chip ${p.tier}`} aria-label={`${p.tier} 티어`}>{p.tier}</span>
                       : <span className="tier-chip B" aria-label="티어 없음">–</span>}
-                    <Link href={`/player/${p.spid}`} className="flex items-center gap-3 min-w-0 hover:underline underline-offset-4">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="w-12 h-12 rounded-full bg-bg border-2 border-line object-cover object-top shrink-0" src={playerImageUrl(p.spid)} alt="" loading="lazy" />
-                      <span className="min-w-0">
-                        <span className="font-bold">{p.name}</span>{" "}
-                        <ClassBadge name={p.className} img={p.classImg} className="text-[15px] text-lime-ink" />{" "}
-                        <span className={`pos ${group}`}>{p.positionName}</span>
-                        <span className="block text-[15px] text-muted">
-                          랭커 <span className="num">{p.matchCount}</span>경기 평균{p.few ? ", 표본이 적어 티어를 매기지 않았어요" : ""}
+                    <div className="min-w-0">
+                      <Link href={`/player/${p.spid}`} className="flex items-center gap-3 min-w-0 hover:underline underline-offset-4">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img className="w-12 h-12 rounded-full bg-bg border-2 border-line object-cover object-top shrink-0" src={playerImageUrl(p.spid)} alt="" loading="lazy" />
+                        <span className="min-w-0">
+                          <span className="font-bold">{p.name}</span>{" "}
+                          <ClassBadge name={p.className} img={p.classImg} className="text-[15px] text-lime-ink" />{" "}
+                          <span className={`pos ${group}`}>{p.positionName}</span>
+                          <span className="block text-[15px] text-muted">
+                            랭커 <span className="num">{p.matchCount}</span>경기 평균{p.few ? ", 표본이 적어 티어를 매기지 않았어요" : ""}
+                          </span>
                         </span>
-                      </span>
-                    </Link>
+                      </Link>
+                      {!color && p.teamColors && (
+                        <p className="mt-1 pl-[60px] flex flex-wrap gap-x-3 gap-y-1 text-[14px]">
+                          <span className="sr-only">소속 팀컬러:</span>
+                          {p.teamColors.filter((c) => c.kind === "belong").map((c) => (
+                            <Link key={c.id} href={`/tier?tc=${c.id}&pos=${group}`} className="text-muted underline underline-offset-4 hover:text-ink">{c.name}</Link>
+                          ))}
+                        </p>
+                      )}
+                    </div>
                     <dl className="max-sm:col-span-2 grid grid-cols-[repeat(4,minmax(0,1fr))] gap-x-3 text-[15px]">
                       {cells.map(([k, v]) => (
                         <div key={k}>
@@ -102,7 +147,7 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
             </p>
           </>
         ) : (
-          <p className="mt-4 text-muted">아직 모은 랭커 기록이 없어요.</p>
+          <p className="mt-4 text-muted">{color ? `${color.name} 팀컬러 ${GROUPS[group].label} 중 랭커가 쓴 카드가 없어요.` : "아직 모은 랭커 기록이 없어요."}</p>
         )}
       </section>
 

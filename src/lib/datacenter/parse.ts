@@ -50,6 +50,21 @@ export interface PlayerAbility {
   /** 왼발·오른발 수준(1~5)과 주발. */
   foot: { left: number; right: number; main: "L" | "R" } | null;
   traits: string[];
+  /** 이 카드가 속한 팀컬러(넥슨 id·이름). 소속(tdefault: 클럽·국가·단일팀 등), 관계(tspecial: 연도별·콤비). 팀컬러 영역이 없으면 null. */
+  teamColors: TeamColor[] | null;
+}
+
+export interface TeamColor { id: number; name: string; kind: "belong" | "relation" }
+
+/** `teamcolor_selector_wrap`의 소속·관계 목록. id 0은 목록 제목 줄이라 뺀다. 강화 팀컬러(en_selector)는 tdefault/tspecial이 아니라 섞이지 않는다. */
+export function parseTeamColors(html: string): TeamColor[] | null {
+  const i = html.indexOf("teamcolor_selector_wrap");
+  if (i < 0) return null;
+  const out: TeamColor[] = [];
+  for (const m of html.slice(i).matchAll(/<div class="(tdefault|tspecial)">([\s\S]*?)<\/ul>/g))
+    for (const it of m[2].matchAll(/class="selector_item t(?:default|special)(\d+)"[^>]*>([^<]*)</g))
+      if (it[1] !== "0") out.push({ id: Number(it[1]), name: decode(it[2]).replace(/\s+/g, " ").trim(), kind: m[1] === "tdefault" ? "belong" : "relation" });
+  return out;
 }
 
 const one = (re: RegExp, html: string) => re.exec(html)?.[1]?.trim() ?? null;
@@ -90,7 +105,7 @@ export function parsePlayerAbility(html: string, spid: number): PlayerAbility {
   const foot = f ? { left: Number(f[1]), right: Number(f[2]), main: (/<strong>\s*L/.test(footBlock) ? "L" : "R") as "L" | "R" } : null;
   const skill = one(/<div class="skill_wrap">([\s\S]*?)<\/div>\s*<\/div>/, html) ?? one(/<div class="skill_wrap">([\s\S]*)/, html) ?? "";
   const traits = [...skill.matchAll(/<span class="desc">([^<]+)<\/span>/g)].map((m) => decode(m[1].trim()));
-  return { stats, positionOvr, position, pay, height: num("height"), weight: num("weight"), foot, traits };
+  return { stats, positionOvr, position, pay, height: num("height"), weight: num("weight"), foot, traits, teamColors: parseTeamColors(html) };
 }
 
 /**

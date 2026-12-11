@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAT_NAMES } from "../ovr";
 import { abilityHtml } from "./fixtures";
-import { blockReason, FormatError, parsePlayerAbility, parsePlayerInfo } from "./parse";
+import { blockReason, FormatError, parsePlayerAbility, parsePlayerInfo, parseTeamColors } from "./parse";
 
 // 실제 샘플(.cache/datacenter-samples/PlayerInfo-866202126.html, 저장소에 넣지 않음)에서 필요한 부분만 옮겼다.
 const INFO = `<script>DataCenter.GetPlayerAbility(866202126, 1, 0, 0, 0, 0, 0, 0, 0);</script>
@@ -57,7 +57,26 @@ describe("parsePlayerAbility", () => {
     expect(() => parsePlayerAbility(abilityHtml((i) => String(60 + i), abilityHtml(() => "70")), 1)).toThrow(FormatError);
     expect(() => parsePlayerAbility(`<html>${abilityHtml(() => "70")}</html>`, 1)).toThrow(FormatError);
   });
+  it("팀컬러: 소속·관계를 읽고 제목 줄(0)과 강화 팀컬러는 뺀다. 영역이 없으면 null", () => {
+    // 케인 샘플(2026-12-10)의 구조를 줄였다.
+    const item = (k: string, id: number, name: string) => `<li><a class="selector_item ${k}${id}" data-no="${id}" onclick="x(1, 0, ${id});">${name}</a></li>`;
+    const tc = `<div class="teamcolor_selector_wrap"><div class="en_selector"><div class="tit">팀컬러</div>
+<div class="en"><div class="en_wrap selector_wrap"><ul>${item("tdefault", 0, "강화 팀컬러")}</ul></div></div>
+<div class="tdefault"><div class="tdefault_wrap selector_wrap"><ul>${item("tdefault", 0, "소속 팀컬러")}${item("tdefault", 2006, "잉글랜드")}${item("tdefault", 1010, "바이에른 뮌헨")}</ul></div></div>
+<div class="tspecial"><div class="tspecial_wrap selector_wrap"><ul>${item("tspecial", 0, "관계 팀컬러")}${item("tspecial", 40731, "바이에른 뮌헨 뉴 공격  트리오")}</ul></div></div></div></div>`;
+    expect(parsePlayerAbility(abilityHtml((i) => String(60 + i), tc), 1).teamColors).toEqual([
+      { id: 2006, name: "잉글랜드", kind: "belong" },
+      { id: 1010, name: "바이에른 뮌헨", kind: "belong" },
+      { id: 40731, name: "바이에른 뮌헨 뉴 공격 트리오", kind: "relation" },
+    ]);
+    expect(parseTeamColors(abilityHtml(() => "70"))).toBeNull();
+  });
   const real = "/Volumes/WorkSpace/Project/buildup/.cache/datacenter-samples/PlayerAbility-866202126.html";
+  it.skipIf(!existsSync(real))("로컬 원본 샘플: 팀컬러 소속 6개·관계 13개", () => {
+    const t = parseTeamColors(readFileSync(real, "utf8"))!;
+    expect(t.filter((x) => x.kind === "belong").map((x) => x.id)).toEqual([2006, 1010, 90000000, 1002, 1007, 30018]);
+    expect(t.filter((x) => x.kind === "relation")).toHaveLength(13);
+  });
   it.skipIf(!existsSync(real))("로컬 원본 샘플: 우리 OVR 공식이 넥슨 포지션별 OVR과 같다(SW 제외)", async () => {
     const { calcOvr, VERIFIED_POSITIONS } = await import("../ovr");
     const a = parsePlayerAbility(readFileSync(real, "utf8"), 866202126);

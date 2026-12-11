@@ -159,3 +159,18 @@ COLLECTOR_NAME=B-m1
    pnpm collect:dc:clear-stop
    ```
 5. 넥슨이 요청하면 수집을 멈추고 `datacenter_player`를 지운다.
+
+## 5. 팀컬러 채우기(재수집, 실행은 사용자 결정)
+
+`datacenter_player.team_colors`(마이그레이션 170)는 그 뒤에 받은 카드만 채워진다. 응답 원본은 저장하지 않아(`datacenter_request_log`는 크기만) 이미 받은 카드는 다시 받아야 한다. 넥슨 요청이 그만큼 다시 생긴다.
+
+1. 운영 DB에 170이 들어갔는지 확인한다(배포 `pnpm db:migrate`가 넣는다). 새 수집기 코드는 이 칼럼에 쓰므로 170 없이 돌리면 저장에서 실패한다. 옛 코드는 칼럼을 건드리지 않아 같이 돌아도 된다.
+2. 모든 기기를 새 코드로 바꾼다(옛 코드가 다시 받으면 null로 남는다).
+3. 랭커 카드(우선순위 0)만 먼저 되돌린다. `/tier` 팀컬러 보기는 이것만으로 된다.
+   ```sql
+   update datacenter_queue q set status = 'pending', collector = null, error = null
+   from datacenter_player d
+   where d.spid = q.spid and q.priority = 0 and q.status = 'done' and d.team_colors is null;
+   ```
+4. 나머지는 하루 상한 안에서 우선순위 1, 2 순으로 같은 문장(`q.priority = 1` …)을 돌린다.
+5. 남은 수 확인: `select count(*) from datacenter_player where team_colors is null;`

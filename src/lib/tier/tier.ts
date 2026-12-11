@@ -7,6 +7,11 @@ export const GROUPS = {
 } as const;
 export type GroupKey = keyof typeof GROUPS;
 export const isGroupKey = (v: unknown): v is GroupKey => typeof v === "string" && v in GROUPS;
+/** 주소의 팀컬러 id(?tc=). 양의 정수가 아니면 null. */
+export const teamColorId = (v: unknown): number | null => {
+  const n = typeof v === "string" && /^\d{1,9}$/.test(v) ? Number(v) : 0;
+  return n > 0 ? n : null;
+};
 export const groupOf = (position: number): GroupKey | null =>
   (Object.keys(GROUPS) as GroupKey[]).find((k) => (GROUPS[k].positions as readonly number[]).includes(position)) ?? null;
 
