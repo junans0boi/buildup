@@ -1,20 +1,20 @@
 /** 처음 온 사람을 위한 도움말. 접어 두고, 열면 순서와 자주 묻는 질문을 보여 준다. */
 function HelpBox({ title, steps, faq }: { title: string; steps: React.ReactNode[]; faq: [string, React.ReactNode][] }) {
   return (
-    <details className="panel p-5 group">
+    <details className="box p-5 group">
       <summary className="cursor-pointer font-bold text-lg min-h-[44px] flex items-center gap-2">
-        <span aria-hidden className="grid place-items-center w-7 h-7 bg-lime text-navy font-black">?</span>
+        <span aria-hidden className="grid place-items-center w-7 h-7 rounded-md bg-amber text-[#1A1204] font-black">?</span>
         {title}
-        <span className="ml-auto text-[15px] font-semibold text-muted group-open:hidden">열기</span>
+        <span className="ml-auto text-[15px] font-semibold text-mute group-open:hidden">열기</span>
       </summary>
       <ol className="mt-3 space-y-2 list-decimal pl-6 text-[15px]">
         {steps.map((s, i) => <li key={i}>{s}</li>)}
       </ol>
-      <div className="mt-4 divide-y divide-line border-y border-line">
+      <div className="mt-4 divide-y divide-rule border-y border-rule">
         {faq.map(([q, a]) => (
           <details key={q} className="py-2">
             <summary className="cursor-pointer font-semibold min-h-[40px] flex items-center">{q}</summary>
-            <p className="pb-2 text-[15px] text-muted">{a}</p>
+            <p className="pb-2 text-[15px] text-mute">{a}</p>
           </details>
         ))}
       </div>

@@ -31,20 +31,18 @@ export function EnhanceTabs({ enhance, fee }: { enhance: React.ReactNode; fee: R
 
   return (
     <>
-      <div className="band">
-        <div role="tablist" aria-label="육성 계산기 종류" className="max-w-page mx-auto px-5 flex gap-1 overflow-x-auto" onKeyDown={onKey}>
-          {TABS.map((t) => (
-            <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" className="tab min-h-[44px] whitespace-nowrap"
-              aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => pick(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
+      <div role="tablist" aria-label="육성 계산기 종류" className="en-tabs" onKeyDown={onKey}>
+        {TABS.map((t) => (
+          <button key={t.id} id={`tab-${t.id}`} role="tab" type="button"
+            aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => pick(t.id)}>
+            {t.label}
+          </button>
+        ))}
       </div>
-      <main className="max-w-page mx-auto px-5 pt-8 pb-16">
+      <div className="mt-6">
         <div id="panel-enhance" role="tabpanel" aria-labelledby="tab-enhance" hidden={tab !== "enhance"} className="space-y-8">{enhance}</div>
         <div id="panel-fee" role="tabpanel" aria-labelledby="tab-fee" hidden={tab !== "fee"} className="space-y-8">{fee}</div>
-      </main>
+      </div>
     </>
   );
 }
