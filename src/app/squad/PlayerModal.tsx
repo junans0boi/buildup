@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { OVR_WEIGHTS, STAT_NAMES, type OvrPosition, type StatName } from "@/lib/ovr";
 import { enhanceBonus, positionOvrAt } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
 import { planFor, sameTrain, setCount, setMax, stepTrain, TRAIN_MODES, TRAIT_DESC, traitsFor, unlock11, usedSlots, type Setup, type TraitKind, type TrainMode } from "@/lib/squad/setup";
 import { MAX_ADD, trainingSlots } from "@/lib/squad/training";
-import { cardFaces, rankerTraits } from "./actions";
-import { Basis, Face, lcls, LvBadge, LvGrid, ovrOf, TraitIcon, type Member } from "./ui";
+import { Basis, Face, facesOf, lcls, LvBadge, LvGrid, ovrOf, rankerOf, TraitIcon, useCached, type Member } from "./ui";
 
 /** 세팅 바꾸기. 함수로 주면 그 순간의 선수 값으로 계산한다(빠른 연속 클릭 대비). */
 export type Patch = (p: Partial<Setup> | ((m: Member) => Partial<Setup>)) => void;
@@ -122,8 +121,7 @@ function StatTab({ m, card, pos }: { m: Member; card: SquadCard; pos: OvrPositio
 }
 
 function FaceTab({ m, patch }: { m: Member; patch: Patch }) {
-  const [list, setList] = useState<{ spid: number; className: string | null }[] | null>(null);
-  useEffect(() => { let on = true; cardFaces(m.spid).then((x) => on && setList(x)).catch(() => on && setList([])); return () => { on = false; }; }, [m.spid]);
+  const list = useCached(m.spid, facesOf);
   const cur = m.face ?? m.spid;
   return (
     <>
@@ -143,11 +141,7 @@ function FaceTab({ m, patch }: { m: Member; patch: Patch }) {
 
 function TraitTab({ kind, m, card, pos, patch }: { kind: "trait" | "gold"; m: Member; card: SquadCard; pos: OvrPosition; patch: Patch }) {
   const own = card.ability!.traits, open = unlock11(m.lv), cur = m[kind], label = kind === "gold" ? "신규특성" : "특성";
-  const [ranker, setRanker] = useState<Awaited<ReturnType<typeof rankerTraits>> | null>(null);
-  useEffect(() => {
-    if (kind !== "trait") return;
-    let on = true; rankerTraits(pos).then((x) => on && setRanker(x)).catch(() => on && setRanker({ total: 0, traits: [] })); return () => { on = false; };
-  }, [kind, pos]);
+  const ranker = useCached(pos, rankerOf);
   const btn = (t: string) => own.includes(t) ? <span className="tag own">이미 있음</span>
     : !open ? <span className="tag lock">11강부터</span>
     : cur === t ? <button type="button" className="abtn on" onClick={() => patch({ [kind]: null })}>적용됨 ✕</button>

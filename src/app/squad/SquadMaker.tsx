@@ -9,15 +9,20 @@ import type { OvrPosition } from "@/lib/ovr";
 import type { PriceView } from "@/lib/price/actions";
 import type { SquadCard } from "@/lib/squad/queries";
 import { blankSetup, enforce, planFor, sameTrain, setCount, setMax, TRAIN_MODES, TRAIT_DESC, unlock11, usedSlots, type Setup, type TrainMode } from "@/lib/squad/setup";
-import { communityHref, FORMATIONS, PAY_CAP, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
+import { communityHref, FORMATIONS, PAY_CAP, parseSquad, playersParam, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
 import { trainingSlots } from "@/lib/squad/training";
-import { cardOf, rankerTraits } from "./actions";
+import { cardOf } from "./actions";
 import { PickModal } from "./PickModal";
 import { PlayerModal, type Tab } from "./PlayerModal";
-import { Basis, lcls, LvBadge, LvGrid, ovrOf, short, TraitIcon, type Member } from "./ui";
+import { Basis, lcls, LvBadge, LvGrid, ovrOf, rankerOf, short, TraitIcon, useCached, useStored, type Member } from "./ui";
 
 const SETUPS_KEY = "buildup.squad.setups";
 const BENCH_KEY = "buildup.squad.bench";
+/** 주소에 스쿼드가 없을 때(다른 메뉴에서 돌아올 때) 되살릴 마지막 스쿼드. 주소와 같은 꼴(f, p)로 둔다. */
+const SQUAD_KEY = "buildup.squad.last";
+const SHOW0 = { lv: true, pay: true, price: true, set: true, tr: true };
+const isShow = (v: unknown): v is typeof SHOW0 => !!v && typeof v === "object" && Object.keys(SHOW0).every((k) => typeof (v as Record<string, unknown>)[k] === "boolean");
+const isSel = (v: unknown): v is number | null => v === null || (Number.isInteger(v) && (v as number) >= 0);
 const BENCH = 7;
 
 interface Props { formation: string; players: (Placed | null)[]; cards: Record<number, SquadCard> }
@@ -42,15 +47,21 @@ const disp = (y: number) => 20 + y * 0.72;
 const depth = (y: number) => 0.84 + disp(y) * 0.002;
 
 function Maker(props: Props) {
-  const [formation, setFormation] = useState(props.formation);
-  const [players, setPlayers] = useState<(Member | null)[]>(() => { const s = read<Record<number, Setup>>(SETUPS_KEY, {}); return props.players.map((p) => (p ? toMember(p, s) : null)); });
+  // 주소에 선수가 없으면 이 브라우저에 남은 마지막 스쿼드로
+  const [start] = useState<Squad>(() => {
+    if (new URLSearchParams(location.search).has("p")) return props;
+    const last = read<{ f?: unknown; p?: unknown } | null>(SQUAD_KEY, null);
+    return last && typeof last.f === "string" && typeof last.p === "string" ? parseSquad({ f: last.f, p: last.p }) : props;
+  });
+  const [formation, setFormation] = useState(start.formation);
+  const [players, setPlayers] = useState<(Member | null)[]>(() => { const s = read<Record<number, Setup>>(SETUPS_KEY, {}); return start.players.map((p) => (p ? toMember(p, s) : null)); });
   const [bench, setBench] = useState<(Member | null)[]>(() => { const b = read<(Placed | null)[]>(BENCH_KEY, []); return Array.from({ length: BENCH }, (_, i) => (b[i] ? toMember(b[i]!, {}) : null)); });
   const [cards, setCards] = useState<Record<number, SquadCard>>(props.cards);
-  const [sel, setSel] = useState<number | null>(null);
+  const [sel, setSel] = useStored<number | null>("buildup.squad.sel", null, isSel);
   const [lvOpen, setLvOpen] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [flash, setFlash] = useState("");
-  const [show, setShow] = useState({ lv: true, pay: true, price: true, set: true, tr: true });
+  const [show, setShow] = useStored("buildup.squad.show", SHOW0, isShow);
   const [copied, setCopied] = useState(false);
   const recoRef = useRef<HTMLDivElement>(null);
   const slots = FORMATIONS[formation];
@@ -64,18 +75,19 @@ function Maker(props: Props) {
   useEffect(() => {
     const sq: Squad = { formation, players: players.map((m) => (m ? { spid: m.spid, lv: m.lv } : null)) };
     history.replaceState(null, "", squadHref(sq));
+    localStorage.setItem(SQUAD_KEY, JSON.stringify({ f: formation, p: playersParam(sq) }));
     const saved = read<Record<number, Setup>>(SETUPS_KEY, {});
     for (const m of players) if (m) { const { spid, lv: _lv, ...s } = m; void _lv; saved[spid] = s; }
     localStorage.setItem(SETUPS_KEY, JSON.stringify(saved));
   }, [formation, players]);
   useEffect(() => { localStorage.setItem(BENCH_KEY, JSON.stringify(bench.map((m) => (m ? { spid: m.spid, lv: m.lv } : null)))); }, [bench]);
-  // 후보 카드는 서버가 모르므로 처음에 따로 불러온다
+  // 후보와 되살린 스쿼드의 카드는 서버가 모르므로 따로 불러온다
   useEffect(() => {
     let on = true;
-    const need = bench.filter((m): m is Member => !!m && !cards[m.spid]).map((m) => m.spid);
+    const need = [...players, ...bench].filter((m): m is Member => !!m && !cards[m.spid]).map((m) => m.spid);
     Promise.all(need.map(cardOf)).then((cs) => on && cs.length && setCards((c) => ({ ...c, ...Object.fromEntries(cs.filter(Boolean).map((x) => [x!.spid, x!])) })));
     return () => { on = false; };
-  }, [bench, cards]);
+  }, [players, bench, cards]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (modal) closeModal(); else { setSel(null); setLvOpen(false); } };
     document.addEventListener("keydown", onKey);
@@ -322,9 +334,6 @@ interface RecoProps {
   m: Member; card: SquadCard; price: PriceView; pos: OvrPosition; ovr: number | null; lvOpen: boolean; flash: string;
   toggleLv: () => void; setLv: (n: number) => void; open: (t: Tab) => void; train: (t: Setup["train"]) => void; swap: () => void; remove: () => void; close: () => void;
 }
-type Ranker = Awaited<ReturnType<typeof rankerTraits>>;
-const rankerCache = new Map<string, Promise<Ranker>>();
-const rankerOf = (pos: string) => { if (!rankerCache.has(pos)) rankerCache.set(pos, rankerTraits(pos).catch(() => ({ total: 0, traits: [] }))); return rankerCache.get(pos)!; };
 
 const Cell = ({ v, title, lock }: { v: string | null; title: string; lock: boolean }) => v
   ? <span className="picon on" title={`${title}: ${v}`}><TraitIcon name={v} px={30} /></span>
@@ -333,9 +342,7 @@ const Cell = ({ v, title, lock }: { v: string | null; title: string; lock: boole
 /** 오른쪽 추천 패널(시안 D 구조). 놓은 선수 카드 + 세팅 열기 + 획득 특성·훈련코치·집중훈련 추천. */
 function Reco(p: RecoProps) {
   const { m, card, pos } = p, a = card.ability, open11 = unlock11(m.lv);
-  const [ranker, setRanker] = useState<{ pos: string; r: Ranker } | null>(null);
-  useEffect(() => { let on = true; rankerOf(pos).then((r) => on && setRanker({ pos, r })); return () => { on = false; }; }, [pos]);
-  const rk = ranker?.pos === pos ? ranker.r : null;
+  const rk = useCached(pos, rankerOf);
   const at = (train: Setup["train"]) => ovrOf(card, { ...m, train }, pos, true);
   const plans = Object.fromEntries((Object.keys(TRAIN_MODES) as TrainMode[]).map((k) => [k, planFor(pos, m.lv, k)])) as Record<TrainMode, Setup["train"]>;
   const matched = (Object.keys(plans) as TrainMode[]).find((k) => sameTrain(plans[k], m.train));
@@ -397,20 +404,26 @@ function Reco(p: RecoProps) {
       </section>
 
       <section>
-        <h3>집중훈련 체감 추천 <Basis k="un" /></h3>
-        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="집중훈련 기준 적용">
+        <h3>집중훈련 체감 추천 <small>기준을 누르면 그 배분으로 바뀌어요</small> <Basis k="un" /></h3>
+        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="집중훈련 기준 적용">
           {(Object.keys(TRAIN_MODES) as TrainMode[]).map((k) => (
             <button type="button" key={k} className="sq-mode" aria-pressed={matched === k} disabled={!a} onClick={() => p.train(plans[k])}>
               <span className="text-[13px] font-bold">{TRAIN_MODES[k].name}</span>
               <span className="num text-[20px] leading-none">{at(plans[k]) ?? "-"}</span>
+              {matched === k && <span className="text-[11px] text-amber">적용됨</span>}
             </button>
           ))}
+          <button type="button" className="sq-mode" aria-pressed={!matched && n > 0} disabled={!a} onClick={() => p.open("train")}>
+            <span className="text-[13px] font-bold">수동</span>
+            <span className="num text-[20px] leading-none">{at(m.train) ?? "-"}</span>
+            {n > 0 && !matched && <span className="text-[11px] text-amber">적용됨</span>}
+          </button>
         </div>
         {a && (
           <>
-            <p className="mt-3 text-[13px] text-mute">{n ? "지금 넣은 집중훈련" : "OVR 집중이면 이렇게 넣어요"}</p>
+            <p className="mt-3 text-[13px] text-mute">{matched ? `${TRAIN_MODES[matched].name} 적용됨` : n ? "직접 넣은 배분(수동)" : "아직 안 넣었어요. OVR 집중이면 이렇게 넣어요"}</p>
             <div className="sq-focus mt-1">{Object.entries(shown).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => <span key={k}>{k}<b className="num">+{v}</b></span>)}</div>
-            <p className="note">{pos} OVR {at({}) ?? "-"} → {at(shown) ?? "-"}. {matched ? TRAIN_MODES[matched].why : n ? "직접 고른 배분이에요." : TRAIN_MODES.ovr.why}</p>
+            <p className="note">{pos} OVR {at({}) ?? "-"} → {at(shown) ?? "-"}. {matched ? TRAIN_MODES[matched].why : n ? "직접 고른 배분이에요. 수동을 누르면 선수 창 표에서 +/−로 고쳐요." : TRAIN_MODES.ovr.why}</p>
           </>
         )}
       </section>
