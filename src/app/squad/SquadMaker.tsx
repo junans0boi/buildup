@@ -8,13 +8,13 @@ import { bigNum } from "@/lib/format";
 import type { OvrPosition } from "@/lib/ovr";
 import type { PriceView } from "@/lib/price/actions";
 import type { SquadCard } from "@/lib/squad/queries";
-import { blankSetup, coachPatch, enforce, recoFor, planFor, sameTrain, setCount, setMax, TRAIN_MODES, TRAIT_DESC, unlock11, usedSlots, type Setup, type TrainMode } from "@/lib/squad/setup";
+import { blankSetup, coachPatch, enforce, planFor, sameTrain, setCount, setMax, TRAIN_MODES, TRAIT_DESC, unlock11, usedSlots, type Setup, type TrainMode } from "@/lib/squad/setup";
 import { communityHref, FORMATIONS, PAY_CAP, parseSquad, playersParam, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
 import { trainingSlots } from "@/lib/squad/training";
 import { cardOf } from "./actions";
 import { PickModal } from "./PickModal";
 import { PlayerModal, type Patch, type Tab } from "./PlayerModal";
-import { Basis, isPref, lcls, LvBadge, LvGrid, ovrOf, PREF_NAME, PrefSeg, rankerOf, short, TraitIcon, useCached, useStored, type Member, type Pref } from "./ui";
+import { Basis, helperOf, HelperNote, isPref, lcls, LvBadge, LvGrid, NO_MGR, ovrOf, PrefSeg, rankerOf, short, TraitIcon, useCached, useStored, type Member, type Pref } from "./ui";
 
 const SETUPS_KEY = "buildup.squad.setups";
 const BENCH_KEY = "buildup.squad.bench";
@@ -376,8 +376,12 @@ const Cell = ({ v, title, lock }: { v: string | null; title: string; lock: boole
 /** 오른쪽 추천 패널(시안 D 구조). 놓은 선수 카드 + 세팅 열기 + 획득 특성·훈련코치·집중훈련 추천. */
 function Reco(p: RecoProps) {
   const { m, card, pos } = p, a = card.ability, open11 = unlock11(m.lv), own = a?.traits ?? [];
-  const rk = useCached(`${pos}|${p.pref}`, rankerOf);
-  const combo = recoFor(pos, p.pref, "coach", []).map((r) => r.name);
+  const rk = useCached(p.pref === "mgr" ? `${pos}|mgr` : "", rankerOf);
+  const h = useCached(p.pref === "pub" ? `${pos}|${m.spid}` : "", helperOf);
+  // 공식경기 = 넥슨 코치헬퍼 5강 획득(특성), 감독모드 = 감독모드 랭커 카드가 가진 특성 집계
+  const rows = p.pref === "pub" ? (h?.ok ? h.data.t5.map((r) => ({ name: r.name, pct: Math.round(r.ratio * 1000) / 10 })) : null)
+    : rk ? rk.traits.map((r) => ({ name: r.trait, pct: rk.total ? Math.round((r.n / rk.total) * 100) : 0 })) : null;
+  const combo = h?.ok ? h.data.combos[0] : undefined;
   const at = (train: Setup["train"]) => ovrOf(card, { ...m, train }, pos, true);
   const plans = Object.fromEntries((Object.keys(TRAIN_MODES) as TrainMode[]).map((k) => [k, planFor(pos, m.lv, k)])) as Record<TrainMode, Setup["train"]>;
   const matched = (Object.keys(plans) as TrainMode[]).find((k) => sameTrain(plans[k], m.train));
@@ -412,36 +416,39 @@ function Reco(p: RecoProps) {
       </section>
 
       <section>
-        <h3>획득 특성 <small>{pos} 랭커 카드가 가진 비율</small> <Basis k="agg" /></h3>
+        <h3>획득 특성 <small>{p.pref === "pub" ? `${pos} 5강 획득 순위` : `${pos} 감독모드 랭커 카드`}</small> <Basis k={p.pref === "pub" ? "off" : "agg"} /></h3>
         <div className="mb-2"><PrefSeg v={p.pref} set={p.setPref} /></div>
         <div className="flex items-center gap-1.5 mb-3"><span className="text-[13px] text-mute w-[64px]">지금 칸</span>
           <Cell v={m.c11} title="11강 특성" lock={!open11} /><Cell v={m.gold} title="신규특성" lock={false} /><Cell v={m.trait} title="특성" lock={false} /></div>
-        {!rk ? <p className="text-mute">불러오는 중이에요.</p> : rk.total === 0 ? <p className="text-mute">{PREF_NAME[p.pref]} 랭커 데이터를 아직 모으지 못했어요.</p> : (
+        {p.pref === "pub" && h && !h.ok ? <p className="text-mute">{h.reason} 특성 탭에서 직접 골라 주세요.</p>
+          : !rows ? <p className="text-mute">불러오는 중이에요.</p>
+          : rows.length === 0 ? <p className="text-mute">{p.pref === "pub" ? "넥슨 코치헬퍼에 이 자리 특성 데이터가 없어요." : "감독모드 랭커 데이터를 아직 모으지 못했어요."}</p> : (
           <>
             <ol>
-              {rk.traits.filter((r) => !own.includes(r.trait)).slice(0, 3).map((r) => { const pct = Math.round((r.n / rk.total) * 100), on = m.trait === r.trait; return (
-                <li key={r.trait} className="sq-rrow">
-                  <b className="flex items-center gap-2 min-w-0"><TraitIcon name={r.trait} px={24} /><span className="truncate">{r.trait}</span></b>
-                  <span className="flex items-center gap-2"><span className="sq-rate"><i style={{ "--w": `${pct}%` } as React.CSSProperties} />{pct}%</span>
-                    <button type="button" className={`abtn ${on ? "on" : ""}`} disabled={!a} onClick={() => p.patch({ trait: on ? null : r.trait })} aria-label={`${r.trait} ${on ? "빼기" : "특성 칸에 적용"}`}>{on ? "적용됨 ✕" : "적용"}</button></span>
-                  {TRAIT_DESC[r.trait] && <p>{TRAIT_DESC[r.trait][0]}</p>}
+              {rows.filter((r) => !own.includes(r.name)).slice(0, 3).map((r) => { const on = m.trait === r.name; return (
+                <li key={r.name} className="sq-rrow">
+                  <b className="flex items-center gap-2 min-w-0"><TraitIcon name={r.name} px={24} /><span className="truncate">{r.name}</span></b>
+                  <span className="flex items-center gap-2"><span className="sq-rate"><i style={{ "--w": `${r.pct}%` } as React.CSSProperties} />{r.pct}%</span>
+                    <button type="button" className={`abtn ${on ? "on" : ""}`} disabled={!a} onClick={() => p.patch({ trait: on ? null : r.name })} aria-label={`${r.name} ${on ? "빼기" : "특성 칸에 적용"}`}>{on ? "적용됨 ✕" : "적용"}</button></span>
+                  {TRAIT_DESC[r.name] && <p>{TRAIT_DESC[r.name][0]}</p>}
                 </li>); })}
             </ol>
-            {rk.traits.some((r) => own.includes(r.trait)) && <p className="note opacity-70">이미 있음(추천에서 뺐어요): {rk.traits.filter((r) => own.includes(r.trait)).map((r) => r.trait).join(", ")}</p>}
+            {rows.some((r) => own.includes(r.name)) && <p className="note opacity-70">이미 있음(추천에서 뺐어요): {rows.filter((r) => own.includes(r.name)).map((r) => r.name).join(", ")}</p>}
           </>
         )}
-        <p className="note">{rk?.total ? `${PREF_NAME[p.pref]} 랭커 카드 ${rk.total}장이 원래 가진 특성을 센 값이에요. ` : ""}랭커가 직접 고른 특성 비율은 아직 모으지 못했어요.</p>
+        {p.pref === "pub" ? h?.ok && <HelperNote h={h} /> : rk?.total ? <p className="note">감독모드 랭커 카드 {rk.total}장이 원래 가진 특성을 센 값이에요.</p> : null}
       </section>
 
       <section>
-        <h3>훈련코치 <small>{PREF_NAME[p.pref]} 추천 조합</small> <Basis k="un" /></h3>
+        <h3>훈련코치 <small>{p.pref === "pub" ? `${pos} 1위 조합` : "감독모드"}</small> <Basis k={p.pref === "pub" ? "off" : "none"} /></h3>
         <div className="flex items-center gap-1.5"><span className="text-[13px] text-mute w-[64px]">지금 칸</span>
           {m.coach.map((v, i) => <Cell key={i} v={v} title={`훈련코치 ${i + 1}`} lock={false} />)}</div>
-        <div className="flex items-center gap-1.5 mt-2"><span className="text-[13px] text-mute w-[64px]">추천</span>
-          {combo.map((t) => <Cell key={t} v={t} title="추천 훈련코치" lock={false} />)}
-          {combo.every((t) => m.coach.includes(t)) ? <span className="tag own ml-auto">적용됨</span>
-            : <button type="button" className="abtn ml-auto" disabled={!a} onClick={() => p.patch((x) => coachPatch(x, [...combo]))}>이 조합 적용</button>}</div>
-        <p className="note">빌드업이 정한 기준이에요. 랭커 선택 데이터를 모으면 실제 순위로 바뀌어요.</p>
+        {p.pref === "mgr" ? <p className="note">{NO_MGR}</p> : !h ? <p className="note">넥슨 코치헬퍼에서 받는 중이에요.</p> : !h.ok ? <p className="note">{h.reason} 직접 골라 주세요.</p> : !combo ? <p className="note">넥슨 코치헬퍼에 이 자리 조합 데이터가 없어요.</p> : (
+          <div className="flex items-center gap-1.5 mt-2"><span className="text-[13px] text-mute w-[64px] num">1위 {Math.round(combo.ratio * 1000) / 10}%</span>
+            {combo.names.map((t) => <Cell key={t} v={t} title="추천 훈련코치" lock={false} />)}
+            {combo.names.every((t) => m.coach.includes(t)) ? <span className="tag own ml-auto">적용됨</span>
+              : <button type="button" className="abtn ml-auto" disabled={!a} onClick={() => p.patch((x) => coachPatch(x, [...combo.names, null, null, null].slice(0, 3)))}>이 조합 적용</button>}</div>
+        )}
         <button type="button" className="btn ghost mt-2 w-full" disabled={!a} onClick={() => p.open("coach")}>훈련코치 고르기</button>
       </section>
 

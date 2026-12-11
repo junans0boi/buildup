@@ -62,6 +62,22 @@ export function priceRequest(spid: number, grade: number): [string, RequestInit]
 const STOPPED: PriceFail = { price: null, reason: "데이터센터 요청을 잠시 멈췄어요.", all: true };
 const WAIT: PriceFail = { price: null, reason: "받는 중", wait: true, all: true };
 
+/**
+ * 지금 넥슨에 보낼 차례면 잡는다("ok"). 아니면 받는 중("wait")이거나 하루 상한("cap"). 기다리지 않는다.
+ * 사이트에서 데이터센터로 보내는 요청(시세·코치헬퍼)이 이 순번 한 줄(price_fetch_slot)을 같이 쓴다.
+ */
+export async function takeTurn(store: Pick<Store, "slot" | "casSlot">, now: () => number): Promise<"ok" | "wait" | "cap"> {
+  for (let i = 0; i < 5; i++) {
+    const s = await store.slot();
+    const t = now(), today = kstDay(t);
+    const n = s.day === today ? s.n : 0;
+    if (n >= DAILY_CAP) return "cap";
+    if (s.nextAt > t) return "wait";
+    if (await store.casSlot(s.ver, { nextAt: t + GAP_MS, day: today, n: n + 1 })) return "ok";
+  }
+  return "wait";
+}
+
 export function createPriceService(d: Deps) {
   const inflight = new Map<string, Promise<PriceResult>>();
 
@@ -73,17 +89,9 @@ export function createPriceService(d: Deps) {
     return new Map(rows.filter((r) => kstDay(r.fetchedAt.getTime()) === today).map((r) => [priceKey(r.spid, r.grade), { price: r.price, fetchedAt: r.fetchedAt, source: PRICE_SOURCE }]));
   }
 
-  /** 지금 넥슨에 보낼 차례면 잡는다(true). 아니면 받는 중이거나 상한. 기다리지 않는다. */
   async function reserve(): Promise<true | PriceFail> {
-    for (let i = 0; i < 5; i++) {
-      const s = await d.store.slot();
-      const now = d.now(), today = kstDay(now);
-      const n = s.day === today ? s.n : 0;
-      if (n >= DAILY_CAP) return { price: null, reason: `오늘 시세 요청 상한(${DAILY_CAP}회)에 닿았어요. 내일 다시 받아요.`, all: true };
-      if (s.nextAt > now) return WAIT;
-      if (await d.store.casSlot(s.ver, { nextAt: now + GAP_MS, day: today, n: n + 1 })) return true;
-    }
-    return WAIT;
+    const t = await takeTurn(d.store, d.now);
+    return t === "ok" ? true : t === "cap" ? { price: null, reason: `오늘 데이터센터 요청 상한(${DAILY_CAP}회)에 닿았어요. 내일 다시 받아요.`, all: true } : WAIT;
   }
 
   async function fetchOne(spid: number, grade: number): Promise<PriceResult> {
