@@ -196,9 +196,9 @@ function Maker(props: Props) {
                       <span className="sq-name">{short(c?.name ?? "")}</span>
                       {(show.set && setCount(m) > 0) || n > 0 || show.price ? (
                         <span className="sq-chips">
-                          {show.set && setCount(m) > 0 && <span>세팅 {setCount(m)}/{setMax(m.lv)}</span>}
-                          {n > 0 && <span className="tr">집{n}</span>}
-                          {show.price && <span className={`pr ${v.price === null ? "no" : ""}`}>{v.price === null ? (v.wait ? "…" : "시세 없음") : bigNum(v.price)}</span>}
+                          {show.set && setCount(m) > 0 && <span title={`세팅 ${setCount(m)}/${setMax(m.lv)}`}>세팅 {setCount(m)}/{setMax(m.lv)}</span>}
+                          {n > 0 && <span className="tr" title={`집중훈련 ${n}칸`}>집{n}</span>}
+                          {show.price && <span className={`pr ${v.price === null ? "no" : ""}`} title={v.price === null ? `시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{v.price === null ? (v.wait ? "…" : "시세 없음") : bigNum(v.price)}</span>}
                         </span>
                       ) : null}
                     </button>
@@ -255,7 +255,8 @@ function Maker(props: Props) {
               )}
               {placed.length > 0 && <PriceSource views={priced} className="mt-1.5 text-[13px] text-mute" />}
               <div className="mt-4 pt-3 border-t border-rule">
-                <p className="font-bold flex items-center gap-2">라인별 OVR {show.tr && trained ? <span className="basis un">집중훈련 {trained}명 반영</span> : <Basis k="off" />}</p>
+                <p className="font-bold flex flex-wrap items-center gap-2">평균 OVR <span className="num text-[22px] text-amber">{avg}</span> {show.tr && trained ? <span className="basis un">집중훈련 {trained}명 반영</span> : <Basis k="off" />}</p>
+                <p className="mt-1 text-[14px] text-mute">라인별 평균</p>
                 <dl className="mt-2 space-y-1.5">
                   {(["fw", "mf", "df", "gk"] as const).map((k) => { const v = lineAvg(k); return (
                     <div key={k} className="grid grid-cols-[34px_1fr_36px] items-center gap-2">
@@ -275,8 +276,13 @@ function Maker(props: Props) {
                   swap={() => setModal({ kind: "pick", where: "xi", i: sel })} remove={() => { setPlayers((ps) => ps.map((m, j) => (j === sel ? null : m))); setSel(null); }} close={() => setSel(null)} />
               ) : (
                 <>
-                  <h2 className="font-bold text-[19px]">빌드업 제안</h2>
-                  <p className="mt-1 text-mute">경기장의 카드를 누르면 여기에 그 선수 추천이 떠요.</p>
+                  <h2 className="font-bold text-[19px]">선수 추천</h2>
+                  <p className="mt-1 text-mute">경기장의 카드를 누르면 여기에 그 선수의 획득 특성·훈련코치·집중훈련 추천이 떠요.</p>
+                </>
+              )}
+            </div>
+            <div className="box sq-reco">
+              <h2 className="font-bold text-[19px]">빌드업 제안</h2>
                   <ul className="mt-3 grid gap-2">
                     {empty.length > 0 && <li><button type="button" className="sq-tip" onClick={() => setModal({ kind: "pick", where: "xi", i: empty[0].i })}>
                       <span className="tag pick">빈 자리</span> <b>{empty.map((x) => x.s.pos).join(", ")}</b>가 비어 있어요<br /><span className="text-mute">남은 급여 {left} 안에서 고를 수 있는 카드를 보여 드려요.</span></button></li>}
@@ -284,9 +290,9 @@ function Maker(props: Props) {
                       <li><button type="button" className="sq-tip" onClick={() => openPlayer(x.i, "train")}>
                         <span className="tag own">집중훈련</span> 아직 안 한 선수 <b>{noTrain.length}명</b><br />
                         <span className="text-mute">{c?.name}부터 해 볼까요? OVR 집중이면 <span className="num">{ovrOf(c, { ...m, train: {} }, x.s.pos, true)} → {ovrOf(c, { ...m, train: planFor(x.s.pos, m.lv, "ovr") }, x.s.pos, true)}</span></span></button></li>); })()}
-                  </ul>
-                </>
-              )}
+                    {players.every((m) => !m) && <li className="text-mute">자리를 눌러 선수를 놓아 보세요.</li>}
+                    {empty.length === 0 && noTrain.length === 0 && <li className="text-mute">빈 자리도, 집중훈련 안 한 선수도 없어요.</li>}
+              </ul>
             </div>
           </aside>
         </div>
@@ -357,6 +363,11 @@ function Reco(p: RecoProps) {
         <button type="button" className="warn" onClick={p.remove}>빼기</button>
       </div>
       {!a && <p className="mt-2 text-[14px] text-mute">이 카드는 능력치를 아직 모으지 않아서 설정을 열 수 없어요.</p>}
+
+      <section>
+        <h3>고유 특성 <small>이 카드가 원래 가진 것</small> <Basis k="off" /></h3>
+        <div className="flex flex-wrap gap-1.5">{(a?.traits ?? []).length ? a!.traits.map((t) => <span key={t} className="picon" title={`고유 특성: ${t}${TRAIT_DESC[t] ? ` — ${TRAIT_DESC[t][0]}` : ""}`}><TraitIcon name={t} px={30} /></span>) : <span className="text-mute">없음</span>}</div>
+      </section>
 
       <section>
         <h3>획득 특성 <small>{pos} 랭커 카드가 가진 비율</small> <Basis k="agg" /></h3>
