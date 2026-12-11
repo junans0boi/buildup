@@ -7,6 +7,15 @@ import { posKind } from "../lib/player/ability";
 
 const ACTION = (spid: number) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${spid}.png`;
 /** 강화 금속색: 2~4 동, 5~7 은, 8+ 금, 1강은 기본(회색). */
+/** 시즌 사진 실패 → 기본 얼굴 → 그것도 실패면 숨김. 하이드레이션 전에 이미 실패한 이미지는 ref에서 잡는다. */
+export function photoFallback(el: HTMLImageElement, spid: number) {
+  if (el.dataset.f) el.style.visibility = "hidden";
+  else { el.dataset.f = "1"; el.src = playerImageUrl(spid); }
+}
+export const photoRef = (spid: number) => (el: HTMLImageElement | null) => {
+  if (el && el.complete && el.naturalWidth === 0 && !el.dataset.f) photoFallback(el, spid);
+};
+
 export const metalOf = (lv: number) => (lv >= 11 ? "plat" : lv >= 8 ? "gold" : lv >= 5 ? "silver" : lv >= 2 ? "bronze" : "");
 
 export interface PlayerCardProps {
@@ -46,11 +55,7 @@ export function PlayerCard({ spid, name, pos, ovr, lv = 1, pay, season, size = "
       <span className="pc-in" />
       <span className="pc-ph">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ACTION(spid)} alt="" loading="lazy" onError={(e) => {
-          const el = e.currentTarget;
-          if (el.dataset.f) el.style.visibility = "hidden";
-          else { el.dataset.f = "1"; el.src = playerImageUrl(spid); }
-        }} />
+        <img ref={photoRef(spid)} src={ACTION(spid)} alt="" loading="lazy" onError={(e) => photoFallback(e.currentTarget, spid)} />
       </span>
       <span className="pc-meta">
         <span className="pc-ovr">{ovr}</span>

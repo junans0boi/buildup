@@ -5,6 +5,7 @@ import type { OvrPosition } from "@/lib/ovr";
 import { enhanceBonus, posKind } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
 import { trainDelta, traitIcon, type Setup } from "@/lib/squad/setup";
+import { photoFallback, photoRef } from "@/components/PlayerCard";
 
 export type Member = { spid: number; lv: number } & Setup;
 
@@ -22,13 +23,11 @@ export function ovrOf(card: SquadCard | undefined, m: Member, pos: OvrPosition, 
 }
 
 const ACTION = (spid: number) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${spid}.png`;
-const BASE = (spid: number) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${spid % 1_000_000}.png`;
 /** 시즌별 선수 얼굴. 없으면 기본 얼굴로 바꾼다. */
 export function Face({ spid, className = "" }: { spid: number; className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className={className} src={ACTION(spid)} alt="" loading="lazy"
-      onError={(e) => { const el = e.currentTarget; if (!el.dataset.f) { el.dataset.f = "1"; el.src = BASE(spid); } }} />
+    <img ref={photoRef(spid)} className={className} src={ACTION(spid)} alt="" loading="lazy" onError={(e) => photoFallback(e.currentTarget, spid)} />
   );
 }
 
