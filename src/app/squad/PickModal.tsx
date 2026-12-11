@@ -22,7 +22,12 @@ export function PickModal(p: Props) {
   const [inPay, setInPay] = useStored("buildup.squad.pick.inPay", true);
   const [lv, setLv] = useStored("buildup.squad.pick.lv", 1, (v): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 13);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    input.current?.focus({ preventScroll: true });
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
   useEffect(() => {
     let on = true;
     pickCandidates(p.pos ?? "", asked).then((x) => on && setRows(x)).catch(() => on && setRows([]));

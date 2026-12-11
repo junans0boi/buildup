@@ -28,6 +28,19 @@
 .sqm .sq-board b.x { color: var(--warn); text-shadow: none; }
 .sqm .sq-board b span { color: var(--mute); font-size: .6em; }
 
+/* 카드 누르면 뜨는 메뉴. 폰에서는 아래에서 올라오는 판 */
+.sqm .sq-pitchbox { position: relative; max-width: 680px; margin: 0 auto; }
+.sqm .sq-pop { position: absolute; z-index: 20; width: 292px; padding: 12px; border-radius: 12px; background: var(--night); border: 1px solid var(--rule); box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+.sqm .sq-pop .lvgrid { max-width: none; }
+.sqm .sq-pop-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.sqm .sq-pop-grid button { min-height: 48px; padding: 2px; border-radius: 8px; background: var(--stand2); font-weight: 700; font-size: 14px; line-height: 1.2; word-break: keep-all; }
+.sqm .sq-pop-grid button:hover:not(:disabled) { background: var(--rule); }
+.sqm .sq-pop-grid button:disabled { opacity: .4; }
+.sqm .sq-pop-grid button.warn { color: var(--warn); }
+@media (max-width: 639px) {
+  .sqm .sq-pop { position: fixed; z-index: 55; left: 0 !important; right: 0; top: auto !important; bottom: 0 !important; width: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; max-height: 80dvh; overflow-y: auto; }
+}
+
 /* 경기장 위 칸: 공통 카드를 그대로 쓰고, 원근은 --s로 */
 .sqm .sq-slots { position: absolute; inset: 0; z-index: 3; }
 .sqm .sq-slot { position: absolute; transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: 50% 60%; display: flex; flex-direction: column; align-items: center; gap: .4cqw; min-width: 54px; min-height: 54px; padding: 1.25em 0 0; font-size: 1.1cqw; border-radius: 6px; }
@@ -124,7 +137,8 @@
 
 /* ── 모달 ── */
 .sqm .modal-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(4,8,14,.75); display: flex; align-items: center; justify-content: center; padding: 24px; }
-.sqm .modal { width: min(1040px, 100%); height: min(820px, calc(100vh - 48px)); display: flex; flex-direction: column; background: var(--stand); color: var(--chalk); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.sqm .modal { width: min(1040px, 100%); height: 90dvh; max-height: 90dvh; display: flex; flex-direction: column; background: var(--stand); color: var(--chalk); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.sqm .modal > * { flex-shrink: 0; }
 .sqm .mhead { background: var(--night); border-bottom: 1px solid var(--rule); }
 .sqm .xbtn { width: 44px; height: 44px; flex: none; border-radius: 8px; border: 1px solid #3A4A61; font-size: 20px; }
 .sqm .xbtn:hover { border-color: var(--chalk); }
@@ -156,7 +170,7 @@
 
 @media (max-width: 639px) {
   .sqm .modal-wrap { padding: 0; align-items: stretch; }
-  .sqm .modal { height: 100dvh; border-radius: 0; border: 0; }
+  .sqm .modal { height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
   .sqm .modecard { padding: 8px; }
   .sqm .srow { grid-template-columns: 44px minmax(0,1fr) 54px 40px; gap: 8px; }
   .sqm .srow .hide-sm { display: none; }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { OvrPosition } from "@/lib/ovr";
 import { enhanceBonus, gbClass, posKind } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
-import { trainDelta, traitIcon, type Setup } from "@/lib/squad/setup";
+import { trainDelta, traitIcon, type PlayMode, type Setup } from "@/lib/squad/setup";
 import { cardFaces, rankerTraits } from "./actions";
 import { photoFallback, photoRef } from "@/components/PlayerCard";
 
@@ -41,7 +41,7 @@ export function TraitIcon({ name, px = 28 }: { name: string; px?: number }) {
 }
 
 /** 추천 기준(특성·신규특성·훈련코치 탭 공통). pub = 공식경기(match_type 50), mgr = 감독모드(52). */
-export type Pref = "pub" | "mgr";
+export type Pref = PlayMode;
 export const PREF_NAME: Record<Pref, string> = { pub: "공식경기", mgr: "감독모드" };
 export const isPref = (v: unknown): v is Pref => v === "pub" || v === "mgr";
 export function PrefSeg({ v, set }: { v: Pref; set: (v: Pref) => void }) {
