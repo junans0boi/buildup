@@ -17,9 +17,14 @@ export interface Setup {
 }
 export const blankSetup = (): Setup => ({ coach: [null, null, null], c11: null, gold: null, trait: null, train: {}, face: null });
 
-/** 11강부터 훈련코치 1칸, 신규특성, 일반 특성이 열린다(사용자 확인 2026-12-10). 훈련코치 3칸은 강화와 무관. */
+/**
+ * 사용자 확인 2026-12-11: 훈련코치 3칸·신규특성·일반 특성은 강화와 무관하게 언제든 고른다.
+ * 11강부터 열리는 건 11강 특성(c11) 한 칸뿐이고, 3칸에 없는 훈련코치 중에서만 고른다.
+ */
 export const unlock11 = (lv: number) => lv >= 11;
-export const setMax = (lv: number) => 3 + (unlock11(lv) ? 3 : 0);
+export const setMax = (lv: number) => 5 + (unlock11(lv) ? 1 : 0);
+/** 훈련코치 3칸을 바꾼다. 11강 칸에 있던 코치를 3칸에 넣으면 11강 칸은 비운다. */
+export const coachPatch = (s: Setup, coach: Setup["coach"]): Pick<Setup, "coach" | "c11"> => ({ coach, c11: s.c11 && coach.includes(s.c11) ? null : s.c11 });
 export const setCount = (s: Setup) => s.coach.filter(Boolean).length + [s.c11, s.gold, s.trait].filter(Boolean).length;
 export const usedSlots = (train: Setup["train"]) => Object.values(train).filter((v) => (v ?? 0) > 0).length;
 
@@ -31,9 +36,9 @@ const byWeight = (pos: OvrPosition) => (Object.entries(weightsOf(pos)) as [StatN
 export function enforce(s: Setup, lv: number, pos: OvrPosition): { setup: Setup; notes: string[] } {
   const notes: string[] = [];
   const next: Setup = { ...s, coach: [...s.coach], train: { ...s.train } };
-  if (!unlock11(lv) && (next.c11 || next.gold || next.trait)) {
-    notes.push("11강 칸(훈련코치·신규특성·특성)을 비웠어요");
-    next.c11 = next.gold = next.trait = null;
+  if (!unlock11(lv) && next.c11) {
+    notes.push("11강 특성 칸을 비웠어요");
+    next.c11 = null;
   }
   const w = weightsOf(pos);
   while (usedSlots(next.train) > trainingSlots(lv)) {

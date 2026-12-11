@@ -27,6 +27,7 @@ export async function cardFaces(spid: number) {
   return isSpid(spid) ? facesOf(spid) : [];
 }
 
-export async function rankerTraits(pos: string) {
-  return isPos(pos) ? positionTraits(nexonPositions(pos)) : { total: 0, traits: [] };
+/** mode: pub = 공식경기(50), mgr = 감독모드(52). */
+export async function rankerTraits(pos: string, mode: string) {
+  return isPos(pos) && (mode === "pub" || mode === "mgr") ? positionTraits(nexonPositions(pos), mode === "pub" ? 50 : 52) : { total: 0, traits: [] };
 }

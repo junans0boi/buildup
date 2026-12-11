@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ClassBadge } from "@/components/ClassBadge";
 import { Term } from "@/components/Term";
-import { enhanceBonus, gradeClass, MAX_LV, ovrByLevel, parseLv, positionOvrAt, posKind, STAT_GROUPS, STAT_TONES, statTone } from "@/lib/player/ability";
+import { enhanceBonus, gbClass, MAX_LV, ovrByLevel, parseLv, positionOvrAt, posKind, STAT_GROUPS, STAT_TONES, statTone } from "@/lib/player/ability";
 import { getPlayer, type Ability } from "@/lib/player/queries";
 import { classAbbr } from "@/lib/player/season";
 import { rate } from "@/lib/tier/tier";
@@ -18,7 +18,6 @@ const when = (d: Date) =>
   new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(d);
 
 // 강화 단계 버튼 테두리 금속색(목업 ENC, PlayerCard metalOf와 같은 구간)
-const metalVar = (n: number) => (n >= 11 ? "var(--e11)" : n >= 8 ? "var(--e8)" : n >= 5 ? "var(--e5)" : n >= 2 ? "var(--e2)" : "var(--e1)");
 
 function AbilitySection({ a, lv }: { a: Ability; lv: number }) {
   const bonus = enhanceBonus(lv);
@@ -130,7 +129,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
             {a && ovr !== undefined && a.position && (
               <div className="flex items-end gap-3.5">
                 <div className={`${s.big} ${statTone(ovr).cls}`}>{ovr}</div>
-                <div className="pb-1.5"><span className={`pos ${posKind(a.position)}`}>{a.position}</span>{lv > 1 && <span className={`grade ${gradeClass(lv)} ml-1.5`}>{lv}강</span>}<div className="mute text-[14px] mt-1">주 포지션 OVR, {lv}강</div></div>
+                <div className="pb-1.5"><span className={`pos ${posKind(a.position)}`}>{a.position}</span>{lv > 1 && <span className={`grade gb ${gbClass(lv)} ml-1.5`}>{lv}강</span>}<div className="mute text-[14px] mt-1">주 포지션 OVR, {lv}강</div></div>
               </div>
             )}
             <h1 id="p-name"><ClassBadge name={player.className} img={player.classImg} />{player.name}</h1>
@@ -151,7 +150,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
                 <nav aria-label="강화 단계" className={s.ens}>
                   {Array.from({ length: MAX_LV }, (_, i) => i + 1).map((n) => (
                     <Link key={n} href={n === 1 ? `/player/${spid}` : `/player/${spid}?lv=${n}`} scroll={false} aria-current={n === lv ? "page" : undefined}
-                      className={s.en} style={{ "--c": metalVar(n) } as React.CSSProperties}>
+                      className={`${s.en} gb ${gbClass(n)}`}>
                       {n}강
                     </Link>
                   ))}

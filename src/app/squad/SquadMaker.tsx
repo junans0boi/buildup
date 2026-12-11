@@ -14,7 +14,7 @@ import { trainingSlots } from "@/lib/squad/training";
 import { cardOf } from "./actions";
 import { PickModal } from "./PickModal";
 import { PlayerModal, type Tab } from "./PlayerModal";
-import { Basis, lcls, LvBadge, LvGrid, ovrOf, rankerOf, short, TraitIcon, useCached, useStored, type Member } from "./ui";
+import { Basis, isPref, lcls, LvBadge, LvGrid, ovrOf, PREF_NAME, PrefSeg, rankerOf, short, TraitIcon, useCached, useStored, type Member, type Pref } from "./ui";
 
 const SETUPS_KEY = "buildup.squad.setups";
 const BENCH_KEY = "buildup.squad.bench";
@@ -62,6 +62,7 @@ function Maker(props: Props) {
   const [modal, setModal] = useState<Modal>(null);
   const [flash, setFlash] = useState("");
   const [show, setShow] = useStored("buildup.squad.show", SHOW0, isShow);
+  const [pref, setPref] = useStored<Pref>("buildup.squad.pref", "pub", isPref);
   const [copied, setCopied] = useState(false);
   const recoRef = useRef<HTMLDivElement>(null);
   const slots = FORMATIONS[formation];
@@ -282,7 +283,7 @@ function Maker(props: Props) {
 
             <div className="box sq-reco" ref={recoRef} aria-live="polite">
               {sel !== null && selM && selCard ? (
-                <Reco m={selM} card={selCard} price={priceOf(selM)} pos={posOf(sel)} ovr={ovr(sel)} lvOpen={lvOpen} flash={flash}
+                <Reco pref={pref} setPref={setPref} m={selM} card={selCard} price={priceOf(selM)} pos={posOf(sel)} ovr={ovr(sel)} lvOpen={lvOpen} flash={flash}
                   toggleLv={() => setLvOpen((v) => !v)} setLv={(n) => setLv(sel, n)} open={(t) => openPlayer(sel, t)}
                   train={(train) => setMember(sel, (x) => ({ ...x, train }))}
                   swap={() => setModal({ kind: "pick", where: "xi", i: sel })} remove={() => { setPlayers((ps) => ps.map((m, j) => (j === sel ? null : m))); setSel(null); }} close={() => setSel(null)} />
@@ -311,7 +312,7 @@ function Maker(props: Props) {
       </div>
 
       {modal?.kind === "player" && players[modal.i] && cards[players[modal.i]!.spid]?.ability && (
-        <PlayerModal m={players[modal.i]!} card={cards[players[modal.i]!.spid]} pos={posOf(modal.i)} tab={modal.tab} flash={flash} lvOpen={lvOpen}
+        <PlayerModal pref={pref} setPref={setPref} m={players[modal.i]!} card={cards[players[modal.i]!.spid]} pos={posOf(modal.i)} tab={modal.tab} flash={flash} lvOpen={lvOpen}
           setTab={(tab) => setModal({ ...modal, tab })} toggleLv={() => setLvOpen((v) => !v)} setLv={(n) => setLv(modal.i, n)}
           patch={(p) => { setFlash(""); setMember(modal.i, (m) => ({ ...m, ...(typeof p === "function" ? p(m) : p) })); }} close={closeModal} />
       )}
@@ -331,7 +332,7 @@ function Maker(props: Props) {
 }
 
 interface RecoProps {
-  m: Member; card: SquadCard; price: PriceView; pos: OvrPosition; ovr: number | null; lvOpen: boolean; flash: string;
+  pref: Pref; setPref: (v: Pref) => void; m: Member; card: SquadCard; price: PriceView; pos: OvrPosition; ovr: number | null; lvOpen: boolean; flash: string;
   toggleLv: () => void; setLv: (n: number) => void; open: (t: Tab) => void; train: (t: Setup["train"]) => void; swap: () => void; remove: () => void; close: () => void;
 }
 
@@ -342,7 +343,7 @@ const Cell = ({ v, title, lock }: { v: string | null; title: string; lock: boole
 /** 오른쪽 추천 패널(시안 D 구조). 놓은 선수 카드 + 세팅 열기 + 획득 특성·훈련코치·집중훈련 추천. */
 function Reco(p: RecoProps) {
   const { m, card, pos } = p, a = card.ability, open11 = unlock11(m.lv);
-  const rk = useCached(pos, rankerOf);
+  const rk = useCached(`${pos}|${p.pref}`, rankerOf);
   const at = (train: Setup["train"]) => ovrOf(card, { ...m, train }, pos, true);
   const plans = Object.fromEntries((Object.keys(TRAIN_MODES) as TrainMode[]).map((k) => [k, planFor(pos, m.lv, k)])) as Record<TrainMode, Setup["train"]>;
   const matched = (Object.keys(plans) as TrainMode[]).find((k) => sameTrain(plans[k], m.train));
@@ -378,9 +379,10 @@ function Reco(p: RecoProps) {
 
       <section>
         <h3>획득 특성 <small>{pos} 랭커 카드가 가진 비율</small> <Basis k="agg" /></h3>
+        <div className="mb-2"><PrefSeg v={p.pref} set={p.setPref} /></div>
         <div className="flex items-center gap-1.5 mb-3"><span className="text-[13px] text-mute w-[64px]">지금 칸</span>
-          <Cell v={m.c11} title="11강 훈련코치" lock={!open11} /><Cell v={m.gold} title="신규특성" lock={!open11} /><Cell v={m.trait} title="특성" lock={!open11} /></div>
-        {!rk ? <p className="text-mute">불러오는 중이에요.</p> : rk.total === 0 ? <p className="text-mute">이 자리 랭커 카드 중 능력치를 모은 카드가 없어요.</p> : (
+          <Cell v={m.c11} title="11강 특성" lock={!open11} /><Cell v={m.gold} title="신규특성" lock={false} /><Cell v={m.trait} title="특성" lock={false} /></div>
+        {!rk ? <p className="text-mute">불러오는 중이에요.</p> : rk.total === 0 ? <p className="text-mute">{PREF_NAME[p.pref]} 랭커 데이터를 아직 모으지 못했어요.</p> : (
           <ol>
             {rk.traits.slice(0, 3).map((r) => { const pct = Math.round((r.n / rk.total) * 100); return (
               <li key={r.trait}>
@@ -392,14 +394,14 @@ function Reco(p: RecoProps) {
               </li>); })}
           </ol>
         )}
-        <p className="note">{rk?.total ? `랭커 카드 ${rk.total}장이 원래 가진 특성을 센 값이에요. ` : ""}랭커가 11강에 고른 비율은 아직 모으지 못했어요.</p>
+        <p className="note">{rk?.total ? `${PREF_NAME[p.pref]} 랭커 카드 ${rk.total}장이 원래 가진 특성을 센 값이에요. ` : ""}랭커가 직접 고른 특성 비율은 아직 모으지 못했어요.</p>
       </section>
 
       <section>
         <h3>훈련코치 <small>랭커 조합</small> <Basis k="none" /></h3>
         <div className="flex items-center gap-1.5"><span className="text-[13px] text-mute w-[64px]">지금 칸</span>
           {m.coach.map((v, i) => <Cell key={i} v={v} title={`훈련코치 ${i + 1}`} lock={false} />)}</div>
-        <p className="note">랭커가 고른 조합 순위는 넥슨 코치헬퍼를 모은 뒤 보여 드려요.</p>
+        <p className="note">랭커 선택 데이터를 아직 모으지 못했어요. 직접 골라 주세요.</p>
         <button type="button" className="btn ghost mt-2 w-full" disabled={!a} onClick={() => p.open("coach")}>훈련코치 고르기</button>
       </section>
 

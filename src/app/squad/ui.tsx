@@ -3,7 +3,7 @@
 /* 스쿼드메이커 화면 조각들이 같이 쓰는 작은 것들 */
 import { useEffect, useState } from "react";
 import type { OvrPosition } from "@/lib/ovr";
-import { enhanceBonus, posKind } from "@/lib/player/ability";
+import { enhanceBonus, gbClass, posKind } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
 import { trainDelta, traitIcon, type Setup } from "@/lib/squad/setup";
 import { cardFaces, rankerTraits } from "./actions";
@@ -11,8 +11,6 @@ import { photoFallback, photoRef } from "@/components/PlayerCard";
 
 export type Member = { spid: number; lv: number } & Setup;
 
-/** 강화 색 이름(squad.css .g0~.g4). 1 회색, 2~4 동, 5~7 은, 8~10 금, 11+ 백금(카드 금속색과 같음). */
-export const gcls = (lv: number) => (lv >= 11 ? "g4" : lv >= 8 ? "g3" : lv >= 5 ? "g2" : lv >= 2 ? "g1" : "g0");
 export const lcls = (pos: string) => posKind(pos);
 export const short = (n: string) => (n.length > 6 ? n.split(" ").slice(-1)[0] : n);
 
@@ -42,13 +40,25 @@ export function TraitIcon({ name, px = 28 }: { name: string; px?: number }) {
     : <span className="ticon tnone" style={{ width: px, height: px }} aria-hidden="true">{name[0]}</span>;
 }
 
+/** 추천 기준(특성·신규특성·훈련코치 탭 공통). pub = 공식경기(match_type 50), mgr = 감독모드(52). */
+export type Pref = "pub" | "mgr";
+export const PREF_NAME: Record<Pref, string> = { pub: "공식경기", mgr: "감독모드" };
+export const isPref = (v: unknown): v is Pref => v === "pub" || v === "mgr";
+export function PrefSeg({ v, set }: { v: Pref; set: (v: Pref) => void }) {
+  return (
+    <span className="mseg" role="group" aria-label="추천 기준">
+      {(Object.keys(PREF_NAME) as Pref[]).map((k) => <button type="button" key={k} aria-pressed={v === k} onClick={() => set(k)}>{PREF_NAME[k]}</button>)}
+    </span>
+  );
+}
+
 const BASIS = { off: "공식", agg: "집계", un: "비공식", none: "데이터 없음" } as const;
 export const Basis = ({ k }: { k: keyof typeof BASIS }) => <span className={`basis ${k}`}>{BASIS[k]}</span>;
 
 /** 강화 배지와 1~13강 고르기 판. */
 export function LvBadge({ lv, open, onToggle }: { lv: number; open: boolean; onToggle: () => void }) {
   return (
-    <button type="button" className={`lvbadge gb ${gcls(lv)} num`} aria-expanded={open} aria-label={`강화 ${lv}강, 눌러서 바꾸기`} onClick={onToggle}>
+    <button type="button" className={`lvbadge gb ${gbClass(lv)} num`} aria-expanded={open} aria-label={`강화 ${lv}강, 눌러서 바꾸기`} onClick={onToggle}>
       {lv}강 <span aria-hidden="true">▾</span>
     </button>
   );
@@ -57,7 +67,7 @@ export function LvGrid({ lv, onPick }: { lv: number; onPick: (n: number) => void
   return (
     <div className="lvgrid mt-3" role="group" aria-label="강화 고르기">
       {Array.from({ length: 13 }, (_, i) => i + 1).map((n) => (
-        <button type="button" key={n} className={`lvcell gb ${gcls(n)}`} aria-pressed={lv === n} onClick={() => onPick(n)}>{n}</button>
+        <button type="button" key={n} className={`lvcell gb ${gbClass(n)}`} aria-pressed={lv === n} onClick={() => onPick(n)}>{n}</button>
       ))}
     </div>
   );
@@ -73,7 +83,8 @@ export function useStored<T>(key: string, init: T, ok: (v: unknown) => v is T = 
 /** 탭을 오가도 다시 받지 않게, 페이지가 살아 있는 동안 한 번만 묻는다. */
 type Ranker = Awaited<ReturnType<typeof rankerTraits>>;
 const rankerCache = new Map<string, Promise<Ranker>>();
-export const rankerOf = (pos: string) => { if (!rankerCache.has(pos)) rankerCache.set(pos, rankerTraits(pos).catch(() => ({ total: 0, traits: [] }))); return rankerCache.get(pos)!; };
+/** key = "ST|pub" 처럼 자리|경기 종류. */
+export const rankerOf = (key: string) => { if (!rankerCache.has(key)) { const [pos, mode] = key.split("|"); rankerCache.set(key, rankerTraits(pos, mode).catch(() => ({ total: 0, traits: [] }))); } return rankerCache.get(key)!; };
 type Faces = Awaited<ReturnType<typeof cardFaces>>;
 const faceCache = new Map<number, Promise<Faces>>();
 export const facesOf = (spid: number) => { if (!faceCache.has(spid)) faceCache.set(spid, cardFaces(spid).catch(() => [])); return faceCache.get(spid)!; };

@@ -114,16 +114,11 @@
 .sqm .picon.on { border-color: var(--amber); }
 .sqm .picon.empty { border-style: dashed; color: var(--mute); font: 700 12px/1 var(--cond); }
 
-/* 강화 배지와 1~13강 판. 금속색은 카드와 같은 토큰(1 회색, 2~4 동, 5~7 은, 8+ 금) */
-.sqm .g0 { --gc: var(--e1); --gt: var(--chalk); }
-.sqm .g1 { --gc: var(--e2); --gt: #1E120A; }
-.sqm .g2 { --gc: var(--e5); --gt: #14181D; }
-.sqm .g3 { --gc: var(--e8); --gt: #1F1604; } .sqm .g4 { --gc: var(--e11); --gt: #0C1E24; }
-.sqm .gb { font-family: var(--cond); font-weight: 800; background: var(--gc); color: var(--gt); }
-.sqm .lvbadge { min-height: 44px; min-width: 72px; padding: 0 12px; border-radius: 8px; border: 2px solid transparent; }
+/* 강화 배지와 1~13강 판. 색은 globals.css .gb.g0~g4 */
+.sqm .lvbadge { min-height: 44px; min-width: 72px; padding: 0 12px; border-radius: 8px; border-width: 2px; }
 .sqm .lvbadge[aria-expanded="true"] { border-color: var(--chalk); }
 .sqm .lvgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; padding: 10px; border-radius: 8px; background: var(--night); border: 1px solid var(--rule); max-width: 380px; }
-.sqm .lvcell { min-height: 44px; font-size: 17px; border-radius: 6px; border: 2px solid transparent; }
+.sqm .lvcell { min-height: 44px; font-size: 17px; border-radius: 6px; border-width: 2px; }
 .sqm .lvcell[aria-pressed="true"] { border-color: var(--chalk); box-shadow: 0 0 0 2px var(--amber); }
 .sqm .lvcell:hover { filter: brightness(1.12); }
 
@@ -136,7 +131,7 @@
 .sqm .mtab { min-height: 46px; padding: 0 14px; font-weight: 700; color: var(--mute); border-bottom: 3px solid transparent; white-space: nowrap; }
 .sqm .mtab[aria-selected="true"] { color: var(--chalk); border-color: var(--amber); }
 .sqm .mseg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; border: 1px solid var(--rule); }
-.sqm .mseg button { min-height: 40px; padding: 0 14px; border-radius: 7px; font-weight: 700; font-size: 15px; color: var(--mute); white-space: nowrap; }
+.sqm .mseg button { min-height: 44px; padding: 0 14px; border-radius: 7px; font-weight: 700; font-size: 15px; color: var(--mute); white-space: nowrap; }
 .sqm .mseg button[aria-pressed="true"] { background: var(--amber); color: #1A1204; }
 .sqm .bar2 { height: 8px; border-radius: 4px; background: var(--night); overflow: hidden; }
 .sqm .bar2 > i { display: block; height: 100%; background: var(--df); }
