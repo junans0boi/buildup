@@ -10,7 +10,8 @@ import { NicknameNotFoundError, createRecordApi } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
 import { MATCH_TYPES, formatMatchDate, pickSides } from "@/lib/record/stats";
 import { LookupHelp } from "../../../record/LookupHelp";
-import { Pitch } from "../../../record/Pitch";
+import { LineupLinks, Pitch } from "../../../record/Pitch";
+import { squadCards } from "@/lib/squad/queries";
 import { SearchForm } from "../../../record/SearchForm";
 import "../../../record/record.css"; // 자막 판·막대 등 전적 화면과 같은 모양을 쓴다
 
@@ -36,10 +37,11 @@ async function load(nickname: string, type: number) {
     const details = await Promise.all(ids.map((id) => api.matchDetail(id)));
     const played = details.flatMap((m) => pickSides(m, ouid) ?? []);
     const spIds = [...new Set(played.flatMap((p) => p.me.players.map((x) => x.spId)))];
-    const [playerRows, posRows, classRows] = await Promise.all([
+    const [playerRows, posRows, classRows, nowCards] = await Promise.all([
       pool.query("select spid, name, class_id from meta_player where spid = any($1::int[])", [spIds]),
       pool.query("select id, name from meta_position"),
       pool.query("select id, name from meta_class"),
+      squadCards(squadHistory(played)[0]?.starters.map((s) => s.spId) ?? []),
     ]);
     // 클래스 이름은 "26KB (26 K-League Best)" 꼴이라 앞부분만 쓴다.
     const cls = new Map<number, string>(classRows.rows.map((r) => [r.id, String(r.name).split(" ")[0]]));
@@ -47,6 +49,7 @@ async function load(nickname: string, type: number) {
       profile,
       played,
       skipped: ids.length - played.length,
+      nowCards,
       cardName: new Map<number, string>(playerRows.rows.map((r) => [r.spid, `${r.name} ${cls.get(r.class_id) ?? ""}`.trim()])),
       positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
     };
@@ -147,8 +150,11 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
             <header><h2 id="now-h">지금 쓰는 선발</h2></header>
             <div className="p-5">
             <p className="text-mute">가장 최근 경기({formatMatchDate(periods[0].to)})의 선발이에요. 위가 공격, 아래가 골키퍼예요.</p>
-            <div className="mt-5 grid md:grid-cols-[1fr_280px] gap-8">
-              <Pitch starters={periods[0].starters} name={name} positionNames={positionNames} />
+            <div className="mt-5 grid md:grid-cols-[minmax(0,1fr)_280px] gap-8">
+              <div className="min-w-0">
+                <Pitch starters={periods[0].starters} name={name} positionNames={positionNames} cards={data.nowCards} formation={periods[0].formations[0]?.name} />
+                <LineupLinks now={periods[0]} positionNames={positionNames} />
+              </div>
               <div>
                 <h3 className="font-bold">포메이션별 판 수</h3>
                 <ul className="mt-3 space-y-2">

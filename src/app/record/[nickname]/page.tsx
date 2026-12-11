@@ -6,12 +6,13 @@ import { Term } from "@/components/Term";
 import { createPool } from "@/db/pool";
 import { DailyLimitError } from "@/lib/nexon/client";
 import { squadHistory } from "@/lib/analysis/history";
+import { squadCards } from "@/lib/squad/queries";
 import { MATCH_COUNTS, NicknameNotFoundError, createRecordApi, type PassStat } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
 import { gradeTone } from "@/lib/enhance/model";
 import { MATCH_TYPES, formatAchieved, formatMatchDate, goalMinute, goalTypes, mainController, passRate, pickSides, playerStats, SHOT, summarize, summarizeShots, timelineEnd, type Played } from "@/lib/record/stats";
 import { LOAD_NOTE, LookupHelp, loadSeconds } from "../LookupHelp";
-import { Pitch, posClass } from "../Pitch";
+import { LineupLinks, Pitch, posClass } from "../Pitch";
 import { PlayerTable } from "../PlayerTable";
 import { SearchForm } from "../SearchForm";
 import { ShotMap } from "../ShotMap";
@@ -41,10 +42,12 @@ async function load(nickname: string, type: number, count: number) {
     // 화면에 쓰는 이름(등급, 선수, 포지션)은 메타 테이블에서 한 번에 읽는다.
     const topPlayers = new Map(played.map((p) => [p.match.id, [...p.me.players].filter((x) => x.rating > 0).sort((a, b) => b.rating - a.rating).slice(0, 3)]));
     const spIds = [...new Set(played.flatMap((p) => p.me.players.map((x) => x.spId)))];
-    const [divRows, playerRows, posRows] = await Promise.all([
+    const [divRows, playerRows, posRows, nowCards] = await Promise.all([
       pool.query("select id, name from meta_division"),
       pool.query("select spid, name from meta_player where spid = any($1::int[])", [spIds]),
       pool.query("select id, name from meta_position"),
+      // 지금 쓰는 선발 카드(시즌·급여·포지션 OVR). 경기장 그림에 쓴다.
+      squadCards(squadHistory(played)[0]?.starters.map((s) => s.spId) ?? []),
     ]);
     return {
       skipped: ids.length - played.length,
@@ -52,6 +55,7 @@ async function load(nickname: string, type: number, count: number) {
       divisions,
       played,
       topPlayers,
+      nowCards,
       divisionNames: new Map<number, string>(divRows.rows.map((r) => [r.id, r.name])),
       playerNames: new Map<number, string>(playerRows.rows.map((r) => [r.spid, r.name])),
       positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
@@ -109,7 +113,7 @@ const RES_CLASS = { 승: "rc-w", 무: "rc-d", 패: "rc-l" } as const;
 const FORM_COUNT = 5;
 
 function Record({ nickname, type, count, data }: { nickname: string; type: number; count: number; data: Loaded }) {
-  const { skipped, profile, divisions, played, divisionNames, topPlayers, playerNames, positionNames } = data;
+  const { skipped, profile, divisions, played, divisionNames, topPlayers, nowCards, playerNames, positionNames } = data;
   const sum = summarize(played);
   const shots = summarizeShots(played);
   const controller = mainController(played);
@@ -154,7 +158,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
 
       <nav className="mt-6 flex flex-wrap gap-2" aria-label="경기 종류">
         {TYPES.map((t) => (
-          <Link key={t.id} href={`/record/${nick}?type=${t.id}`} className="chip" aria-current={t.id === type ? "page" : undefined}>
+          <Link key={t.id} href={`/record/${nick}?type=${t.id}${count !== MATCH_COUNTS[0] ? `&n=${count}` : ""}`} className="chip" aria-current={t.id === type ? "page" : undefined}>
             {t.label}
           </Link>
         ))}
@@ -252,7 +256,8 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
                 <p className="mb-4 text-mute">
                   가장 최근 경기({formatMatchDate(now.to)})의 선발이에요. <Term name="포메이션" />은 선발 포지션으로 센 추정이에요(비공식): {now.formations[0]?.name}.
                 </p>
-                <div className="max-w-[640px]"><Pitch starters={now.starters} name={name} positionNames={positionNames} /></div>
+                <Pitch starters={now.starters} name={name} positionNames={positionNames} cards={nowCards} formation={now.formations[0]?.name} />
+                <LineupLinks now={now} positionNames={positionNames} />
               </div>
             </section>
           )}
@@ -430,3 +435,4 @@ function PassLine({ label, rate, tries }: { label: React.ReactNode; rate: number
     </>
   );
 }
+
