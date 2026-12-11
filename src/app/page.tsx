@@ -1,107 +1,198 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ClassBadge } from "@/components/ClassBadge";
-import { Term } from "@/components/Term";
-import { playerImageUrl } from "@/lib/player/search";
-import { listRankerStats } from "@/lib/tier/queries";
-import { GROUPS, rankRows, SCORE, type GroupKey } from "@/lib/tier/tier";
+import { createPool } from "@/db/pool";
+import { PlayerCard } from "@/components/PlayerCard";
+import { classAbbr } from "@/lib/player/season";
+import { listRankerStats, type TierRow } from "@/lib/tier/queries";
+import { GROUPS, rankRows, SCORE, type GroupKey, type Ranked } from "@/lib/tier/tier";
 import { NickSearch } from "./NickSearch";
+import s from "./home.module.css";
 
+const ICON = {
+  player: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" /></>,
+  squad: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 12h18" /><circle cx="12" cy="12" r="3" /></>,
+  tier: <path d="M5 20V10M12 20V4M19 20v-7" />,
+  analysis: <path d="M4 19h16M7 15l3-4 3 2 4-6" />,
+  enhance: <path d="M12 3v18M6 9l6-6 6 6" />,
+  shop: <><circle cx="12" cy="12" r="8" /><path d="M12 7v10M9 10h4.5a1.5 1.5 0 0 1 0 3H10" /></>,
+};
 const SHORTCUTS = [
-  { href: "/player", title: "선수 찾기", desc: "이름이나 시즌으로 카드를 찾아요" },
-  { href: "/record", title: "전적 보기", desc: "최근 경기와 슛 위치를 봐요" },
-  { href: "/analysis", title: "플레이 분석", desc: "내 약점과 고치는 법을 알려 줘요" },
-  { href: "/tier", title: "랭커 선수 티어", desc: "랭커가 쓴 카드의 경기 기록" },
-  { href: "/enhance", title: "육성 계산기", desc: "강화 확률과 드는 BP를 계산해요" },
-  { href: "/shop", title: "현질 계산", desc: "상품마다 기댓값을 비교해요" },
-  { href: "/fun", title: "재미", desc: "상점 연습실과 미니게임" },
-  { href: "/community", title: "커뮤니티", desc: "스쿼드를 공유하고 물어봐요" },
+  { href: "/player", icon: ICON.player, title: "선수 찾기", desc: "능력치와 포지션별 OVR을 봐요" },
+  { href: "/squad", icon: ICON.squad, title: "스쿼드메이커", desc: "급여 315 안에서 11명 짜기" },
+  { href: "/tier", icon: ICON.tier, title: "랭커 티어", desc: "랭커 경기 기록으로 세운 선수 순위" },
+  { href: "/analysis", icon: ICON.analysis, title: "전적 분석", desc: "내 약점을 한 줄로 알려 드려요" },
+  { href: "/enhance", icon: ICON.enhance, title: "강화 계산", desc: "몇 강까지 올릴지 정해요" },
+  { href: "/shop", icon: ICON.shop, title: "현질 계산", desc: "가진 FC로 살 조합을 골라요" },
 ];
 
 const TOP_GROUPS: GroupKey[] = ["fw", "mf", "df"]; // 골키퍼는 점수 기준이 없어 뺀다(tier.ts SCORE.gk)
+/** 아래 줄에 보일 세부 포지션. 좌우 중앙(LCB·RCB 등)은 줄이 길어져 뺀다. */
+const ROW_POS = ["ST", "LW", "RW", "CAM", "CM", "CDM", "CB", "LB", "RB"];
 const kst = (d: Date) => d.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
-async function TierTops() {
-  await connection(); // 요청 때마다 DB를 읽는다
-  let data;
+type Top = TierRow & Ranked & { g: GroupKey; ovr: number; pay: number | null };
+
+/** 카드 앞면에 쓸 1강 OVR·급여(데이터센터 수집값). 없는 카드는 카드로 그리지 않는다. */
+async function cardInfo(spids: number[]) {
+  const pool = createPool();
   try {
-    data = await Promise.all(TOP_GROUPS.map(async (g) => ({ g, d: await listRankerStats(g) })));
-  } catch {
-    return <p className="mt-3 text-muted">랭커 기록을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p>;
+    const r = await pool.query<{ spid: number; pay: number | null; position_ovr: Record<string, number> | null }>(
+      "select spid, pay, position_ovr from datacenter_player where spid = any($1::int[])",
+      [spids],
+    );
+    return new Map(r.rows.map((x) => [x.spid, x]));
+  } finally {
+    await pool.end();
   }
-  const tops = data.map(({ g, d }) => ({ g, top: rankRows(d.rows, g)[0] })).filter((x) => x.top);
-  const at = data[0]?.d.collectedAt;
-  if (!tops.length) return <p className="mt-3 text-muted">아직 모은 랭커 기록이 없어요.</p>;
+}
+
+async function loadTops() {
+  const data = await Promise.all(TOP_GROUPS.map(async (g) => ({ g, d: await listRankerStats(g) })));
+  const ranked = data.map(({ g, d }) => ({ g, rows: rankRows(d.rows, g).filter((r) => !r.few) }));
+  const groupTop = ranked.map(({ g, rows }) => rows[0] && { ...rows[0], g }).filter((x) => x);
+  const posTop = ROW_POS.flatMap((pos) => {
+    for (const { g, rows } of ranked) {
+      const r = rows.find((x) => x.positionName === pos);
+      if (r) return [{ ...r, g }];
+    }
+    return [];
+  });
+  const info = await cardInfo([...new Set([...groupTop, ...posTop].map((r) => r.spid))]);
+  const withCard = (r: TierRow & Ranked & { g: GroupKey }): Top[] => {
+    const i = info.get(r.spid);
+    const ovr = i?.position_ovr?.[r.positionName];
+    return typeof ovr === "number" ? [{ ...r, ovr, pay: i?.pay ?? null }] : [];
+  };
+  return { groupTop: groupTop.flatMap(withCard), posTop: posTop.flatMap(withCard), at: data[0]?.d.collectedAt ?? null };
+}
+
+const card = (t: Top, className = "") => (
+  <PlayerCard key={`${t.spid}-${t.positionName}`} spid={t.spid} name={t.name} pos={t.positionName} ovr={t.ovr} pay={t.pay}
+    season={{ name: t.className, img: t.classImg }} href={`/player/${t.spid}`} className={className} />
+);
+
+async function Tops() {
+  await connection(); // 요청 때마다 DB를 읽는다
+  let tops;
+  try {
+    tops = await loadTops();
+  } catch {
+    return <><p className="mt-10 mute">랭커 기록을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p><Shortcuts /></>;
+  }
+  const { groupTop, posTop, at } = tops;
+  if (!groupTop.length) return <><p className="mt-10 mute">아직 모은 랭커 기록이 없어요. 모이면 여기에 카드가 나와요.</p><Shortcuts /></>;
+  // 가운데(두 번째)에 가장 앞 그룹 1위를 둔다.
+  const fan = groupTop.length === 3 ? [groupTop[1], groupTop[0], groupTop[2]] : groupTop;
   return (
     <>
-      <ol className="mt-3 divide-y divide-line">
-        {tops.map(({ g, top }) => (
-          <li key={g}>
-            <Link href={`/player/${top.spid}`} className="grid grid-cols-[48px_1fr_auto] items-center gap-3 py-3 hover:bg-bg">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="w-12 h-12 bg-bg object-cover object-top" src={playerImageUrl(top.spid)} alt="" loading="lazy" />
-              <span className="min-w-0">
-                <span className="font-bold">{top.name}</span>{" "}
-                <ClassBadge name={top.className} img={null} className="text-[15px] text-lime-ink" />
-                <span className="block text-[15px] text-muted"><span className={`pos ${g}`}>{top.positionName}</span> {GROUPS[g].label} 1위</span>
-              </span>
-              <span className="text-right text-[15px] text-muted">
-                {SCORE[g]!.label}
-                <span className="block num text-xl font-bold text-ink">{top.score?.toFixed(2)}</span>
-              </span>
+      <div className={s.fanwrap}>
+        <div>
+          <h2>랭커 경기에서 가장 잘한 카드</h2>
+          <p className="mute">
+            공식경기 랭커가 쓴 카드를 공격수·미드필더·수비수로 나눠, 최근 20경기 평균 기록이 가장 좋은 한 장씩 골랐어요. 빌드업 비공식 기준이에요.
+          </p>
+          <ol className={s.fanlist}>
+            {groupTop.map((t) => (
+              <li key={t.g}>
+                <span>{t.name} <span className="mute">{classAbbr(t.className)}, {t.positionName}</span></span>
+                <span className="text-right"><b className="num">{t.score?.toFixed(2)}</b> <span className="mute">{SCORE[t.g]!.label}</span></span>
+              </li>
+            ))}
+          </ol>
+          {at && <p className="mute">갱신 <span className="num">{kst(new Date(at))}</span></p>}
+        </div>
+        <div className={s.fan} role="group" aria-label={`랭커 경기에서 가장 잘한 카드 ${fan.length}장`}>
+          {fan.map((t) => card(t))}
+        </div>
+      </div>
+      <Shortcuts />
+      <div className={s.secthead}>
+        <h2>포지션별 1위</h2>
+        <Link href="/tier">티어 전체 보기</Link>
+      </div>
+      <p className="mute">포지션마다 랭커 경기 기록이 가장 좋은 카드예요. 누르면 선수 정보로 가요. 카드의 OVR은 1강 기준이에요.</p>
+      {posTop.length ? (
+        <div className={s.rowScroll}>
+          {posTop.map((t) => (
+            <div key={t.positionName} className={s.top1}>
+              {card(t)}
+              <p><b>{t.positionName}</b> 1위, {GROUPS[t.g].label} 점수 <span className="num text-chalk">{t.score?.toFixed(2)}</span></p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-4 mute">포지션별 기록이 아직 없어요.</p>
+      )}
+    </>
+  );
+}
+
+function Shortcuts() {
+  return (
+    <nav aria-label="기능 바로가기">
+      <ul className={s.shortcuts}>
+        {SHORTCUTS.map((x) => (
+          <li key={x.href}>
+            <Link href={x.href}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{x.icon}</svg>
+              <b>{x.title}</b>
+              <span>{x.desc}</span>
             </Link>
           </li>
         ))}
-      </ol>
-      <p className="mt-2 text-[15px] text-muted">
-        한 경기 평균, 빌드업 비공식 기준이에요.{at && <> 갱신 <span className="num">{kst(new Date(at))}</span></>}
-      </p>
-    </>
+      </ul>
+    </nav>
   );
 }
 
 export default function Home() {
   return (
-    <main>
-      <section className="band band-cut">
-        <div className="max-w-page mx-auto px-5 pt-12 pb-20 grid lg:grid-cols-[1.1fr_1fr] gap-10 items-center">
-          <div>
-            <p className="font-bold text-lime">FC온라인을 막 시작한 구단주를 위한 도우미</p>
-            <h1 className="mt-3 text-[32px] sm:text-[44px] leading-[1.2] font-black tracking-tight">내 경기부터 보고,<br />키우는 법까지 한 번에.</h1>
-            <p className="mt-4 text-white/75 max-w-[34em]">
-              <Term name="OVR" />, <Term name="강화" />, <Term name="팀컬러" />처럼 밑줄 친 말은 눌러 보면 뜻이 나와요.
-            </p>
-            <div className="mt-7"><NickSearch /></div>
-            <p className="mt-4 text-[15px] text-white/70">
-              선수를 찾고 있나요? <Link href="/player" className="underline underline-offset-4 hover:text-white">선수 이름으로 찾기</Link>
-            </p>
+    <main className="max-w-page mx-auto px-4 sm:px-5 w-full">
+      <section className={s.hero} aria-labelledby="h-home">
+        <div className={s.pitch} aria-hidden="true">
+          <div className={s.turf}>
+            {/* 경기장 라인 68 x 105 m를 10배 */}
+            <svg viewBox="0 0 680 1050" preserveAspectRatio="none">
+              <g fill="none" stroke="rgba(242,245,247,.62)" strokeWidth="4">
+                <rect x="2" y="2" width="676" height="1046" />
+                <path d="M2 525h676" />
+                <circle cx="340" cy="525" r="91.5" />
+                <circle cx="340" cy="525" r="5" fill="rgba(242,245,247,.62)" />
+                <rect x="138.5" y="2" width="403" height="165" />
+                <rect x="248.5" y="2" width="183" height="55" />
+                <path d="M267 167a91.5 91.5 0 0 0 146 0" />
+                <rect x="138.5" y="883" width="403" height="165" />
+                <rect x="248.5" y="993" width="183" height="55" />
+                <path d="M267 883a91.5 91.5 0 0 1 146 0" />
+                <circle cx="340" cy="112" r="5" fill="rgba(242,245,247,.62)" />
+                <circle cx="340" cy="938" r="5" fill="rgba(242,245,247,.62)" />
+              </g>
+            </svg>
           </div>
-          <section className="bg-white text-ink p-5" aria-labelledby="tops">
-            <div className="flex items-end justify-between gap-3">
-              <h2 id="tops" className="panel-head text-lg">랭커 티어 포지션별 1위</h2>
-              <Link href="/tier" className="text-[15px] font-bold text-lime-ink underline underline-offset-4">전체 보기</Link>
-            </div>
-            <Suspense fallback={<p className="mt-3 text-muted">불러오는 중…</p>}>
-              <TierTops />
-            </Suspense>
-          </section>
+          {[s.lampL, s.lampR].map((c) => (
+            <div key={c} className={`${s.lamps} ${c}`}>{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>
+          ))}
+        </div>
+        <div className={s.copy}>
+          <h1 id="h-home">닉네임 하나면<br /><em>지난 경기</em>부터 짚어 드려요</h1>
+          <NickSearch className={s.form} />
+          <p className={s.hint}>공식경기 1:1 기록을 넥슨 공개 데이터로 불러와요. 로그인은 필요 없어요.</p>
         </div>
       </section>
 
-      <nav className="max-w-page mx-auto px-5 -mt-8 relative pb-16" aria-labelledby="shortcuts">
-        <h2 id="shortcuts" className="sr-only">바로가기</h2>
-        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {SHORTCUTS.map((s) => (
-            <li key={s.href}>
-              <Link href={s.href} className="panel block h-full p-4 sm:p-5 hover:border-muted">
-                <span className="font-bold text-lg">{s.title}</span>
-                <span className="mt-1 block text-[15px] text-muted">{s.desc}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <Suspense fallback={<><p className="mt-10 mute">랭커 카드를 불러오는 중…</p><Shortcuts /></>}>
+        <Tops />
+      </Suspense>
+
+      {/* 팁 근거: src/lib/squad/setup.ts unlock11(사용자 확인 2026-12-10). 목업의 "5·8·11강" 문구와 달라 바꿈 */}
+      <div className={`box ${s.tip}`}>
+        <div className={s.clock}>오늘의 팁<b>TIP</b></div>
+        <div>
+          <h3>10강과 11강은 쓸 수 있는 칸이 달라요</h3>
+          <p className="mute">11강부터 훈련코치 한 칸과 신규특성, 일반 특성 칸이 열려요. 10강에서 멈추면 이 칸들은 비어 있어요.</p>
+        </div>
+      </div>
     </main>
   );
 }

@@ -1,0 +1,87 @@
+/* 홈 전용(mockups/redesign/final.html #home). 공통 .pitch와 겹치지 않게 모듈로 둔다. */
+
+/* ===== 경기장 히어로 (A) ===== */
+.hero { position: relative; border-radius: 14px; overflow: hidden; min-height: 360px; display: flex; align-items: flex-end; margin-top: 24px; }
+.pitch { position: absolute; inset: 0; container-type: inline-size; overflow: hidden; isolation: isolate;
+  background: radial-gradient(60% 40% at 50% 0%, rgba(255,214,140,.10), transparent 70%), var(--night); }
+.turf { position: absolute; top: 34%; bottom: -160%; left: -10%; right: -10%; transform-origin: 50% 0; transform: perspective(80cqw) rotateX(62deg);
+  background: repeating-linear-gradient(180deg, #1E5A35 0 6.25%, #22663C 6.25% 12.5%); box-shadow: 0 0 0 1px rgba(255,255,255,.04); }
+.turf svg { position: absolute; inset: 3% 6%; width: 88%; height: 94%; }
+.pitch::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen; background:
+  conic-gradient(from 160deg at 6% -4%, transparent 0deg, rgba(255,226,170,.26) 12deg, rgba(255,226,170,.06) 34deg, transparent 46deg),
+  conic-gradient(from 154deg at 94% -4%, transparent 0deg, rgba(255,226,170,.06) 12deg, rgba(255,226,170,.26) 34deg, transparent 46deg); }
+.pitch::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(13,20,32,.75) 0%, transparent 22%, transparent 80%, rgba(13,20,32,.55) 100%); }
+.lamps { position: absolute; top: 2.2%; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5cqw; padding: .7cqw;
+  background: #1B2533; border-radius: .6cqw; box-shadow: 0 0 6cqw 2cqw rgba(255,214,140,.25); }
+.lamps i { width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: #FFF3D6; box-shadow: 0 0 1.2cqw #FFD98A; }
+.lampL { left: 3%; }
+.lampR { right: 3%; }
+.copy { position: relative; z-index: 4; width: 100%; padding: 32px 40% 32px 32px;
+  background: linear-gradient(90deg, rgba(13,20,32,.8), rgba(13,20,32,.35) 60%, transparent); }
+.copy h1 { font-size: 32px; font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
+.copy h1 em { font-style: normal; color: var(--amber); }
+.form { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.form :global(.field) { flex: 1 1 260px; background: rgba(13,20,32,.82); }
+.hint { margin-top: 10px; color: #C5CFDB; }
+@media (max-width: 640px) {
+  .hero { min-height: 420px; }
+  .copy { padding: 20px; }
+  .copy h1 { font-size: 25px; }
+  .form :global(.btn) { flex: 1; }
+}
+
+/* ===== 카드 부채꼴 (D) ===== */
+.fanwrap { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); gap: 24px; align-items: center; margin-top: 40px; }
+.fanwrap h2, .secthead h2 { font-size: 19px; font-weight: 800; line-height: 1.3; }
+.fanwrap p { margin-top: 8px; }
+.fanlist { margin-top: 14px; display: grid; gap: 4px; }
+.fanlist li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.fanlist b { font-size: 18px; color: var(--amber); }
+.fan { position: relative; height: 300px; }
+.fan > :global(.pc) { --fs: 15px; position: absolute; left: 50%; bottom: 6px; margin-left: -5em; transform-origin: 50% 120%; }
+.fan > :global(.pc):nth-child(1) { transform: translateX(-72%) rotate(-12deg); }
+.fan > :global(.pc):nth-child(2) { z-index: 2; transform: translateY(-14px); }
+.fan > :global(.pc):nth-child(3) { transform: translateX(72%) rotate(12deg); }
+.fan > :global(.pc):nth-child(1):hover { transform: translateX(-72%) rotate(-12deg) translateY(-.3em); }
+.fan > :global(.pc):nth-child(2):hover { transform: translateY(-20px); }
+.fan > :global(.pc):nth-child(3):hover { transform: translateX(72%) rotate(12deg) translateY(-.3em); }
+
+/* ===== 바로가기 6개 ===== */
+.shortcuts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; margin-top: 40px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.shortcuts a { display: flex; flex-direction: column; gap: 6px; padding: 18px 16px; background: var(--night); min-height: 44px; height: 100%; }
+.shortcuts a:hover { background: var(--stand); }
+.shortcuts a:hover b { color: var(--amber); }
+.shortcuts a:focus-visible { outline-offset: -3px; }
+.shortcuts svg { width: 26px; height: 26px; stroke: var(--amber); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.shortcuts b { font-size: 16px; }
+.shortcuts span { font-size: 15px; color: var(--mute); line-height: 1.45; }
+@media (max-width: 960px) { .shortcuts { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 520px) { .shortcuts { grid-template-columns: repeat(2, 1fr); } .shortcuts a { padding: 16px 14px; } }
+
+/* ===== 포지션별 1위 줄 ===== */
+.secthead { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 44px 0 6px; }
+.secthead a { font-weight: 600; color: var(--amber); min-height: 44px; display: inline-flex; align-items: center; }
+.rowScroll { display: flex; gap: 22px; overflow-x: auto; padding: 24px 6px 10px; scrollbar-width: thin; }
+.top1 { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }
+.top1 > :global(.pc) { --fs: 13px; }
+.top1 p { font-size: 15px; color: var(--mute); }
+.top1 p b { color: var(--chalk); }
+
+/* ===== 오늘의 팁 ===== */
+.tip { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; margin: 40px 0 56px; padding: 20px 22px; }
+.clock { font-family: var(--cond); font-weight: 800; font-size: 15px; color: #1A1204; background: var(--amber); padding: 6px 10px; border-radius: 6px; line-height: 1.2; text-align: center; }
+.clock b { display: block; font-size: 30px; line-height: 1; }
+.tip h3 { font-size: 16px; font-weight: 700; }
+.tip p { margin-top: 4px; }
+
+@media (max-width: 760px) {
+  .fanwrap { grid-template-columns: minmax(0,1fr); }
+  .fan { height: 250px; }
+  .fan > :global(.pc) { --fs: 12px; }
+}
+@media (max-width: 480px) {
+  .tip { grid-template-columns: 1fr; }
+  .fan > :global(.pc) { --fs: 11px; }
+  .fan { height: 230px; }
+}
