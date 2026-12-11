@@ -11,13 +11,13 @@ export const LOAD_NOTE = `처음 여는 닉네임은 경기 기록을 한 판씩
 /** 불러오지 못했을 때: 다시 시도하는 법과 닉네임 없이 쓸 수 있는 화면. */
 export function LookupHelp({ notFound, retryHref }: { notFound: boolean; retryHref: string }) {
   return (
-    <div className="mt-4 space-y-3 text-[15px] text-white/75 max-w-2xl">
-      {notFound ? <p>{NICK_HOWTO}</p> : <p><a href={retryHref} className="btn-ghost text-white">다시 시도</a></p>}
+    <div className="mt-4 space-y-3 text-mute max-w-2xl">
+      {notFound ? <p>{NICK_HOWTO}</p> : <p><a href={retryHref} className="btn ghost text-chalk">다시 시도</a></p>}
       <p>
         닉네임 없이도 볼 수 있어요:{" "}
-        <Link href="/tier" className="underline underline-offset-4 hover:text-lime">선수 티어</Link>,{" "}
-        <Link href="/player" className="underline underline-offset-4 hover:text-lime">선수 검색</Link>,{" "}
-        <Link href="/enhance" className="underline underline-offset-4 hover:text-lime">육성 계산기</Link>
+        <Link href="/tier" className="underline underline-offset-4 hover:text-amber text-chalk">선수 티어</Link>,{" "}
+        <Link href="/player" className="underline underline-offset-4 hover:text-amber text-chalk">선수 검색</Link>,{" "}
+        <Link href="/enhance" className="underline underline-offset-4 hover:text-amber text-chalk">육성 계산기</Link>
       </p>
     </div>
   );
