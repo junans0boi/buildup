@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupOf, rankRows, rate, tierOfRank } from "./tier";
+import { groupOf, rankRows, rate, teamColorId, tierOfRank } from "./tier";
 
 const row = (id: string, matchCount: number, goal: number, tackle = 0) => ({ id, matchCount, stats: { goal, assist: 0, tackle, block: 0 } });
 
@@ -26,5 +26,8 @@ describe("티어 계산(비공식 기준)", () => {
   it("성공률은 시도가 0이면 null", () => {
     expect(rate(7, 10)).toBe(70);
     expect(rate(0, 0)).toBeNull();
+  });
+  it("팀컬러 id는 양의 정수 문자열만 받는다", () => {
+    expect([teamColorId("2006"), teamColorId("0"), teamColorId("-1"), teamColorId("1e3"), teamColorId(["1"]), teamColorId(undefined)]).toEqual([2006, null, null, null, null, null]);
   });
 });
