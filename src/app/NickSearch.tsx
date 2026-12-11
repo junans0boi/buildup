@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 
-/** 홈 가운데 닉네임 검색. 같은 닉네임으로 전적이나 분석으로 간다(record/SearchForm은 목적지가 하나라 따로 둠). */
-export function NickSearch() {
+/** 홈 히어로의 닉네임 검색. 같은 닉네임으로 전적이나 분석으로 간다(record/SearchForm은 목적지가 하나라 따로 둠). */
+export function NickSearch({ className }: { className?: string }) {
   const router = useRouter();
   return (
     <form
       role="search"
-      className="max-w-xl"
+      className={className}
       onSubmit={(e) => {
         e.preventDefault();
         const nick = String(new FormData(e.currentTarget).get("nick") ?? "").trim();
@@ -16,12 +16,13 @@ export function NickSearch() {
         if (nick) router.push(`/${to}/${encodeURIComponent(nick)}`);
       }}
     >
-      <label htmlFor="home-nick" className="block font-bold text-white/85">FC온라인 닉네임</label>
-      <div className="mt-2 flex flex-wrap sm:flex-nowrap gap-2">
-        <input id="home-nick" name="nick" required autoComplete="off" placeholder="닉네임을 넣어 보세요" className="w-full sm:flex-1 min-w-0 h-14 px-5 bg-white text-ink text-lg" />
-        <button value="record" className="flex-1 sm:flex-none h-14 px-6 bg-lime text-navy font-black text-lg">전적 보기</button>
-        <button value="analysis" className="flex-1 sm:flex-none h-14 px-6 bg-sky text-navy font-black text-lg">분석 보기</button>
-      </div>
+      <label className="field">
+        <span className="sr-only">구단주 닉네임</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9DAABB" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input type="search" name="nick" required autoComplete="off" placeholder="구단주 닉네임 (예: 빌드업초보)" />
+      </label>
+      <button value="record" className="btn pri">전적 보기</button>
+      <button value="analysis" className="btn ghost">분석 보기</button>
     </form>
   );
 }
