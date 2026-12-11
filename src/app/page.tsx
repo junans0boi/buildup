@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { createPool } from "@/db/pool";
 import { PlayerCard } from "@/components/PlayerCard";
+import { Term } from "@/components/Term";
 import { classAbbr } from "@/lib/player/season";
 import { listRankerStats, type TierRow } from "@/lib/tier/queries";
 import { GROUPS, rankRows, SCORE, type GroupKey, type Ranked } from "@/lib/tier/tier";
@@ -13,17 +14,24 @@ const ICON = {
   player: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" /></>,
   squad: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 12h18" /><circle cx="12" cy="12" r="3" /></>,
   tier: <path d="M5 20V10M12 20V4M19 20v-7" />,
+  record: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></>,
   analysis: <path d="M4 19h16M7 15l3-4 3 2 4-6" />,
   enhance: <path d="M12 3v18M6 9l6-6 6 6" />,
+  fun: <><circle cx="12" cy="12" r="9" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" /></>,
+  community: <path d="M4 5h16v11H9l-5 4z" />,
   shop: <><circle cx="12" cy="12" r="8" /><path d="M12 7v10M9 10h4.5a1.5 1.5 0 0 1 0 3H10" /></>,
 };
+// 개편 전 홈 바로가기 8개 + 스쿼드메이커. 이름은 헤더 메뉴와 같게 둔다.
 const SHORTCUTS = [
-  { href: "/player", icon: ICON.player, title: "선수 찾기", desc: "능력치와 포지션별 OVR을 봐요" },
+  { href: "/player", icon: ICON.player, title: "선수 검색", desc: "이름이나 시즌으로 카드를 찾고 포지션별 OVR을 봐요" },
   { href: "/squad", icon: ICON.squad, title: "스쿼드메이커", desc: "급여 315 안에서 11명 짜기" },
-  { href: "/tier", icon: ICON.tier, title: "랭커 티어", desc: "랭커 경기 기록으로 세운 선수 순위" },
-  { href: "/analysis", icon: ICON.analysis, title: "전적 분석", desc: "내 약점을 한 줄로 알려 드려요" },
-  { href: "/enhance", icon: ICON.enhance, title: "강화 계산", desc: "몇 강까지 올릴지 정해요" },
-  { href: "/shop", icon: ICON.shop, title: "현질 계산", desc: "가진 FC로 살 조합을 골라요" },
+  { href: "/record", icon: ICON.record, title: "전적 검색", desc: "최근 경기와 슛 위치를 봐요" },
+  { href: "/analysis", icon: ICON.analysis, title: "플레이 분석", desc: "내 약점과 고치는 법을 알려 줘요" },
+  { href: "/tier", icon: ICON.tier, title: "선수 티어", desc: "랭커가 쓴 카드의 경기 기록" },
+  { href: "/enhance", icon: ICON.enhance, title: "육성 계산기", desc: "강화 확률과 드는 BP를 계산해요" },
+  { href: "/shop", icon: ICON.shop, title: "현질 계산", desc: "상품마다 기댓값을 비교해요" },
+  { href: "/fun", icon: ICON.fun, title: "재미", desc: "상점 연습실과 미니게임" },
+  { href: "/community", icon: ICON.community, title: "커뮤니티", desc: "스쿼드를 공유하고 물어봐요" },
 ];
 
 const TOP_GROUPS: GroupKey[] = ["fw", "mf", "df"]; // 골키퍼는 점수 기준이 없어 뺀다(tier.ts SCORE.gk)
@@ -95,12 +103,18 @@ async function Tops() {
           <ol className={s.fanlist}>
             {groupTop.map((t) => (
               <li key={t.g}>
-                <span>{t.name} <span className="mute">{classAbbr(t.className)}, {t.positionName}</span></span>
+                <span>
+                  <Link href={`/player/${t.spid}`} className="font-bold underline-offset-4 hover:underline">{t.name}</Link>{" "}
+                  <span className="mute">{classAbbr(t.className)}, {t.positionName} · {GROUPS[t.g].label} 1위</span>
+                </span>
                 <span className="text-right"><b className="num">{t.score?.toFixed(2)}</b> <span className="mute">{SCORE[t.g]!.label}</span></span>
               </li>
             ))}
           </ol>
-          {at && <p className="mute">갱신 <span className="num">{kst(new Date(at))}</span></p>}
+          <p className="mute">
+            한 경기 평균이에요.{at && <> 갱신 <span className="num">{kst(new Date(at))}</span>.</>}{" "}
+            <Link href="/tier" className="inline-flex items-center min-h-11 font-semibold text-amber underline underline-offset-4">티어 전체 보기</Link>
+          </p>
         </div>
         <div className={s.fan} role="group" aria-label={`랭커 경기에서 가장 잘한 카드 ${fan.length}장`}>
           {fan.map((t) => card(t))}
@@ -175,9 +189,14 @@ export default function Home() {
           ))}
         </div>
         <div className={s.copy}>
-          <h1 id="h-home">닉네임 하나면<br /><em>지난 경기</em>부터 짚어 드려요</h1>
+          <p className="font-bold text-amber">FC온라인을 막 시작한 구단주를 위한 도우미</p>
+          <h1 id="h-home" className="mt-2">닉네임 하나면<br /><em>지난 경기</em>부터 짚어 드려요</h1>
           <NickSearch className={s.form} />
           <p className={s.hint}>공식경기 1:1 기록을 넥슨 공개 데이터로 불러와요. 로그인은 필요 없어요.</p>
+          <p className={s.hint}>
+            <Term name="OVR" />, <Term name="강화" />, <Term name="팀컬러" />처럼 밑줄 친 말은 눌러 보면 뜻이 나와요.
+            {" "}선수를 찾고 있나요? <Link href="/player" className="underline underline-offset-4 hover:text-chalk">선수 이름으로 찾기</Link>
+          </p>
         </div>
       </section>
 

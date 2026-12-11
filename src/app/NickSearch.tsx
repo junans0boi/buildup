@@ -16,11 +16,11 @@ export function NickSearch({ className }: { className?: string }) {
         if (nick) router.push(`/${to}/${encodeURIComponent(nick)}`);
       }}
     >
-      <label className="field">
-        <span className="sr-only">구단주 닉네임</span>
+      <label htmlFor="home-nick" className="basis-full font-bold">FC온라인 닉네임</label>
+      <div className="field">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9DAABB" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input type="search" name="nick" required autoComplete="off" placeholder="구단주 닉네임 (예: 빌드업초보)" />
-      </label>
+        <input id="home-nick" type="search" name="nick" required autoComplete="off" placeholder="구단주 닉네임 (예: 빌드업초보)" />
+      </div>
       <button value="record" className="btn pri">전적 보기</button>
       <button value="analysis" className="btn ghost">분석 보기</button>
     </form>
