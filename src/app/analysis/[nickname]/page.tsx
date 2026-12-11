@@ -130,7 +130,7 @@ function Analysis({ nickname, count, data }: { nickname: string; count: number; 
         <div className="rc-l3-k"><span className="num">LV {profile.level}</span><small>구단주 레벨</small></div>
         <div className="rc-l3-b">
           <h1>{profile.nickname}<span className="sr-only">의 플레이 분석</span></h1>
-          <p>최근 공식경기 {sum.total}판</p>
+          <p>플레이 분석, 최근 공식경기 {sum.total}판</p>
         </div>
         <div className="rc-l3-t">플레이 분석</div>
       </div>
