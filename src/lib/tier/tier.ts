@@ -52,3 +52,9 @@ export function rankRows<T extends { matchCount: number; stats: Stats }>(rows: T
 
 /** 0으로 나누면 null. 화면에서 "–"로 보여 준다. */
 export const rate = (success: number, tries: number) => (tries > 0 ? Math.round((success / tries) * 100) : null);
+
+/** 랭커 통계의 넥슨 포지션(RS·LCB·RDM…) → 데이터센터 position_ovr 키(ST·CB·CDM…). */
+const OVR_KEY: Record<string, string> = { LS: "ST", RS: "ST", LCB: "CB", RCB: "CB", LDM: "CDM", RDM: "CDM", LCM: "CM", RCM: "CM", LAM: "CAM", RAM: "CAM" };
+export const ovrKey = (positionName: string) => OVR_KEY[positionName] ?? positionName;
+/** 그 자리 1강 OVR. 데이터센터에 없으면 null. */
+export const ovrAt = (positionOvr: Record<string, number> | null, positionName: string) => positionOvr?.[ovrKey(positionName)] ?? null;
