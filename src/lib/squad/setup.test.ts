@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankSetup, coachPatch, enforce, planFor, setCount, setMax, stepTrain, traitIcon, traitsFor, trainDelta, usedSlots } from "./setup";
+import { blankSetup, coachPatch, enforce, recoFor, planFor, setCount, setMax, stepTrain, traitIcon, traitsFor, trainDelta, usedSlots } from "./setup";
 
 describe("슬롯 규칙", () => {
   it("10강 이하 5칸(코치 3·신규특성·특성), 11강부터 11강 특성 1칸 추가", () => {
@@ -52,5 +52,34 @@ describe("특성 목록", () => {
     expect(traitsFor("coach", "GK").every((t) => t.gk)).toBe(true);
     expect(traitsFor("gold", "ST").some((t) => t.name === "아크로바틱 피니셔")).toBe(true);
     expect(traitsFor("trait", "ST").some((t) => t.name.startsWith("GK"))).toBe(false);
+  });
+});
+
+describe("빌드업 기준 추천표", () => {
+  const ALL = ["ST", "CF", "LF", "RF", "LW", "RW", "CAM", "LM", "RM", "CM", "CDM", "LWB", "RWB", "LB", "RB", "CB", "GK"] as const;
+  it("모든 자리·경기 종류에서 그 자리에 고를 수 있는 이름만 3개씩 추천한다", () => {
+    for (const pos of ALL) for (const mode of ["pub", "mgr"] as const) for (const kind of ["coach", "gold"] as const) {
+      const names = new Set(traitsFor(kind, pos).map((t) => t.name)), r = recoFor(pos, mode, kind, []);
+      expect(r).toHaveLength(3);
+      for (const x of r) expect(names.has(x.name), `${pos} ${mode} ${x.name}`).toBe(true);
+    }
+  });
+  it("이미 가진 특성은 건너뛰고 다음 순위를 고른다", () => {
+    const first = recoFor("ST", "pub", "gold", [])[0].name;
+    const r = recoFor("ST", "pub", "gold", [first]);
+    expect(r.map((x) => x.name)).not.toContain(first);
+    expect(r).toHaveLength(3);
+  });
+  it("11강 특성 추천은 3칸에 넣은 코치와 겹치지 않는다", () => {
+    for (const pos of ALL) for (const mode of ["pub", "mgr"] as const) {
+      const combo = recoFor(pos, mode, "coach", []).map((x) => x.name);
+      const c11 = recoFor(pos, mode, "coach", combo);
+      expect(c11.length).toBeGreaterThan(0);
+      for (const x of c11) expect(combo).not.toContain(x.name);
+    }
+  });
+  it("풀백은 자기 쪽 측면 수비 강화", () => {
+    expect(recoFor("LB", "pub", "coach", [])[0].name).toBe("좌측 수비 강화");
+    expect(recoFor("RWB", "mgr", "coach", [])[0].name).toBe("우측 수비 강화");
   });
 });

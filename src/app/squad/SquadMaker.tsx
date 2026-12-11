@@ -8,12 +8,12 @@ import { bigNum } from "@/lib/format";
 import type { OvrPosition } from "@/lib/ovr";
 import type { PriceView } from "@/lib/price/actions";
 import type { SquadCard } from "@/lib/squad/queries";
-import { blankSetup, enforce, planFor, sameTrain, setCount, setMax, TRAIN_MODES, TRAIT_DESC, unlock11, usedSlots, type Setup, type TrainMode } from "@/lib/squad/setup";
+import { blankSetup, coachPatch, enforce, recoFor, planFor, sameTrain, setCount, setMax, TRAIN_MODES, TRAIT_DESC, unlock11, usedSlots, type Setup, type TrainMode } from "@/lib/squad/setup";
 import { communityHref, FORMATIONS, PAY_CAP, parseSquad, playersParam, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
 import { trainingSlots } from "@/lib/squad/training";
 import { cardOf } from "./actions";
 import { PickModal } from "./PickModal";
-import { PlayerModal, type Tab } from "./PlayerModal";
+import { PlayerModal, type Patch, type Tab } from "./PlayerModal";
 import { Basis, isPref, lcls, LvBadge, LvGrid, ovrOf, PREF_NAME, PrefSeg, rankerOf, short, TraitIcon, useCached, useStored, type Member, type Pref } from "./ui";
 
 const SETUPS_KEY = "buildup.squad.setups";
@@ -64,7 +64,8 @@ function Maker(props: Props) {
   const [show, setShow] = useStored("buildup.squad.show", SHOW0, isShow);
   const [pref, setPref] = useStored<Pref>("buildup.squad.pref", "pub", isPref);
   const [copied, setCopied] = useState(false);
-  const recoRef = useRef<HTMLDivElement>(null);
+  const [pop, setPop] = useState(false);
+  const popRef = useRef<HTMLDivElement>(null);
   const slots = FORMATIONS[formation];
   // 시세는 선발 11명만 받는다(구단가치 합계도 선발 기준)
   const prices = usePrices(players.flatMap((m) => (m ? [[m.spid, m.lv] as [number, number]] : [])));
@@ -90,9 +91,12 @@ function Maker(props: Props) {
     return () => { on = false; };
   }, [players, bench, cards]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (modal) closeModal(); else { setSel(null); setLvOpen(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (modal) closeModal(); else if (pop) { setPop(false); setLvOpen(false); } else { setSel(null); setLvOpen(false); } };
+    // 카드 메뉴 바깥을 누르면 메뉴만 닫는다(오른쪽 추천 패널은 그대로)
+    const onDown = (e: PointerEvent) => { const t = e.target as Element; if (pop && !modal && !popRef.current?.contains(t) && !t.closest(".sq-slot")) { setPop(false); setLvOpen(false); } };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
   });
 
   const posOf = (i: number) => slots[i].pos;
@@ -119,12 +123,9 @@ function Maker(props: Props) {
     setLvOpen(false);
     setFlash(r.notes.join(", "));
   };
-  const select = (i: number | null) => {
-    setSel(i); setLvOpen(false); setFlash("");
-    // 좁은 화면은 추천 패널이 경기장 아래라 그쪽으로 데려간다
-    if (i !== null && matchMedia("(max-width: 1000px)").matches) requestAnimationFrame(() => recoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
-  const openPlayer = (i: number, tab: Tab) => { setSel(i); setLvOpen(false); setFlash(""); setModal({ kind: "player", i, tab }); };
+  const select = (i: number | null) => { setSel(i); setPop(i !== null); setLvOpen(false); setFlash(""); };
+  const openPlayer = (i: number, tab: Tab) => { setSel(i); setPop(false); setLvOpen(false); setFlash(""); setModal({ kind: "player", i, tab }); };
+  const removeAt = (i: number) => { setPlayers((ps) => ps.map((m, j) => (j === i ? null : m))); setSel(null); setPop(false); };
   const bulk = (mode: TrainMode | "clear") => setPlayers((ps) => ps.map((m, i) => (m ? { ...m, train: mode === "clear" ? {} : planFor(posOf(i), m.lv, mode) } : m)));
   const changeFormation = (f: string) => { setFormation(f); setSel(null); setPlayers((ps) => FORMATIONS[f].map((_, i) => ps[i] ?? null)); };
   const reset = () => { if (confirm("스쿼드, 세팅, 후보를 모두 비울까요?")) { setPlayers(slots.map(() => null)); setBench(Array(BENCH).fill(null)); setSel(null); } };
@@ -174,6 +175,7 @@ function Maker(props: Props) {
 
         <div className="sq-grid mt-5">
           <section aria-label="내 스쿼드" className="min-w-0">
+            <div className="sq-pitchbox">
             <div className={`sq-pitch ${show.lv ? "" : "sq-nolv"}`}>
               <div className="sq-turf" aria-hidden="true">
                 <svg viewBox="0 0 680 1050" preserveAspectRatio="none" fill="none" stroke="rgba(242,245,247,.62)" strokeWidth="4">
@@ -204,7 +206,7 @@ function Maker(props: Props) {
                   return (
                     <button type="button" key={i} style={style} className="sq-slot" aria-pressed={sel === i}
                       aria-label={`${s.pos} ${c?.name ?? ""} ${m.lv}강 OVR ${o ?? "-"}, 세팅 ${setCount(m)}개, 집중훈련 ${n}칸, 추천 보기`}
-                      onClick={() => select(sel === i ? null : i)}>
+                      onClick={() => select(sel === i && pop ? null : i)}>
                       <PlayerCard decorative spid={m.face ?? m.spid} name={c?.name ?? ""} pos={s.pos} ovr={o ?? 0} lv={m.lv} pay={show.pay ? c?.ability?.pay ?? null : null} season={season(c)} />
                       <span className="sq-name">{short(c?.name ?? "")}</span>
                       {(show.set && setCount(m) > 0) || n > 0 || show.price ? (
@@ -218,6 +220,37 @@ function Maker(props: Props) {
                   );
                 })}
               </div>
+            </div>
+            {pop && sel !== null && selM && selCard && (() => {
+              const s = slots[sel], y = disp(s.y), below = y <= 55;
+              // 경기장은 5:6이라 폭 11% = 높이 9.2%. 카드 반 높이만큼 비켜서 띄운다
+              const at = { left: `clamp(4px, calc(${s.x}% - 146px), calc(100% - 296px))`, ...(below ? { top: `${y + 9.2}%` } : { bottom: `${100 - y + 9.2}%` }) };
+              const sc = selCard.ability;
+              return (
+                <div ref={popRef} className="sq-pop" style={at} role="dialog" aria-label={`${selCard.name} 메뉴`}>
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1"><p className="font-bold truncate">{selCard.name}</p>
+                      <p className="text-[13px] text-mute num">{s.pos} OVR {ovr(sel) ?? "-"}, 세팅 {setCount(selM)}/{setMax(selM.lv)}, 집훈 {usedSlots(selM.train)}/{trainingSlots(selM.lv)}</p></div>
+                    <LvBadge lv={selM.lv} open={lvOpen} onToggle={() => setLvOpen((v) => !v)} />
+                  </div>
+                  {lvOpen && <LvGrid lv={selM.lv} onPick={(n) => setLv(sel, n)} />}
+                  <div className="mt-2 flex flex-wrap gap-1" aria-label="적용한 세팅">
+                    {selM.coach.map((v, i) => <Cell key={i} v={v} title={`훈련코치 ${i + 1}`} lock={false} />)}
+                    <Cell v={selM.c11} title="11강 특성" lock={!unlock11(selM.lv)} /><Cell v={selM.gold} title="신규특성" lock={false} /><Cell v={selM.trait} title="특성" lock={false} />
+                  </div>
+                  {flash && <p className="mt-2 text-[13px] text-amber">{flash}</p>}
+                  <div className="sq-pop-grid mt-3">
+                    {([["stat", "능력치"], ["face", "미페"], ["trait", "특성"], ["gold", "신규특성"], ["coach", "훈련코치"], ["train", "집중훈련"]] as [Tab, string][]).map(([t, l]) => (
+                      <button type="button" key={t} disabled={!sc} onClick={() => openPlayer(sel, t)}>{l}</button>
+                    ))}
+                    <button type="button" onClick={() => { setPop(false); setModal({ kind: "pick", where: "xi", i: sel }); }}>바꾸기</button>
+                    <button type="button" className="warn" onClick={() => removeAt(sel)}>빼기</button>
+                  </div>
+                  {!sc && <p className="mt-2 text-[13px] text-mute">능력치를 아직 모으지 않은 카드라 세팅을 열 수 없어요.</p>}
+                  <button type="button" className="sm:hidden mt-3 w-full min-h-11 rounded-lg border border-rule font-bold" onClick={() => { setPop(false); setLvOpen(false); }}>닫기</button>
+                </div>
+              );
+            })()}
             </div>
 
             <section className="mt-4" aria-label="후보">
@@ -281,12 +314,12 @@ function Maker(props: Props) {
               </div>
             </div>
 
-            <div className="box sq-reco" ref={recoRef} aria-live="polite">
+            <div className="box sq-reco" aria-live="polite">
               {sel !== null && selM && selCard ? (
                 <Reco pref={pref} setPref={setPref} m={selM} card={selCard} price={priceOf(selM)} pos={posOf(sel)} ovr={ovr(sel)} lvOpen={lvOpen} flash={flash}
                   toggleLv={() => setLvOpen((v) => !v)} setLv={(n) => setLv(sel, n)} open={(t) => openPlayer(sel, t)}
-                  train={(train) => setMember(sel, (x) => ({ ...x, train }))}
-                  swap={() => setModal({ kind: "pick", where: "xi", i: sel })} remove={() => { setPlayers((ps) => ps.map((m, j) => (j === sel ? null : m))); setSel(null); }} close={() => setSel(null)} />
+                  train={(train) => setMember(sel, (x) => ({ ...x, train }))} patch={(q) => { setFlash(""); setMember(sel, (x) => ({ ...x, ...(typeof q === "function" ? q(x) : q) })); }}
+                  swap={() => setModal({ kind: "pick", where: "xi", i: sel })} remove={() => removeAt(sel)} close={() => setSel(null)} />
               ) : (
                 <>
                   <h2 className="font-bold text-[19px]">선수 추천</h2>
@@ -333,7 +366,7 @@ function Maker(props: Props) {
 
 interface RecoProps {
   pref: Pref; setPref: (v: Pref) => void; m: Member; card: SquadCard; price: PriceView; pos: OvrPosition; ovr: number | null; lvOpen: boolean; flash: string;
-  toggleLv: () => void; setLv: (n: number) => void; open: (t: Tab) => void; train: (t: Setup["train"]) => void; swap: () => void; remove: () => void; close: () => void;
+  toggleLv: () => void; setLv: (n: number) => void; open: (t: Tab) => void; train: (t: Setup["train"]) => void; patch: Patch; swap: () => void; remove: () => void; close: () => void;
 }
 
 const Cell = ({ v, title, lock }: { v: string | null; title: string; lock: boolean }) => v
@@ -342,8 +375,9 @@ const Cell = ({ v, title, lock }: { v: string | null; title: string; lock: boole
 
 /** 오른쪽 추천 패널(시안 D 구조). 놓은 선수 카드 + 세팅 열기 + 획득 특성·훈련코치·집중훈련 추천. */
 function Reco(p: RecoProps) {
-  const { m, card, pos } = p, a = card.ability, open11 = unlock11(m.lv);
+  const { m, card, pos } = p, a = card.ability, open11 = unlock11(m.lv), own = a?.traits ?? [];
   const rk = useCached(`${pos}|${p.pref}`, rankerOf);
+  const combo = recoFor(pos, p.pref, "coach", []).map((r) => r.name);
   const at = (train: Setup["train"]) => ovrOf(card, { ...m, train }, pos, true);
   const plans = Object.fromEntries((Object.keys(TRAIN_MODES) as TrainMode[]).map((k) => [k, planFor(pos, m.lv, k)])) as Record<TrainMode, Setup["train"]>;
   const matched = (Object.keys(plans) as TrainMode[]).find((k) => sameTrain(plans[k], m.train));
@@ -383,25 +417,31 @@ function Reco(p: RecoProps) {
         <div className="flex items-center gap-1.5 mb-3"><span className="text-[13px] text-mute w-[64px]">지금 칸</span>
           <Cell v={m.c11} title="11강 특성" lock={!open11} /><Cell v={m.gold} title="신규특성" lock={false} /><Cell v={m.trait} title="특성" lock={false} /></div>
         {!rk ? <p className="text-mute">불러오는 중이에요.</p> : rk.total === 0 ? <p className="text-mute">{PREF_NAME[p.pref]} 랭커 데이터를 아직 모으지 못했어요.</p> : (
-          <ol>
-            {rk.traits.slice(0, 3).map((r) => { const pct = Math.round((r.n / rk.total) * 100); return (
-              <li key={r.trait}>
-                <button type="button" className="sq-rrow" disabled={!a} onClick={() => p.open("trait")} aria-label={`${r.trait}, 랭커 카드 ${rk.total}장 중 ${r.n}장(${pct}%), 특성 고르기 열기`}>
+          <>
+            <ol>
+              {rk.traits.filter((r) => !own.includes(r.trait)).slice(0, 3).map((r) => { const pct = Math.round((r.n / rk.total) * 100), on = m.trait === r.trait; return (
+                <li key={r.trait} className="sq-rrow">
                   <b className="flex items-center gap-2 min-w-0"><TraitIcon name={r.trait} px={24} /><span className="truncate">{r.trait}</span></b>
-                  <span className="sq-rate"><i style={{ "--w": `${pct}%` } as React.CSSProperties} />{pct}%</span>
+                  <span className="flex items-center gap-2"><span className="sq-rate"><i style={{ "--w": `${pct}%` } as React.CSSProperties} />{pct}%</span>
+                    <button type="button" className={`abtn ${on ? "on" : ""}`} disabled={!a} onClick={() => p.patch({ trait: on ? null : r.trait })} aria-label={`${r.trait} ${on ? "빼기" : "특성 칸에 적용"}`}>{on ? "적용됨 ✕" : "적용"}</button></span>
                   {TRAIT_DESC[r.trait] && <p>{TRAIT_DESC[r.trait][0]}</p>}
-                </button>
-              </li>); })}
-          </ol>
+                </li>); })}
+            </ol>
+            {rk.traits.some((r) => own.includes(r.trait)) && <p className="note opacity-70">이미 있음(추천에서 뺐어요): {rk.traits.filter((r) => own.includes(r.trait)).map((r) => r.trait).join(", ")}</p>}
+          </>
         )}
         <p className="note">{rk?.total ? `${PREF_NAME[p.pref]} 랭커 카드 ${rk.total}장이 원래 가진 특성을 센 값이에요. ` : ""}랭커가 직접 고른 특성 비율은 아직 모으지 못했어요.</p>
       </section>
 
       <section>
-        <h3>훈련코치 <small>랭커 조합</small> <Basis k="none" /></h3>
+        <h3>훈련코치 <small>{PREF_NAME[p.pref]} 추천 조합</small> <Basis k="un" /></h3>
         <div className="flex items-center gap-1.5"><span className="text-[13px] text-mute w-[64px]">지금 칸</span>
           {m.coach.map((v, i) => <Cell key={i} v={v} title={`훈련코치 ${i + 1}`} lock={false} />)}</div>
-        <p className="note">랭커 선택 데이터를 아직 모으지 못했어요. 직접 골라 주세요.</p>
+        <div className="flex items-center gap-1.5 mt-2"><span className="text-[13px] text-mute w-[64px]">추천</span>
+          {combo.map((t) => <Cell key={t} v={t} title="추천 훈련코치" lock={false} />)}
+          {combo.every((t) => m.coach.includes(t)) ? <span className="tag own ml-auto">적용됨</span>
+            : <button type="button" className="abtn ml-auto" disabled={!a} onClick={() => p.patch((x) => coachPatch(x, [...combo]))}>이 조합 적용</button>}</div>
+        <p className="note">빌드업이 정한 기준이에요. 랭커 선택 데이터를 모으면 실제 순위로 바뀌어요.</p>
         <button type="button" className="btn ghost mt-2 w-full" disabled={!a} onClick={() => p.open("coach")}>훈련코치 고르기</button>
       </section>
 
