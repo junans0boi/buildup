@@ -49,13 +49,13 @@
   --night: #0D1420; --stand: #16202E; --stand2: #1D2A3B; --rule: #2A384C; --grass: #1E5A35;
   --amber: #FFB23F; --chalk: #F2F5F7; --mute: #9DAABB; --warn: #FF5A5F;
   --fw: #FF7A6B; --mf: #5BD68E; --df: #5AA9FF; --gk: #F4D35E;
-  --e1: #6B7A8C; --e2: #C98A5B; --e5: #C9D2DC; --e8: #FFC83D;
+  --e1: #6B7A8C; --e2: #C98A5B; --e5: #C9D2DC; --e8: #FFC83D; --e11: #A8E6F2;
   --cond: var(--font-saira), "Pretendard Variable", Pretendard, sans-serif;
   /* 개편 중 임시: 예전 CSS 변수 이름 */
   --navy: var(--stand); --navy-2: var(--stand2); --bg: var(--night); --ink: var(--chalk); --muted: var(--mute);
   --line: var(--rule); --lime: var(--amber); --lime-ink: var(--amber); --sky: var(--df);
   --pos-fw: var(--fw); --pos-mf: var(--mf); --pos-df: var(--df); --pos-gk: var(--gk);
-  --g-bronze: var(--e2); --g-silver: var(--e5); --g-gold: var(--e8); --g-plat: var(--e8);
+  --g-bronze: var(--e2); --g-silver: var(--e5); --g-gold: var(--e8); --g-plat: var(--e11);
 }
 
 html { background: var(--night); color: var(--chalk); color-scheme: dark; }
@@ -99,6 +99,7 @@ body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; fo
 .pc.bronze { --m1: #EDC19C; --m2: #6E4224; --m3: var(--e2); --pc-ink: #1E120A; }
 .pc.silver { --m1: #F7F9FB; --m2: #6E7987; --m3: var(--e5); --pc-ink: #14181D; }
 .pc.gold { --m1: #FFEDB0; --m2: #8A6212; --m3: var(--e8); --pc-ink: #1F1604; }
+.pc.plat { --m1: #F4FCFF; --m2: #3F6F7E; --m3: var(--e11); --pc-ink: #0C1E24; }
 .pc-frame, .pc-in { position: absolute; clip-path: polygon(0 1.3em, 1.3em 0, 100% 0, 100% calc(100% - 1.3em), calc(100% - 1.3em) 100%, 0 100%); }
 .pc-frame { inset: 0; overflow: hidden; background: linear-gradient(155deg, var(--m1) 0%, var(--m3) 22%, var(--m2) 48%, var(--m3) 70%, var(--m1) 86%, var(--m2) 100%); }
 .pc-in { inset: .26em; clip-path: polygon(0 1.2em, 1.2em 0, 100% 0, 100% calc(100% - 1.2em), calc(100% - 1.2em) 100%, 0 100%);
@@ -126,8 +127,8 @@ a.pc { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .pc { transition: transform .18s ease; }
   a.pc:hover { transform: translateY(-.3em); }
-  .pc.gold .pc-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.5) 48%, transparent 60%); transform: translateX(-120%); transition: transform .7s ease; }
-  .pc.gold:hover .pc-frame::after { transform: translateX(120%); }
+  .pc.gold .pc-frame::after, .pc.plat .pc-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.5) 48%, transparent 60%); transform: translateX(-120%); transition: transform .7s ease; }
+  .pc.gold:hover .pc-frame::after, .pc.plat:hover .pc-frame::after { transform: translateX(120%); }
 }
 
 /* ===== 아래는 예전 공통 스타일을 새 색으로 다시 입힌 것 (개편 중 임시, 화면 세션이 새 부품으로 바꾸면 지운다) ===== */
@@ -163,10 +164,10 @@ a.pc { cursor: pointer; }
 
 .cls { display: inline-block; padding: 0 6px; border: 1.5px solid currentColor; border-radius: 4px; font: 700 13px/1.6 var(--cond); letter-spacing: .02em; }
 
-/* 강화 배지: 1강 회색, 2~4 동, 5~7 은, 8+ 금 (ability.ts gradeClass의 plat(11+)도 금) */
+/* 강화 배지: 1강 회색, 2~4 동, 5~7 은, 8~10 금, 11+ 백금 */
 .grade { display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 4px; font: 800 14px/1 var(--cond); color: var(--chalk); background: var(--e1); }
 .grade.bronze { background: var(--e2); color: #1E120A; } .grade.silver { background: var(--e5); color: #14181D; }
-.grade.gold, .grade.plat { background: var(--e8); color: #1F1604; }
+.grade.gold { background: var(--e8); color: #1F1604; } .grade.plat { background: var(--e11); color: #0C1E24; }
 
 /* 예전 스쿼드 카드·피치 (스쿼드 세션이 새 경기장·PlayerCard로 바꾼다) */
 .pcard {

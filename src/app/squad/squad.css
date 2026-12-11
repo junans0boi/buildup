@@ -118,7 +118,7 @@
 .sqm .g0 { --gc: var(--e1); --gt: var(--chalk); }
 .sqm .g1 { --gc: var(--e2); --gt: #1E120A; }
 .sqm .g2 { --gc: var(--e5); --gt: #14181D; }
-.sqm .g3, .sqm .g4 { --gc: var(--e8); --gt: #1F1604; }
+.sqm .g3 { --gc: var(--e8); --gt: #1F1604; } .sqm .g4 { --gc: var(--e11); --gt: #0C1E24; }
 .sqm .gb { font-family: var(--cond); font-weight: 800; background: var(--gc); color: var(--gt); }
 .sqm .lvbadge { min-height: 44px; min-width: 72px; padding: 0 12px; border-radius: 8px; border: 2px solid transparent; }
 .sqm .lvbadge[aria-expanded="true"] { border-color: var(--chalk); }

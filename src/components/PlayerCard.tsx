@@ -7,7 +7,7 @@ import { posKind } from "../lib/player/ability";
 
 const ACTION = (spid: number) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${spid}.png`;
 /** 강화 금속색: 2~4 동, 5~7 은, 8+ 금, 1강은 기본(회색). */
-export const metalOf = (lv: number) => (lv >= 8 ? "gold" : lv >= 5 ? "silver" : lv >= 2 ? "bronze" : "");
+export const metalOf = (lv: number) => (lv >= 11 ? "plat" : lv >= 8 ? "gold" : lv >= 5 ? "silver" : lv >= 2 ? "bronze" : "");
 
 export interface PlayerCardProps {
   spid: number;

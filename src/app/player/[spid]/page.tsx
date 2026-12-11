@@ -18,7 +18,7 @@ const when = (d: Date) =>
   new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(d);
 
 // 강화 단계 버튼 테두리 금속색(목업 ENC, PlayerCard metalOf와 같은 구간)
-const metalVar = (n: number) => (n >= 8 ? "var(--e8)" : n >= 5 ? "var(--e5)" : n >= 2 ? "var(--e2)" : "var(--e1)");
+const metalVar = (n: number) => (n >= 11 ? "var(--e11)" : n >= 8 ? "var(--e8)" : n >= 5 ? "var(--e5)" : n >= 2 ? "var(--e2)" : "var(--e1)");
 
 function AbilitySection({ a, lv }: { a: Ability; lv: number }) {
   const bonus = enhanceBonus(lv);
