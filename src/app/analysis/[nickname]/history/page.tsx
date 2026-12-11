@@ -12,7 +12,7 @@ import { MATCH_TYPES, formatMatchDate, pickSides } from "@/lib/record/stats";
 import { LookupHelp } from "../../../record/LookupHelp";
 import { Pitch } from "../../../record/Pitch";
 import { SearchForm } from "../../../record/SearchForm";
-import "../../../record/record.css"; // 경기 종류 탭(.type-tab)을 전적 화면과 같이 쓴다
+import "../../../record/record.css"; // 자막 판·막대 등 전적 화면과 같은 모양을 쓴다
 
 export const metadata: Metadata = { title: "스쿼드 히스토리 - 빌드업" };
 
@@ -58,7 +58,7 @@ type Loaded = Awaited<ReturnType<typeof load>>;
 
 export default function HistoryPage({ params, searchParams }: PageProps<"/analysis/[nickname]/history">) {
   return (
-    <main>
+    <main className="max-w-page mx-auto px-5 pt-7 pb-14">
       <Suspense fallback={<Shell nickname="" note={`최근 경기 ${COUNT}판을 모으는 중이에요. 처음 보는 닉네임은 30초쯤 걸려요.`} />}>
         <Result params={params} searchParams={searchParams} />
       </Suspense>
@@ -86,13 +86,11 @@ async function Result({ params, searchParams }: Pick<PageProps<"/analysis/[nickn
 
 function Shell({ nickname, note, help }: { nickname: string; note: string; help?: { notFound: boolean; retryHref: string } }) {
   return (
-    <section className="band band-cut">
-      <div className="max-w-page mx-auto px-5 pt-10 pb-20">
-        <SearchForm defaultValue={nickname} base="/analysis" suffix="/history" button="스쿼드 보기" />
-        <p className="mt-8 text-lg font-bold" role="status">{note}</p>
-        {help && <LookupHelp {...help} />}
-      </div>
-    </section>
+    <>
+      <SearchForm defaultValue={nickname} base="/analysis" suffix="/history" button="스쿼드 보기" />
+      <p className="mt-8 text-lg font-bold" role="status">{note}</p>
+      {help && <LookupHelp {...help} />}
+    </>
   );
 }
 
@@ -113,40 +111,42 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
 
   return (
     <>
-      <section className="band band-cut">
-        <div className="max-w-page mx-auto px-5 pt-10 pb-16">
-          <SearchForm defaultValue={nickname} base="/analysis" suffix="/history" button="스쿼드 보기" />
-          <h1 className="mt-8 text-[30px] sm:text-[44px] leading-tight font-black tracking-tight break-all">{profile.nickname}의 스쿼드 히스토리</h1>
-          <div className="mt-6 border-l-4 border-lime bg-white/5 px-5 py-4 max-w-2xl">
-            <p className="text-lg font-bold">{headline}</p>
-          </div>
-          <div className="mt-8 flex flex-wrap" role="navigation" aria-label="경기 종류">
-            {MATCH_TYPES.map((t) => (
-              <Link key={t.id} href={`/analysis/${encodeURIComponent(nickname)}/history?type=${t.id}`} className="type-tab" aria-current={t.id === type ? "page" : undefined}>
-                {t.label}
-              </Link>
-            ))}
-          </div>
-          <p className="mt-4 text-[15px] text-white/70">
-            상대 닉네임을 넣으면 상대가 요즘 세우는 선발과 <Term name="포메이션" />을 미리 볼 수 있어요.{" "}
-          </p>
-          <p className="mt-4 flex flex-wrap gap-3">
-            <Link href={`/analysis/${encodeURIComponent(nickname)}`} className="btn-ghost text-white">플레이 분석</Link>
-            <Link href={`/record/${encodeURIComponent(nickname)}?type=${type}`} className="btn-ghost text-white">경기별 전적</Link>
-          </p>
+      <SearchForm defaultValue={nickname} base="/analysis" suffix="/history" button="스쿼드 보기" />
+      <div className="rc-l3 mt-8">
+        <div className="rc-l3-k"><span className="num">LV {profile.level}</span><small>구단주 레벨</small></div>
+        <div className="rc-l3-b">
+          <h1>{profile.nickname}<span className="sr-only">의 스쿼드 히스토리</span></h1>
+          <p>최근 {label} {games}판의 선발</p>
         </div>
-      </section>
+        <div className="rc-l3-t">스쿼드 히스토리</div>
+      </div>
+      <p className="rc-lead mt-6 max-w-3xl">{headline}</p>
+      <nav className="mt-5 flex flex-wrap gap-2" aria-label="경기 종류">
+        {MATCH_TYPES.map((t) => (
+          <Link key={t.id} href={`/analysis/${encodeURIComponent(nickname)}/history?type=${t.id}`} className="chip" aria-current={t.id === type ? "page" : undefined}>
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      <p className="mt-4 text-mute">
+        상대 닉네임을 넣으면 상대가 요즘 세우는 선발과 <Term name="포메이션" />을 미리 볼 수 있어요.
+      </p>
+      <p className="mt-4 flex flex-wrap gap-2">
+        <Link href={`/analysis/${encodeURIComponent(nickname)}`} className="btn ghost">플레이 분석</Link>
+        <Link href={`/record/${encodeURIComponent(nickname)}?type=${type}`} className="btn ghost">경기별 전적</Link>
+      </p>
 
-      <div className="max-w-page mx-auto px-5 pt-8 pb-16 space-y-10">
-        <p className="text-[15px] text-muted">
+      <div className="mt-8 space-y-8">
+        <p className="text-mute">
           최근 {label} <span className="num">{played.length + skipped}</span>판 중 선발 11명을 읽을 수 있는 <span className="num">{games}</span>판을 봤어요
           {played.length + skipped - games > 0 && `(상대 기록이 없거나 몰수로 선수 기록이 빈 ${played.length + skipped - games}판은 뺐어요)`}. 선발 선수 카드나 <Term name="강화" />가 바뀔 때마다 새 기간으로 나눴어요. 자리만 옮긴 것은 같은 스쿼드로 보고 포메이션에서 따로 셌어요.
         </p>
 
         {periods.length > 0 && (
-          <section className="panel p-6" aria-labelledby="now-h">
-            <h2 id="now-h" className="panel-head text-xl">지금 쓰는 선발</h2>
-            <p className="mt-1 text-[15px] text-muted">가장 최근 경기({formatMatchDate(periods[0].to)})의 선발이에요. 위가 공격, 아래가 골키퍼예요.</p>
+          <section className="rc-panel" aria-labelledby="now-h">
+            <header><h2 id="now-h">지금 쓰는 선발</h2></header>
+            <div className="p-5">
+            <p className="text-mute">가장 최근 경기({formatMatchDate(periods[0].to)})의 선발이에요. 위가 공격, 아래가 골키퍼예요.</p>
             <div className="mt-5 grid md:grid-cols-[1fr_280px] gap-8">
               <Pitch starters={periods[0].starters} name={name} positionNames={positionNames} />
               <div>
@@ -159,64 +159,67 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-[15px] text-muted">포메이션은 선발 포지션으로 센 추정이에요(비공식). 팀 전술·개인 전술 값은 Open API에 없어 보여 드리지 못해요.</p>
+                <p className="mt-3 text-mute">포메이션은 선발 포지션으로 센 추정이에요(비공식). 팀 전술·개인 전술 값은 Open API에 없어 보여 드리지 못해요.</p>
                 <Link
                   href={`/community/new?${new URLSearchParams({ f: [...periods[0].formations].sort((a, b) => b.count - a.count)[0]?.name ?? "", spids: periods[0].starters.map((s) => s.spId).join(",") })}`}
-                  className="mt-4 btn-ghost"
+                  className="mt-4 btn ghost"
                 >
                   이 선발을 커뮤니티에 공유
                 </Link>
               </div>
             </div>
+            </div>
           </section>
         )}
 
         {periods.length > 1 && (
-          <section className="panel p-6" aria-labelledby="best-h">
-            <h2 id="best-h" className="panel-head text-xl">선발 조합별 승률</h2>
-            <p className="mt-1 text-[15px] text-muted">같은 선발(카드·강화)로 {MIN_LINEUP_GAMES}판 넘게 한 조합만 승률 순으로 3개까지 보여 드려요. 판 수가 적으면 운이 크게 섞여요.</p>
+          <section className="rc-panel" aria-labelledby="best-h">
+            <header><h2 id="best-h">선발 조합별 승률</h2></header>
+            <div className="p-5">
+            <p className="text-mute">같은 선발(카드·강화)로 {MIN_LINEUP_GAMES}판 넘게 한 조합만 승률 순으로 3개까지 보여 드려요. 판 수가 적으면 운이 크게 섞여요.</p>
             {best.length === 0 ? (
-              <p className="mt-4 text-muted">{MIN_LINEUP_GAMES}판 이상 쓴 선발이 아직 없어요.</p>
+              <p className="mt-4 text-mute">{MIN_LINEUP_GAMES}판 이상 쓴 선발이 아직 없어요.</p>
             ) : (
               <ol className="mt-4 space-y-3">
                 {best.map((b, i) => (
                   <li key={i} className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                    <span className="font-black">{i + 1}위</span>
-                    <span className="num font-bold text-lime-ink">{b.winRate}%</span>
-                    <span className="num text-[15px] text-muted">({b.games}판, {b.wins}승 {b.draws}무 {b.lose}패)</span>
-                    <span className="text-[15px]">{lineupNote(diffLineup(periods[0].starters, b.starters), name)}</span>
+                    <span className="font-extrabold">{i + 1}위</span>
+                    <span className="num font-bold text-amber">{b.winRate}%</span>
+                    <span className="num text-mute">({b.games}판, {b.wins}승 {b.draws}무 {b.lose}패)</span>
+                    <span>{lineupNote(diffLineup(periods[0].starters, b.starters), name)}</span>
                   </li>
                 ))}
               </ol>
             )}
+            </div>
           </section>
         )}
 
         {periods.length > 0 && (
-          <section className="panel" aria-labelledby="t-h">
-            <div className="px-6 pt-5">
-              <h2 id="t-h" className="panel-head text-xl">기간별 스쿼드 변화</h2>
-              <p className="mt-1 text-[15px] text-muted">최근 기간이 위에 있어요. 날짜는 그 선발로 한 첫 경기와 마지막 경기예요.</p>
+          <section className="rc-panel" aria-labelledby="t-h">
+            <header><h2 id="t-h">기간별 스쿼드 변화</h2></header>
+            <div className="px-5 pt-4">
+              <p className="text-mute">최근 기간이 위에 있어요. 날짜는 그 선발로 한 첫 경기와 마지막 경기예요.</p>
             </div>
-            <ol className="mt-4 divide-y divide-line border-t border-line">
+            <ol className="mt-4 divide-y divide-rule border-t border-rule">
               {periods.map((p, i) => (
-                <li key={`${p.from}-${i}`} className="px-6 py-5">
+                <li key={`${p.from}-${i}`} className="px-5 py-5">
                   <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                    <span className="font-black">{formatMatchDate(p.from)} ~ {formatMatchDate(p.to)}</span>
+                    <span className="font-extrabold">{formatMatchDate(p.from)} ~ {formatMatchDate(p.to)}</span>
                     <span className="num">{p.record.total}판 {p.record.win}승 {p.record.draw}무 {p.record.lose}패{p.record.winRate !== null && ` · 승률 ${p.record.winRate}%`}</span>
-                    <span className="text-[15px] text-muted">{p.formations.map((f) => `${f.name} ${f.count}판`).join(", ")}</span>
+                    <span className="text-mute">{p.formations.map((f) => `${f.name} ${f.count}판`).join(", ")}</span>
                   </div>
                   {i === periods.length - 1 ? (
-                    <p className="mt-2 text-[15px] text-muted">불러온 경기 중 가장 오래된 기간이라 그 전과 비교하지 않았어요.</p>
+                    <p className="mt-2 text-mute">불러온 경기 중 가장 오래된 기간이라 그 전과 비교하지 않았어요.</p>
                   ) : (
-                    <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+                    <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
                       {p.changes.map((c) => (
                         <li key={`${c.kind}-${c.spId}`}>{changeText(c, name)}</li>
                       ))}
                     </ul>
                   )}
-                  <details className="mt-2 text-[15px]">
-                    <summary className="cursor-pointer font-bold">선발 11명 보기</summary>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer font-bold text-amber min-h-11 flex items-center">선발 11명 보기</summary>
                     <ul className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1">
                       {p.starters.map((s) => (
                         <li key={s.spId}><span className="font-semibold">{positionNames.get(s.position) ?? s.position}</span> <PlayerLink spId={s.spId} name={name} /> <span className="num">{s.grade}강</span></li>
@@ -229,8 +232,8 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
           </section>
         )}
 
-        <section className="text-[15px] text-muted" aria-labelledby="u-h">
-          <h2 id="u-h" className="font-bold text-ink">비공식 기준과 한계</h2>
+        <section className="text-mute" aria-labelledby="u-h">
+          <h2 id="u-h" className="font-bold text-chalk">비공식 기준과 한계</h2>
           <ul className="mt-1 list-disc pl-5">
             <li>최근 {COUNT}판까지만 봐요. 더 오래된 경기는 보이지 않아요.</li>
             <li>교체 선수는 빼고 선발 11명만 비교해요. 경기 기록에 남은 마지막 자리 기준이라, 경기 중 자리를 바꿨다면 바뀐 자리로 보여요.</li>
@@ -258,11 +261,11 @@ function lineupNote(changes: Change[], name: (spId: number) => string) {
 }
 
 const PlayerLink = ({ spId, name }: { spId: number; name: (spId: number) => string }) => (
-  <Link href={`/player/${spId}`} className="underline-offset-4 hover:underline">{name(spId)}</Link>
+  <Link href={`/player/${spId}`} className="inline-flex items-center min-h-11 underline-offset-4 hover:underline">{name(spId)}</Link>
 );
 
 function changeText(c: Change, name: (spId: number) => string) {
-  if (c.kind === "in") return <><b className="text-lime-ink">들어옴</b> <PlayerLink spId={c.spId} name={name} /> {c.grade}강</>;
+  if (c.kind === "in") return <><b className="text-amber">들어옴</b> <PlayerLink spId={c.spId} name={name} /> {c.grade}강</>;
   if (c.kind === "out") return <><b className="text-warn">빠짐</b> <PlayerLink spId={c.spId} name={name} /> {c.grade}강</>;
   return <><b>{c.grade > c.from ? "강화" : "강화 내려감"}</b> <PlayerLink spId={c.spId} name={name} /> {c.from}강 → {c.grade}강</>;
 }
