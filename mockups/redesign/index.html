@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빌드업 디자인 시안 고르기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+<style>
+  :root { --bg:#F3F4F6; --ink:#111827; --muted:#4B5563; --line:#D1D5DB; --pick:#2563EB; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "Pretendard Variable", system-ui, sans-serif; word-break:keep-all; }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; }
+  h1 { font-size:18px; margin:0; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; }
+  nav button, .seg button { min-height:40px; padding:0 14px; border:1px solid var(--line); background:#fff; border-radius:8px; font:inherit; cursor:pointer; }
+  nav button[aria-pressed=true], .seg button[aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  nav button .chosen { margin-left:6px; font-weight:700; color:var(--pick); }
+  nav button[aria-pressed=true] .chosen { color:#93C5FD; }
+  .seg { display:flex; gap:6px; margin-left:auto; }
+  main { padding:16px 20px 40px; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .grid.mobile { grid-template-columns:repeat(4, minmax(0,1fr)); }
+  figure { margin:0; background:#fff; border:2px solid var(--line); border-radius:12px; overflow:hidden; }
+  figure.picked { border-color:var(--pick); box-shadow:0 0 0 3px #BFDBFE; }
+  figcaption { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); }
+  figcaption b { font-size:17px; }
+  figcaption span { color:var(--muted); font-size:15px; }
+  figcaption a { margin-left:auto; color:var(--muted); font-size:15px; }
+  figcaption label { display:flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border-radius:8px; background:#EFF6FF; color:#1E3A8A; font-weight:600; cursor:pointer; }
+  .frame { position:relative; height:720px; overflow:hidden; }
+  .frame iframe { position:absolute; top:0; left:0; width:1280px; height:1200px; border:0; transform-origin:0 0; }
+  .mobile .frame { height:700px; }
+  .mobile .frame iframe { width:375px; height:812px; }
+  section.summary { margin-top:24px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 20px; }
+  section.summary h2 { font-size:17px; margin:0 0 8px; }
+  textarea { width:100%; min-height:150px; font:15px/1.6 ui-monospace, monospace; padding:10px; border:1px solid var(--line); border-radius:8px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  .copy { min-height:40px; padding:0 16px; border:0; border-radius:8px; background:var(--pick); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  @media (max-width: 900px) { .grid, .grid.mobile { grid-template-columns:minmax(0,1fr); } }
+  :focus-visible { outline:3px solid var(--pick); outline-offset:2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>빌드업 디자인 시안 고르기</h1>
+  <nav id="pages" aria-label="화면"></nav>
+  <div class="seg" role="group" aria-label="화면 폭">
+    <button data-w="desktop" aria-pressed="true">PC</button>
+    <button data-w="mobile" aria-pressed="false">휴대폰</button>
+  </div>
+</header>
+<main>
+  <div id="grid" class="grid"></div>
+  <section class="summary">
+    <h2>고른 결과</h2>
+    <div class="row">
+      <span>기본 색감·글꼴은</span>
+      <select id="base" style="min-height:40px;font:inherit;padding:0 8px;border-radius:8px;border:1px solid var(--line)">
+        <option value="">아직 안 고름</option>
+        <option>A</option><option>B</option><option>C</option><option>D</option>
+      </select>
+      <span>안으로</span>
+      <button class="copy" id="copy">결과 복사</button>
+    </div>
+    <textarea id="out" readonly aria-label="고른 결과"></textarea>
+    <p style="color:var(--muted);font-size:15px;margin:8px 0 0">복사해서 대화창에 붙여 주시면 그대로 반영합니다. 마음에 드는 점이나 바꾸고 싶은 점을 한 줄씩 덧붙여 주셔도 됩니다.</p>
+  </section>
+</main>
+<script>
+const PAGES = [["home","홈"],["player","선수"],["squad","스쿼드"],["tier","티어"],["record","전적"],["shop","현질"]];
+const OPTS = [["a","A","나이트 매치"],["b","B","전술 보드"],["c","C","중계 그래픽"],["d","D","카드 컬렉션"]];
+const store = JSON.parse(localStorage.getItem("bu-redesign") || "{}");
+let page = location.hash.slice(1) || "home", width = "desktop";
+const save = () => { localStorage.setItem("bu-redesign", JSON.stringify(store)); summary(); navs(); };
+
+function navs() {
+  const nav = document.getElementById("pages");
+  nav.innerHTML = "";
+  for (const [id, label] of PAGES) {
+    const b = document.createElement("button");
+    b.setAttribute("aria-pressed", id === page);
+    b.innerHTML = label + (store[id] ? `<span class="chosen">${store[id]}</span>` : "");
+    b.onclick = () => { page = id; history.replaceState(null, "", "#" + id); navs(); grid(); };
+    nav.append(b);
+  }
+}
+function fit() {
+  for (const f of document.querySelectorAll(".frame")) {
+    const ifr = f.querySelector("iframe"), w = width === "mobile" ? 375 : 1280;
+    const s = Math.min(1, f.clientWidth / w);
+    ifr.style.transform = `scale(${s})`;
+    if (width === "desktop") f.style.height = Math.round(1200 * s) + "px";
+  }
+}
+function grid() {
+  const g = document.getElementById("grid");
+  g.className = "grid" + (width === "mobile" ? " mobile" : "");
+  g.innerHTML = "";
+  for (const [file, key, name] of OPTS) {
+    const fig = document.createElement("figure");
+    if (store[page] === key) fig.classList.add("picked");
+    fig.innerHTML = `<figcaption><b>${key}안</b><span>${name}</span>
+      <label><input type="radio" name="pick" ${store[page] === key ? "checked" : ""}> 이 화면은 ${key}</label>
+      <a href="${file}.html#${page}" target="_blank" rel="noopener">크게 보기</a></figcaption>
+      <div class="frame"><iframe title="${key}안 ${page}" src="${file}.html#${page}" loading="lazy"></iframe></div>`;
+    fig.querySelector("input").onchange = () => { store[page] = key; save(); grid(); };
+    g.append(fig);
+  }
+  requestAnimationFrame(fit);
+}
+function summary() {
+  const lines = PAGES.map(([id, label]) => `${label}: ${store[id] ? store[id] + "안" : "미정"}`);
+  document.getElementById("out").value = `[빌드업 디자인 선택]\n기본 색감·글꼴: ${store.base ? store.base + "안" : "미정"}\n` + lines.join("\n");
+  document.getElementById("base").value = store.base || "";
+}
+document.getElementById("base").onchange = (e) => { store.base = e.target.value; save(); };
+document.getElementById("copy").onclick = async () => { await navigator.clipboard.writeText(document.getElementById("out").value); document.getElementById("copy").textContent = "복사됨"; };
+for (const b of document.querySelectorAll(".seg button")) b.onclick = () => {
+  width = b.dataset.w;
+  for (const x of document.querySelectorAll(".seg button")) x.setAttribute("aria-pressed", x === b);
+  grid();
+};
+addEventListener("resize", fit);
+navs(); grid(); summary();
+</script>
+</body>
+</html>

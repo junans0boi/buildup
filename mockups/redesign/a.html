@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<!--
+  빌드업 디자인 시안 A. 나이트 매치 (조명 켜진 경기장)
+
+  색 토큰
+    --sky    #0D1420  밤하늘 (페이지 바탕)
+    --stand  #16202E  관중석 (판, 표)
+    --stand2 #1D2a3B  관중석 밝은 칸 (마우스 올림, 입력)
+    --rule   #2A384C  구분선
+    --grass  #1E5A35  잔디 (경기장에만)
+    --amber  #FFB23F  조명 호박 (주 행동, 1위, 선택됨)
+    --white  #F2F5F7  흰 선 (본문 글자)
+    --mute   #9DAABB  보조 글자
+    --warn   #FF5A5F  경고, 패배, 약점
+    포지션 색: 공격 #FF7A6B / 미드 #5BD68E / 수비 #5AA9FF / 골키퍼 #F4D35E
+    강화 색: 1강 #6B7A8C / 2~4강 동 #C98A5B / 5~7강 은 #C9D2DC / 8~10강 금 #FFC83D
+
+  글꼴
+    본문 Pretendard / 제목·숫자 Saira Condensed 700~800 (전광판 숫자)
+
+  원칙
+    1. 대담함은 경기장 하나에만 쓴다: 원근 잔디 + 조명 빛 + 실제 선수 카드. 나머지 화면은 조용한 관중석 색.
+    2. 게임 재료(사진, 시즌 배지, 포지션 색, 강화 색, 능력치 색 단계)가 장식을 대신한다.
+    3. 화면마다 결론 한 줄을 먼저, 게임 용어는 바로 옆에서 풀어 준다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빌드업 시안 A · 나이트 매치</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky:#0D1420;--stand:#16202E;--stand2:#1D2A3B;--rule:#2A384C;--grass:#1E5A35;
+  --amber:#FFB23F;--white:#F2F5F7;--mute:#9DAABB;--warn:#FF5A5F;
+  --fw:#FF7A6B;--mf:#5BD68E;--df:#5AA9FF;--gk:#F4D35E;
+  --e1:#6B7A8C;--e2:#C98A5B;--e5:#C9D2DC;--e8:#FFC83D;
+  --cond:'Saira Condensed',Pretendard,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--sky);color-scheme:dark}
+body{font-family:Pretendard,system-ui,sans-serif;font-size:15px;line-height:1.6;color:var(--white);background:var(--sky);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:4px}
+.num{font-family:var(--cond);font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+@media (max-width:640px){.wrap{padding:0 16px}}
+
+/* 헤더 */
+.top{position:sticky;top:0;z-index:20;background:rgba(13,20,32,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;align-items:center;gap:28px;min-height:60px}
+.logo{display:flex;align-items:center;gap:10px;flex:none}
+.logo svg{flex:none}
+.logo b{font-family:var(--cond);font-weight:800;font-size:24px;letter-spacing:.04em;line-height:1}
+.logo small{font-size:13px;color:var(--mute);font-weight:600}
+.nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.nav::-webkit-scrollbar{display:none}
+.nav a{position:relative;display:flex;align-items:center;min-height:60px;padding:0 14px;font-weight:600;color:var(--mute);white-space:nowrap}
+.nav a:hover{color:var(--white)}
+.nav a[aria-current=page]{color:var(--white)}
+.nav a[aria-current=page]::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;background:var(--amber);border-radius:3px 3px 0 0;box-shadow:0 -4px 14px rgba(255,178,63,.6)}
+.top .login{margin-left:auto;flex:none;min-height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:8px;background:none;font-weight:600;cursor:pointer}
+@media (max-width:760px){
+  .top .wrap{flex-wrap:wrap;gap:0;padding-top:8px}
+  .top .login{min-height:44px}
+  .nav{order:3;width:100%;margin:0 -16px;padding:0 6px}
+  .nav a{min-height:48px;padding:0 12px}
+}
+
+/* 공통 */
+main{padding:28px 0 56px}
+section[data-screen]{display:none}
+section[data-screen].on{display:block}
+.lead{font-size:17px;color:var(--white);font-weight:600}
+.lead em{font-style:normal;color:var(--amber)}
+h1{font-family:var(--cond);font-weight:800;font-size:38px;line-height:1.05;letter-spacing:.01em}
+h1 .ko{font-family:Pretendard;font-weight:800;font-size:28px;letter-spacing:-.02em}
+h2{font-size:19px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:16px;font-weight:700}
+.pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:22px}
+.pagehead p{margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;font-weight:700;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--amber);color:#1A1204}
+.btn.pri:hover{background:#FFC160}
+.btn.ghost{border-color:#3A4A61;background:rgba(13,20,32,.5)}
+.btn.ghost:hover{border-color:var(--white)}
+.field{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:8px;background:var(--stand2);border:1px solid #33445C}
+.field:focus-within{border-color:var(--amber)}
+.field input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:16px}
+.field input::placeholder{color:#8493A6}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:transparent;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.chip:hover{color:var(--white);border-color:#3A4A61}
+.chip[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#1A1204}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.plate{background:var(--stand);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.box{background:var(--stand);border:1px solid var(--rule);border-radius:10px}
+.term{border-bottom:1px dashed #6B7A8C;cursor:help}
+.pos{display:inline-block;min-width:38px;padding:1px 6px;border-radius:4px;font-family:var(--cond);font-weight:800;font-size:14px;text-align:center;letter-spacing:.03em;color:#0D1420}
+.pos.fw{background:var(--fw)}.pos.mf{background:var(--mf)}.pos.df{background:var(--df)}.pos.gk{background:var(--gk)}
+.badge{height:18px;width:auto}
+.face{width:44px;height:44px;border-radius:50%;background:#223047;overflow:hidden;flex:none}
+.face img{width:100%;height:100%;object-fit:cover;object-position:50% 10%}
+/* 능력치 색 단계 */
+.s5{color:var(--amber)}.s4{color:#8FE3A5}.s3{color:var(--white)}.s2{color:#B7C2CF}.s1{color:#8E9CAE}
+.tier{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:6px;font-family:var(--cond);font-weight:800;font-size:19px}
+.tier.S{background:var(--amber);color:#1A1204}
+.tier.A{border:2px solid var(--white)}
+.tier.B{border:2px solid #4A5A70;color:var(--mute)}
+.up{color:var(--mf)}.down{color:var(--warn)}
+
+/* ===== 경기장 (이 시안의 주인공) ===== */
+.pitch{position:relative;container-type:inline-size;overflow:hidden;background:
+  radial-gradient(60% 40% at 50% 0%,rgba(255,214,140,.10),transparent 70%),var(--sky);border-radius:14px;isolation:isolate}
+.turf{position:absolute;left:-14%;right:-14%;top:7%;bottom:-3%;transform:perspective(120cqw) rotateX(30deg);transform-origin:50% 100%;
+  background:repeating-linear-gradient(180deg,#1E5A35 0 6.25%,#22663C 6.25% 12.5%);box-shadow:0 0 0 1px rgba(255,255,255,.04)}
+.turf svg{position:absolute;inset:3% 6%;width:88%;height:94%}
+/* 조명: 양쪽 조명탑에서 떨어지는 빛 */
+.pitch::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:
+  conic-gradient(from 160deg at 6% -4%,transparent 0deg,rgba(255,226,170,.26) 12deg,rgba(255,226,170,.06) 34deg,transparent 46deg),
+  conic-gradient(from 154deg at 94% -4%,transparent 0deg,rgba(255,226,170,.06) 12deg,rgba(255,226,170,.26) 34deg,transparent 46deg);mix-blend-mode:screen}
+.pitch::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(13,20,32,.75) 0%,transparent 22%,transparent 80%,rgba(13,20,32,.55) 100%)}
+.lamps{position:absolute;top:2.2%;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:.5cqw;padding:.7cqw;background:#1B2533;border-radius:.6cqw;box-shadow:0 0 6cqw 2cqw rgba(255,214,140,.25)}
+.lamps i{width:1.3cqw;height:1.3cqw;border-radius:50%;background:#FFF3D6;box-shadow:0 0 1.2cqw #FFD98A}
+.lamps.l{left:3%}.lamps.r{right:3%}
+.slots{position:absolute;inset:0;z-index:3}
+
+/* 선수 카드 */
+.pc{position:absolute;width:12.5cqw;transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:50% 60%;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.pc .in{display:block;position:relative;aspect-ratio:3/4;border-radius:1.2cqw;overflow:hidden;
+  background:linear-gradient(170deg,#2A3A50 0%,#16202E 62%,#101824 100%);
+  border:.45cqw solid var(--ec,var(--e1));box-shadow:0 1.6cqw 3cqw rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.pc .ph{display:block;position:absolute;right:-6%;bottom:16%;width:82%;height:80%}
+.pc .ph img{width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.pc .ovr{position:absolute;left:7%;top:4%;font-family:var(--cond);font-weight:800;font-size:4.4cqw;line-height:1;text-shadow:0 1px 2px #000}
+.pc .ps{position:absolute;left:7%;top:calc(4% + 4.6cqw);font-family:var(--cond);font-weight:800;font-size:2.1cqw;line-height:1;color:var(--pc)}
+.pc .ss{position:absolute;left:6%;top:calc(4% + 7.2cqw);width:3.2cqw;height:auto}
+.pc .nm{position:absolute;left:0;right:0;bottom:0;padding:.7cqw .6cqw .8cqw;background:rgba(9,14,22,.88);font-size:max(10px,2.1cqw);font-weight:700;line-height:1.15;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .en{position:absolute;right:5%;top:4%;padding:.2cqw .6cqw;border-radius:.5cqw;background:var(--ec);color:#111;font-family:var(--cond);font-weight:800;font-size:1.8cqw;line-height:1.2}
+.pc[aria-pressed=true] .in{outline:.5cqw solid var(--amber);outline-offset:.4cqw;box-shadow:0 0 5cqw rgba(255,178,63,.55),0 1.6cqw 3cqw rgba(0,0,0,.55)}
+.pc:hover .in{filter:brightness(1.1)}
+.pc .shadow{position:absolute;left:10%;right:10%;bottom:-6%;height:10%;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(1cqw);z-index:-1}
+/* 빈 칸: 잔디 위 반투명 판 */
+.empty{position:absolute;width:11cqw;aspect-ratio:3/4;transform:translate(-50%,-50%) scale(var(--s,1));display:grid;place-content:center;gap:.4cqw;text-align:center;border-radius:1.2cqw;
+  border:.3cqw solid rgba(242,245,247,.38);background:rgba(10,18,28,.38);color:rgba(242,245,247,.85);cursor:pointer}
+.empty b{font-family:var(--cond);font-weight:800;font-size:3.4cqw;line-height:1}
+.empty span{font-size:max(10px,1.9cqw);color:rgba(242,245,247,.7)}
+.empty:hover{border-color:var(--amber);color:var(--amber)}
+
+/* 홈 */
+.hero{position:relative;border-radius:14px;overflow:hidden;min-height:360px;display:flex;align-items:flex-end}
+.hero .pitch{position:absolute;inset:0;border-radius:0}
+.hero .pitch .turf{top:34%;bottom:-160%;left:-10%;right:-10%;transform-origin:50% 0;transform:perspective(80cqw) rotateX(62deg)}
+.hero .copy{position:relative;z-index:4;padding:32px 40% 32px 32px;width:100%;background:linear-gradient(90deg,rgba(13,20,32,.8),rgba(13,20,32,.35) 60%,transparent)}
+.hero h1{font-family:Pretendard;font-weight:800;font-size:32px;letter-spacing:-.03em;line-height:1.25}
+.hero h1 em{font-style:normal;color:var(--amber)}
+.hero form{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.hero .field{flex:1 1 260px;background:rgba(13,20,32,.82)}
+.hero .hint{margin-top:10px;font-size:14px;color:#C5CFDB}
+@media (max-width:640px){.hero{min-height:420px}.hero .copy{padding:20px}.hero h1{font-size:25px}.hero form .btn{flex:1}}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);margin-top:28px;border-top:1px solid var(--rule)}
+.tools a{display:flex;gap:14px;align-items:flex-start;padding:18px 18px 18px 0;border-bottom:1px solid var(--rule);min-height:44px}
+.tools a:hover h3{color:var(--amber)}
+.tools svg{flex:none;margin-top:2px;color:var(--amber)}
+.tools p{font-size:14.5px;color:var(--mute);line-height:1.5}
+@media (max-width:900px){.tools{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.tools{grid-template-columns:1fr}}
+.secthead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:40px 0 14px}
+.secthead a{font-weight:600;color:var(--amber);min-height:44px;display:inline-flex;align-items:center}
+.kings{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.king{position:relative;padding:12px 12px 14px;border-radius:10px;background:var(--stand);border:1px solid var(--rule);overflow:hidden}
+.king .no1{position:absolute;right:10px;top:8px;font-family:var(--cond);font-weight:800;font-size:15px;color:var(--amber)}
+.king .art{height:96px;margin:4px -12px 8px;background:radial-gradient(70% 90% at 50% 100%,rgba(255,178,63,.14),transparent 70%)}
+.king .art img{height:100%;width:auto;margin:0 auto;object-fit:contain}
+.king .nm{font-weight:700;line-height:1.3}
+.king .row{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:14px;color:var(--mute)}
+@media (max-width:1000px){.kings{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:480px){.kings{grid-template-columns:repeat(2,1fr)}}
+.tip{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;margin-top:40px;padding:20px 22px;border-radius:10px;background:var(--stand);border:1px solid var(--rule)}
+.tip .clock{font-family:var(--cond);font-weight:800;font-size:15px;color:#1A1204;background:var(--amber);padding:6px 10px;border-radius:6px;line-height:1.2;text-align:center}
+.tip .clock b{display:block;font-size:30px;line-height:1}
+@media (max-width:480px){.tip{grid-template-columns:1fr}}
+
+/* 선수 찾기 */
+.pgrid{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start}
+@media (max-width:960px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.filters{display:grid;gap:12px;margin-top:12px}
+.filters label{font-size:14px;color:var(--mute);font-weight:600}
+.sel{min-height:44px;width:100%;padding:0 12px;border-radius:8px;background:var(--stand2);border:1px solid #33445C}
+.flt-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.results{margin-top:14px;border-top:1px solid var(--rule)}
+.res{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;cursor:pointer;min-height:64px}
+.res:hover{background:var(--stand)}
+.res[aria-current=true]{background:var(--stand);box-shadow:inset 3px 0 0 var(--amber)}
+.res .t{display:flex;align-items:center;gap:6px;font-weight:700}
+.res .sub{font-size:14px;color:var(--mute)}
+.res .o{font-family:var(--cond);font-weight:800;font-size:24px;text-align:right;line-height:1}
+.res .o small{display:block;font-family:Pretendard;font-weight:600;font-size:13px;color:var(--mute)}
+.detail{padding:0;overflow:hidden}
+.dtop{position:relative;display:grid;grid-template-columns:220px 1fr;gap:20px;padding:22px;background:
+  radial-gradient(80% 120% at 20% 0%,rgba(255,214,140,.10),transparent 60%),linear-gradient(180deg,#1A2636,#16202E)}
+.dtop .shot{position:relative;height:220px}
+.dtop .shot img{height:100%;width:auto;margin:0 auto;object-fit:contain}
+.dtop .big{font-family:var(--cond);font-weight:800;font-size:72px;line-height:.9}
+.dtop h2{font-size:26px;margin-top:6px}
+.metaline{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14.5px;color:var(--mute)}
+.ens{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.en-btn{min-width:52px;min-height:44px;border-radius:8px;border:2px solid var(--c);background:transparent;font-family:var(--cond);font-weight:800;font-size:18px;cursor:pointer;color:var(--white)}
+.en-btn[aria-pressed=true]{background:var(--c);color:#111}
+@media (max-width:560px){.dtop{grid-template-columns:1fr}.dtop .shot{height:170px}}
+.posovr{display:grid;grid-template-columns:repeat(8,1fr);border-top:1px solid var(--rule)}
+.posovr div{padding:10px 4px;text-align:center;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.posovr div:nth-child(8n){border-right:0}
+.posovr b{display:block;font-family:var(--cond);font-size:22px;line-height:1.1}
+.posovr span{font-family:var(--cond);font-weight:700;font-size:14px}
+@media (max-width:560px){.posovr{grid-template-columns:repeat(4,1fr)}.posovr div:nth-child(4n){border-right:0}}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;padding:20px 22px}
+.statgrid .grp{padding:10px 0 12px;border-bottom:1px solid var(--rule)}
+.statgrid h3{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.statgrid h3 .num{font-size:22px}
+.st{display:grid;grid-template-columns:1fr 34px;gap:8px;align-items:center;font-size:14.5px;line-height:1.9}
+.st .v{font-family:var(--cond);font-weight:700;font-size:17px;text-align:right}
+@media (max-width:900px){.statgrid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.statgrid{grid-template-columns:1fr;padding:14px 16px}}
+.traits{display:flex;flex-wrap:wrap;gap:8px;padding:0 22px 22px}
+.trait{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:6px;background:var(--stand2);font-size:14.5px;font-weight:600}
+.trait i{width:8px;height:8px;border-radius:2px;background:var(--amber);transform:rotate(45deg)}
+
+/* 스쿼드 */
+.sq{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+@media (max-width:1000px){.sq{grid-template-columns:minmax(0,1fr)}}
+.sq .pitch{aspect-ratio:5/6;max-width:680px;width:100%;margin:0 auto}
+.sq .turf{top:-40%;bottom:-3%;transform:perspective(150cqw) rotateX(28deg)}
+.board{position:absolute;left:50%;top:2.4%;z-index:4;transform:translateX(-50%);display:flex;gap:0;border-radius:.8cqw;overflow:hidden;background:#05080D;border:1px solid #2C3A4E;box-shadow:0 0 4cqw rgba(0,0,0,.6)}
+.board div{padding:.6cqw 1.8cqw;text-align:center;border-right:1px solid #222D3C}
+.board div:last-child{border-right:0}
+.board small{display:block;font-size:max(10px,1.6cqw);color:var(--mute);line-height:1.2}
+.board b{font-family:var(--cond);font-weight:800;font-size:3.6cqw;line-height:1.05;color:var(--amber);text-shadow:0 0 1.2cqw rgba(255,178,63,.6)}
+.board b.w{color:var(--white);text-shadow:none}
+.formation{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.side{display:grid;gap:16px}
+.pay{padding:18px}
+.paybar{position:relative;height:12px;margin:10px 0 6px;border-radius:6px;background:#0E1520;overflow:hidden}
+.paybar i{position:absolute;inset:0 auto 0 0;background:var(--amber);border-radius:6px}
+.paybar u{position:absolute;top:0;bottom:0;width:2px;background:var(--white);opacity:.4}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.kv div{padding:10px 12px;border-radius:8px;background:#0F1723}
+.kv small{display:block;font-size:13.5px;color:var(--mute)}
+.kv b{font-family:var(--cond);font-weight:800;font-size:24px;line-height:1.2}
+.rec{padding:0;overflow:hidden}
+.rec .hd{display:flex;gap:12px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--rule);background:linear-gradient(90deg,rgba(255,178,63,.10),transparent 60%)}
+.rec .hd .face{width:52px;height:52px}
+.rec .blk{padding:14px 18px;border-bottom:1px solid var(--rule)}
+.rec .blk:last-child{border-bottom:0}
+.rec h3{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.rec h3 small{font-size:13.5px;color:var(--mute);font-weight:500}
+.pct{display:grid;grid-template-columns:1fr 46px;gap:10px;align-items:center;margin:6px 0}
+.pct .bar{grid-column:1/-1;height:4px;border-radius:2px;background:#0E1520;margin-top:-2px}
+.pct .bar i{display:block;height:100%;border-radius:2px;background:var(--amber)}
+.pct .v{font-family:var(--cond);font-weight:700;font-size:17px;text-align:right}
+.focus{display:flex;flex-wrap:wrap;gap:6px}
+.focus span{padding:6px 10px;border-radius:6px;background:var(--stand2);font-size:14.5px;font-weight:600}
+.focus span b{font-family:var(--cond);color:var(--amber);margin-left:4px}
+.bench{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-top:14px}
+.bench div{flex:none;width:64px;height:64px;border-radius:8px;border:1px dashed #3A4A61;display:grid;place-items:center;font-size:13px;color:var(--mute)}
+
+/* 티어 */
+.tabs{display:inline-flex;border:1px solid var(--rule);border-radius:10px;padding:4px;gap:4px;background:var(--stand)}
+.tabs button{min-height:44px;padding:0 16px;border:0;border-radius:7px;background:none;font-weight:700;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--white);color:var(--sky)}
+.teams{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.team{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 6px;border-radius:999px;border:1px solid var(--rule);background:none;font-weight:600;cursor:pointer;color:var(--mute)}
+.team .em{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:var(--cond);font-weight:800;font-size:13px;color:#fff;border:2px solid rgba(255,255,255,.25)}
+.team[aria-pressed=true]{border-color:var(--amber);color:var(--white);box-shadow:inset 0 0 0 1px var(--amber)}
+.tbl{width:100%;border-collapse:collapse;margin-top:14px}
+.tbl th{font-size:13.5px;font-weight:600;color:var(--mute);text-align:left;padding:10px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+[hidden]{display:none!important}
+.tbl tr.first{background:linear-gradient(90deg,rgba(255,178,63,.12),transparent 55%)}
+.tbl .r{text-align:right}
+.tbl .rk{font-family:var(--cond);font-weight:800;font-size:22px;width:56px}
+.tbl .rk small{display:block;font-size:13px;font-weight:700;line-height:1}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who b{display:block;font-weight:700;white-space:nowrap}
+.who span{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--mute)}
+.tbl .n{font-family:var(--cond);font-weight:700;font-size:18px}
+.use{display:flex;align-items:center;gap:8px}
+.use i{display:block;height:6px;border-radius:3px;background:var(--amber);opacity:.85}
+@media (max-width:720px){.tbl .hide-m,.use i{display:none}.tbl td,.tbl th{padding:10px 5px}.who b{white-space:normal;line-height:1.3}.who .face{width:36px;height:36px}.tbl .rk{width:40px}}
+
+/* 전적 */
+.prof{display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;padding:20px 22px}
+.crest{width:72px;height:72px;border-radius:14px;background:#0F1723;border:2px solid var(--amber);display:grid;place-items:center;text-align:center;line-height:1.1}
+.crest b{font-family:var(--cond);font-weight:800;font-size:26px;color:var(--amber)}
+.crest small{font-size:12px;color:var(--mute);display:block}
+.wdl{display:flex;gap:18px}
+.wdl div{text-align:center}
+.wdl b{display:block;font-family:var(--cond);font-weight:800;font-size:30px;line-height:1}
+.wdl small{color:var(--mute);font-size:13.5px}
+@media (max-width:640px){.prof{grid-template-columns:auto 1fr}.wdl{grid-column:1/-1}}
+.match{border-bottom:1px solid var(--rule)}
+.mrow{display:grid;grid-template-columns:56px 1fr auto auto;gap:14px;align-items:center;width:100%;min-height:64px;padding:8px 12px 8px 0;border:0;background:none;text-align:left;cursor:pointer}
+.mrow:hover{background:var(--stand)}
+.res-t{align-self:stretch;display:grid;place-items:center;font-weight:800;font-size:15px}
+.res-t.W{background:rgba(255,178,63,.14);color:var(--amber);box-shadow:inset 3px 0 0 var(--amber)}
+.res-t.D{background:rgba(157,170,187,.10);color:var(--mute);box-shadow:inset 3px 0 0 var(--mute)}
+.res-t.L{background:rgba(255,90,95,.10);color:var(--warn);box-shadow:inset 3px 0 0 var(--warn)}
+.score{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;background:#05080D;font-family:var(--cond);font-weight:800;font-size:22px;line-height:1.1}
+.score i{font-style:normal;color:#55657A}
+.mrow .chev{color:var(--mute);transition:transform .2s}
+.mrow[aria-expanded=true] .chev{transform:rotate(180deg)}
+.mbody{display:none;padding:16px 0 22px}
+.mbody.on{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:760px){.mbody.on{grid-template-columns:1fr}.mrow{grid-template-columns:48px 1fr auto;gap:10px}.mrow .when{display:none}}
+.shotmap{position:relative;border-radius:10px;overflow:hidden;background:repeating-linear-gradient(90deg,#1E5A35 0 10%,#22663C 10% 20%)}
+.shotmap svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.vs{display:grid;gap:12px}
+.vs .row{display:grid;grid-template-columns:44px 1fr 44px;gap:10px;align-items:center}
+.vs .row b{font-family:var(--cond);font-weight:800;font-size:19px}
+.vs .row b:last-child{text-align:right}
+.vs .mid{text-align:center;font-size:14px;color:var(--mute)}
+.vs .bars{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.vs .bars i{display:block;height:6px;border-radius:3px}
+.vs .bars i:first-child{background:var(--amber);justify-self:end}
+.vs .bars i:last-child{background:#4A5A70}
+
+/* 현질 */
+.shop{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
+@media (max-width:960px){.shop{grid-template-columns:minmax(0,1fr)}}
+.fcin{padding:20px}
+.fcin .field{margin-top:10px}
+.fcin .field b{font-family:var(--cond);font-weight:800;color:var(--amber)}
+.fcin .field input{font-family:var(--cond);font-weight:800;font-size:28px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.combo{padding:0;overflow:hidden}
+.combo .hd{padding:18px 20px;border-bottom:1px solid var(--rule)}
+.combo .ev{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:10px}
+.combo .ev div small{display:block;font-size:13.5px;color:var(--mute)}
+.combo .ev b{font-family:var(--cond);font-weight:800;font-size:34px;line-height:1}
+.combo .ev b.a{color:var(--amber)}
+.item{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--rule)}
+.item .qty{display:grid;place-items:center;height:52px;border-radius:8px;background:#0F1723;font-family:var(--cond);font-weight:800;font-size:22px}
+.item .qty small{font-size:12px;color:var(--mute);margin-top:-6px}
+.item .nm{font-weight:700;line-height:1.4}
+.item .sub{font-size:14px;color:var(--mute)}
+.item .fc{font-family:var(--cond);font-weight:800;font-size:20px;text-align:right}
+.item .fc small{display:block;font-family:Pretendard;font-weight:500;font-size:13px;color:var(--mute)}
+.left{display:flex;justify-content:space-between;padding:14px 20px;background:#0F1723;font-weight:600}
+.eff td .bar{height:6px;border-radius:3px;background:#0E1520;min-width:60px}
+.eff td .bar i{display:block;height:100%;border-radius:3px;background:var(--amber)}
+.tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:12.5px;font-weight:700;background:#26344A;color:#C5CFDB;margin-left:6px;vertical-align:1px}
+.tag.w{background:rgba(255,90,95,.16);color:#FF8A8D}
+
+footer{border-top:1px solid var(--rule);padding:22px 0 30px;font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media (prefers-reduced-motion:no-preference){.pc{transition:transform .2s}.pc:hover{transform:translate(-50%,-52%) scale(var(--s,1))}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#home" aria-label="빌드업 홈">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="2" width="24" height="15" rx="3" fill="#1D2A3B"/><g fill="#FFB23F"><circle cx="9" cy="7" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="21" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="21" cy="12" r="2"/></g><path d="M14 17h2l2 11h-6z" fill="#3A4A61"/></svg>
+      <span><b>BUILDUP</b> <small>빌드업</small></span>
+    </a>
+    <nav class="nav" aria-label="화면">
+      <a href="#home">홈</a>
+      <a href="#player">선수 찾기</a>
+      <a href="#squad">스쿼드</a>
+      <a href="#tier">랭커 티어</a>
+      <a href="#record">전적</a>
+      <a href="#shop">현질 계산</a>
+    </nav>
+    <button class="login" type="button">로그인</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ================= 홈 ================= -->
+<section data-screen="home" aria-labelledby="h-home">
+  <div class="hero">
+    <div class="pitch" aria-hidden="true">
+      <div class="turf"><svg viewBox="0 0 680 1050" preserveAspectRatio="none"><use href="#lines"/></svg></div>
+      <div class="lamps l"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="lamps r"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="copy">
+      <h1 id="h-home">닉네임 하나면<br><em>지난 경기</em>부터 짚어 드려요</h1>
+      <form onsubmit="location.hash='record';return false">
+        <label class="field"><span class="sr" style="position:absolute;left:-9999px">구단주 닉네임</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9DAABB" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" placeholder="구단주 닉네임 (예: 빌드업초보)" value="">
+        </label>
+        <button class="btn pri" type="submit">전적 보기</button>
+        <button class="btn ghost" type="button" onclick="location.hash='record'">분석 보기</button>
+      </form>
+      <p class="hint">공식경기 1:1 기록을 넥슨 공개 데이터로 불러와요. 로그인은 필요 없어요.</p>
+    </div>
+  </div>
+
+  <div class="tools">
+    <a href="#player"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><div><h3>선수 찾기</h3><p>포지션별 OVR과 강화했을 때 능력치를 바로 봐요.</p></div></a>
+    <a href="#squad"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v4M12 17v4"/><circle cx="12" cy="12" r="3"/></svg><div><h3>스쿼드메이커</h3><p>급여 315 안에서 선수를 놓고, 랭커가 단 특성까지 추천받아요.</p></div></a>
+    <a href="#tier"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><div><h3>랭커 선수 티어</h3><p>상위 랭커들이 실제로 쓰는 선수를 자리별로 줄 세웠어요.</p></div></a>
+    <a href="#record"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg><div><h3>전적 검색</h3><p>최근 경기 결과와 어디서 골을 먹는지 알려 드려요.</p></div></a>
+    <a href="#player"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M6 9l6-6 6 6"/></svg><div><h3>강화 계산기</h3><p>몇 강까지 올리면 얼마나 세지는지, 드는 BP와 함께 봐요.</p></div></a>
+    <a href="#shop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h4.5a1.5 1.5 0 0 1 0 3H10"/></svg><div><h3>현질 계산</h3><p>가진 FC로 어떤 상품을 사야 가장 남는지 계산해요.</p></div></a>
+  </div>
+
+  <div class="secthead">
+    <h2>지금 랭커들이 가장 많이 쓰는 선수</h2>
+    <a href="#tier">티어 전체 보기</a>
+  </div>
+  <div class="kings" id="kings"></div>
+
+  <div class="tip">
+    <div class="clock">오늘의 팁<b class="num">TIP</b></div>
+    <div>
+      <h3>강화는 5강부터 효율이 확 올라가요</h3>
+      <p class="mute">1강에서 5강까지는 능력치가 +6이지만, 8강이면 +15예요. 처음 맞추는 스쿼드라면 낮은 시즌 카드를 강화하는 쪽이 높은 시즌 1강보다 세게 나올 때가 많아요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 선수 찾기 ================= -->
+<section data-screen="player" aria-labelledby="h-player">
+  <div class="pagehead">
+    <div><h1 id="h-player"><span class="ko">선수 찾기</span></h1><p class="mute">이름이나 시즌으로 찾고, 강화 단계를 바꿔 가며 능력치를 비교해요.</p></div>
+  </div>
+  <div class="pgrid">
+    <div>
+      <label class="field"><span style="position:absolute;left:-9999px">선수 이름</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9DAABB" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" value="손흥민" aria-label="선수 이름">
+      </label>
+      <div class="filters">
+        <div class="flt-row">
+          <div><label for="f-s">시즌</label><select id="f-s" class="sel"><option>전체</option><option>WS</option><option>NO7</option><option>FCA</option><option>26 LIVE</option></select></div>
+          <div><label for="f-p">포지션</label><select id="f-p" class="sel"><option>전체</option><option>공격</option><option>미드</option><option>수비</option><option>골키퍼</option></select></div>
+          <div><label for="f-pay">급여</label><select id="f-pay" class="sel"><option>전체</option><option>~20</option><option>21~29</option><option>30+</option></select></div>
+        </div>
+      </div>
+      <p class="mute" style="margin-top:14px;font-size:14px">손흥민 카드 5장 · OVR 높은 순</p>
+      <div class="results" id="results"></div>
+    </div>
+
+    <article class="box detail" aria-labelledby="p-name">
+      <div class="dtop">
+        <div class="shot"><img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p848200104.png" data-alt="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/p200104.png" alt="손흥민 WS 카드 사진" onerror="pf(this)"></div>
+        <div>
+          <div style="display:flex;align-items:flex-end;gap:14px">
+            <div class="big num" id="big-ovr">118</div>
+            <div style="padding-bottom:6px"><span class="pos fw">LW</span><div class="mute" style="font-size:14px;margin-top:4px">주 포지션 OVR</div></div>
+          </div>
+          <h2 id="p-name" style="display:flex;align-items:center;gap:8px"><img class="badge" style="height:22px" src="https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/ws.png" alt="WS 시즌">손흥민</h2>
+          <div class="metaline"><span>WS (Winning Streak)</span><span>급여 <b class="num" style="color:var(--white);font-size:17px">30</b></span><span>183cm 65kg</span><span>양발 <b class="num" style="color:var(--white);font-size:17px">5 / 5</b></span></div>
+          <p style="margin-top:14px;font-weight:700">강화 단계 <span class="mute" style="font-weight:500;font-size:14px">누르면 아래 숫자가 바뀌어요</span></p>
+          <div class="ens" id="ens"></div>
+        </div>
+      </div>
+      <div class="posovr" id="posovr"></div>
+      <div class="statgrid" id="stats"></div>
+      <h3 style="padding:0 22px 10px">특성 <span class="mute" style="font-weight:500;font-size:14px">경기에서 자동으로 나오는 버릇이에요</span></h3>
+      <div class="traits">
+        <span class="trait"><i></i>라인 브레이커</span><span class="trait"><i></i>예리한 감아차기</span><span class="trait"><i></i>중거리 슛 선호</span><span class="trait"><i></i>스피드 드리블러</span><span class="trait"><i></i>테크니컬 드리블러</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= 스쿼드 ================= -->
+<section data-screen="squad" aria-labelledby="h-squad">
+  <div class="pagehead">
+    <div><h1 id="h-squad"><span class="ko">스쿼드메이커</span></h1><p class="lead" style="margin-top:6px">6명을 놓았어요. 급여는 <em>146 남았고</em>, 오른쪽 수비가 비어 있어요.</p></div>
+    <div class="formation" role="group" aria-label="포메이션">
+      <button class="chip" aria-pressed="true">4-2-3-1</button><button class="chip" aria-pressed="false">4-3-3</button><button class="chip" aria-pressed="false">4-4-2</button>
+    </div>
+  </div>
+  <div class="sq">
+    <div>
+      <div class="pitch" id="pitch">
+        <div class="turf" aria-hidden="true"><svg viewBox="0 0 680 1050" preserveAspectRatio="none"><use href="#lines"/></svg></div>
+        <div class="lamps l" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="lamps r" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="board" aria-label="스쿼드 요약">
+          <div><small>평균 OVR</small><b>115.2</b></div>
+          <div><small>급여</small><b class="w">169<span style="color:var(--mute);font-size:.6em">/315</span></b></div>
+          <div><small>놓은 선수</small><b class="w">6<span style="color:var(--mute);font-size:.6em">/11</span></b></div>
+        </div>
+        <div class="slots" id="slots"></div>
+      </div>
+      <div class="bench" aria-label="후보 7칸"><div>후보 1</div><div>후보 2</div><div>후보 3</div><div>후보 4</div><div>후보 5</div><div>후보 6</div><div>후보 7</div></div>
+    </div>
+
+    <aside class="side">
+      <div class="box pay">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>급여</h2><span class="num" style="font-size:26px">169 <span class="mute" style="font-size:18px">/ 315</span></span></div>
+        <div class="paybar" role="img" aria-label="급여 315 중 169 사용"><i style="width:53.7%"></i><u style="left:76%"></u></div>
+        <p class="mute" style="font-size:14px">빈 5자리에 평균 <b class="num" style="color:var(--white);font-size:17px">29</b>씩 쓸 수 있어요. 흰 금은 랭커 평균(240)이에요.</p>
+        <div class="kv">
+          <div><small>구단가치</small><b>2조 1,340<span style="font-size:.6em">억</span></b></div>
+          <div><small>팀컬러</small><b style="font-size:19px">토트넘 <span class="mute" style="font-size:15px">2명</span></b></div>
+        </div>
+      </div>
+      <div class="box rec" id="rec" aria-live="polite"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= 티어 ================= -->
+<section data-screen="tier" aria-labelledby="h-tier">
+  <div class="pagehead">
+    <div><h1 id="h-tier"><span class="ko">랭커 선수 티어</span></h1><p class="mute">공식경기 상위 랭커 1만 명이 이번 주에 실제로 쓴 선수예요. 매일 아침 6시에 바뀌어요.</p></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tt="all">포지션별 전체</button>
+      <button role="tab" aria-selected="false" data-tt="team">팀컬러 → 포지션</button>
+    </div>
+  </div>
+  <div id="teamrow" class="teams" hidden>
+    <button class="team" aria-pressed="true"><span class="em" style="background:#132257">TOT</span>토트넘</button>
+    <button class="team" aria-pressed="false"><span class="em" style="background:#DC052D">FCB</span>바이에른</button>
+    <button class="team" aria-pressed="false"><span class="em" style="background:#FEBE10;color:#1A1204">RMA</span>레알 마드리드</button>
+    <button class="team" aria-pressed="false"><span class="em" style="background:#C8102E">LIV</span>리버풀</button>
+    <button class="team" aria-pressed="false"><span class="em" style="background:#6CABDD;color:#0D1420">MCI</span>맨시티</button>
+  </div>
+  <div class="chips" role="group" aria-label="포지션" style="margin-top:12px">
+    <button class="chip" aria-pressed="true"><span class="pos fw">ST</span></button>
+    <button class="chip" aria-pressed="false"><span class="pos fw">LW</span></button>
+    <button class="chip" aria-pressed="false"><span class="pos fw">RW</span></button>
+    <button class="chip" aria-pressed="false"><span class="pos mf">CAM</span></button>
+    <button class="chip" aria-pressed="false"><span class="pos mf">CDM</span></button>
+    <button class="chip" aria-pressed="false"><span class="pos df">CB</span></button>
+    <button class="chip" aria-pressed="false"><span class="pos df">LB</span></button>
+    <button class="chip" aria-pressed="false"><span class="pos gk">GK</span></button>
+  </div>
+  <p class="lead" id="tier-lead" style="margin-top:18px">ST는 <em>해리 케인 26 TOTS</em>가 3주째 1위예요. 랭커 넷 중 한 명이 써요.</p>
+  <table class="tbl">
+    <thead><tr><th>순위</th><th>선수</th><th>티어</th><th>랭커 사용률</th><th class="r hide-m">경기당 골</th><th class="r hide-m">도움</th><th class="r">평점</th></tr></thead>
+    <tbody id="tier-body"></tbody>
+  </table>
+  <p class="mute" style="margin-top:12px;font-size:14px"><b style="color:var(--white)">티어</b>는 사용률과 평점을 함께 본 등급이에요. S는 지금 쓰기 가장 좋은 선수, B는 쓸 만하지만 대안이 있는 선수예요.</p>
+</section>
+
+<!-- ================= 전적 ================= -->
+<section data-screen="record" aria-labelledby="h-record">
+  <div class="box prof">
+    <div class="crest" aria-label="최고 등급 월드클래스 1"><div><b>WC1</b><small>최고 등급</small></div></div>
+    <div>
+      <h1 id="h-record" style="font-family:Pretendard;font-size:26px;letter-spacing:-.02em">빌드업초보</h1>
+      <p class="mute">구단주 레벨 <b class="num" style="color:var(--white);font-size:17px">812</b> · 지금 등급 프로 2</p>
+    </div>
+    <div class="wdl" aria-label="최근 20경기">
+      <div><b style="color:var(--amber)">11</b><small>승</small></div>
+      <div><b>3</b><small>무</small></div>
+      <div><b style="color:var(--warn)">6</b><small>패</small></div>
+      <div><b>55<span style="font-size:.55em">%</span></b><small>승률</small></div>
+    </div>
+  </div>
+  <p class="lead" style="margin:22px 0 6px">최근 20경기에서 <em>후반 30분 뒤</em>에 먹은 골이 9골 중 6골이에요. 체력 좋은 미드필더를 바꿔 넣어 보세요.</p>
+  <div class="secthead" style="margin-top:22px"><h2>최근 경기</h2><span class="mute" style="font-size:14px">공식경기 1:1</span></div>
+  <div style="border-top:1px solid var(--rule)" id="matches"></div>
+</section>
+
+<!-- ================= 현질 ================= -->
+<section data-screen="shop" aria-labelledby="h-shop">
+  <div class="pagehead">
+    <div><h1 id="h-shop"><span class="ko">현질 계산</span></h1><p class="mute">가진 FC를 넣으면, 지금 웹샵에서 살 수 있는 상품 중 BP 기댓값이 가장 큰 조합을 찾아 드려요.</p></div>
+  </div>
+  <div class="shop">
+    <div class="box fcin">
+      <label for="fc" style="font-weight:700">가진 FC</label>
+      <div class="field"><b>FC</b><input id="fc" inputmode="numeric" value="20,000"></div>
+      <div class="quick"><button class="chip" aria-pressed="false">5,000</button><button class="chip" aria-pressed="false">10,000</button><button class="chip" aria-pressed="true">20,000</button><button class="chip" aria-pressed="false">50,000</button></div>
+      <p class="mute" style="margin-top:14px;font-size:14px"><span class="term" title="상품을 아주 많이 샀을 때 평균적으로 얻는 BP">기댓값</span>은 넥슨이 공개한 확률과 어제 시세로 계산했어요. 한 번 열어서 나오는 값은 이보다 훨씬 크거나 작을 수 있어요.</p>
+      <p class="mute" style="margin-top:8px;font-size:14px">확률 확인 2026-12-10</p>
+    </div>
+    <div>
+      <div class="box combo">
+        <div class="hd">
+          <h2>2만 FC면 이 세 개를 사세요</h2>
+          <div class="ev">
+            <div><small>BP 기댓값</small><b class="a">약 418<span style="font-size:.55em">억</span></b></div>
+            <div><small>1FC당</small><b>211<span style="font-size:.55em">만 BP</span></b></div>
+            <div><small>쓰는 FC</small><b>19,800</b></div>
+          </div>
+        </div>
+        <div class="item"><div class="qty">1<small>개</small></div><div><div class="nm">[쓸돌][11강 20%] 11강팩 or BP 상자 패키지</div><div class="sub">12월 30일까지 · 11강 선수가 나올 확률 20%</div></div><div class="fc">9,900<small>FC</small></div></div>
+        <div class="item"><div class="qty">1<small>개</small></div><div><div class="nm">[쓸돌][DR, 26KB 8~9강팩 확정] 더블 선수팩 상자<span class="tag">계정당 1번</span></div><div class="sub">8강 이상이 확정이라 손해 볼 일이 적어요</div></div><div class="fc">7,900<small>FC</small></div></div>
+        <div class="item"><div class="qty">1<small>개</small></div><div><div class="nm">[쓸돌] 눈꽃 설탕 단지</div><div class="sub">12월 31일까지 · 남는 FC로 살 수 있는 것 중 가장 나아요</div></div><div class="fc">2,000<small>FC</small></div></div>
+        <div class="left"><span>남는 FC</span><span class="num" style="font-size:19px">200</span></div>
+      </div>
+
+      <div class="secthead" style="margin-top:28px"><h2>상품 효율 순위</h2><span class="mute" style="font-size:14px">1FC당 BP 기댓값</span></div>
+      <table class="tbl eff">
+        <thead><tr><th>상품</th><th class="r">FC</th><th class="hide-m">효율</th><th class="r">1FC당</th></tr></thead>
+        <tbody>
+          <tr class="first"><td><b>[쓸돌]SPT 포함 Top Price 1400 (5~10강, 106+)</b><span class="tag">계정당 1번</span></td><td class="r n">990</td><td class="hide-m"><div class="bar"><i style="width:100%"></i></div></td><td class="r n" style="color:var(--amber)">286만</td></tr>
+          <tr><td><b>[쓸돌][11강 20%] 11강팩 or BP 상자 패키지</b></td><td class="r n">9,900</td><td class="hide-m"><div class="bar"><i style="width:84%"></i></div></td><td class="r n">241만</td></tr>
+          <tr><td><b>[쓸돌][DR, 26KB 8~9강팩 확정] 더블 선수팩 상자</b><span class="tag">계정당 1번</span></td><td class="r n">7,900</td><td class="hide-m"><div class="bar"><i style="width:69%"></i></div></td><td class="r n">198만</td></tr>
+          <tr><td><b>[쓸돌][확정 에디션] DR, 26KB, 26UP 10~11강 확정 패키지</b></td><td class="r n">14,900</td><td class="hide-m"><div class="bar"><i style="width:61%"></i></div></td><td class="r n">174만</td></tr>
+          <tr><td><b>[쓸돌] 눈꽃 설탕 단지</b></td><td class="r n">2,000</td><td class="hide-m"><div class="bar"><i style="width:52%"></i></div></td><td class="r n">149만</td></tr>
+          <tr><td><b>[동일확률] SPT 포함 Top Price 6530 (1강)</b><span class="tag w">손해</span></td><td class="r n">100</td><td class="hide-m"><div class="bar"><i style="width:18%"></i></div></td><td class="r n" style="color:var(--warn)">52만</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><b style="font-family:var(--cond);color:var(--white);letter-spacing:.04em">BUILDUP</b> 막 시작한 구단주를 위한 FC온라인 도우미</span>
+    <span>게임 데이터는 넥슨 Open API 기준이에요. 넥슨, EA와 관계없는 팬 사이트예요.</span>
+  </div>
+</footer>
+
+<!-- 경기장 라인 (68 x 105 m를 10배) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="lines" fill="none" stroke="rgba(242,245,247,.62)" stroke-width="4">
+      <rect x="2" y="2" width="676" height="1046"/>
+      <path d="M2 525h676"/>
+      <circle cx="340" cy="525" r="91.5"/>
+      <circle cx="340" cy="525" r="5" fill="rgba(242,245,247,.62)"/>
+      <rect x="138.5" y="2" width="403" height="165"/>
+      <rect x="248.5" y="2" width="183" height="55"/>
+      <path d="M267 167a91.5 91.5 0 0 0 146 0"/>
+      <rect x="138.5" y="883" width="403" height="165"/>
+      <rect x="248.5" y="993" width="183" height="55"/>
+      <path d="M267 883a91.5 91.5 0 0 1 146 0"/>
+      <circle cx="340" cy="112" r="5" fill="rgba(242,245,247,.62)"/>
+      <circle cx="340" cy="938" r="5" fill="rgba(242,245,247,.62)"/>
+    </g>
+  </defs>
+</svg>
+
+<script>
+const CDN='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/';
+const SEA='https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/';
+const act=spid=>CDN+'playersAction/p'+spid+'.png', face=spid=>CDN+'players/p'+(spid%1000000)+'.png';
+// 시즌 사진이 없으면 기본 사진, 그것도 없으면 숨김
+function pf(img){if(img.dataset.alt&&img.src!==img.dataset.alt){img.src=img.dataset.alt;img.removeAttribute('data-alt')}else img.style.visibility='hidden'}
+const pimg=(spid,alt)=>`<img src="${act(spid)}" data-alt="${face(spid)}" alt="${alt}" loading="lazy" onerror="pf(this)">`;
+const fimg=(spid,alt)=>`<img src="${face(spid)}" alt="${alt}" loading="lazy" onerror="this.style.visibility='hidden'">`;
+const POSC={ST:'fw',CF:'fw',LW:'fw',RW:'fw',LM:'mf',RM:'mf',CAM:'mf',CM:'mf',CDM:'mf',CB:'df',LB:'df',RB:'df',LWB:'df',RWB:'df',SW:'df',GK:'gk'};
+const ENC=e=>e>=8?'var(--e8)':e>=5?'var(--e5)':e>=2?'var(--e2)':'var(--e1)';
+const sc=v=>v>=120?'s5':v>=110?'s4':v>=100?'s3':v>=85?'s2':'s1';
+
+/* ---------- 홈: 포지션별 1위 (로컬 DB datacenter_player 기준) ---------- */
+const KINGS=[
+ [866202126,'해리 케인','26tots','26 TOTS','ST',126,34],
+ [877156616,'프랑크 리베리','uc','UC','LW',126,35],
+ [866212198,'브루누 페르난데스','26tots','26 TOTS','CAM',125,33],
+ [867200145,'카제미루','spt','SPT','CDM',124,32],
+ [866243715,'윌리암 살리바','26tots','26 TOTS','CB',124,31],
+ [866220901,'다비드 라야','26tots','26 TOTS','GK',123,28]];
+document.getElementById('kings').innerHTML=KINGS.map(([id,n,s,sn,p,o,pay])=>`
+ <a class="king" href="#tier"><span class="no1">1위</span>
+  <div style="display:flex;align-items:center;gap:6px"><span class="pos ${POSC[p]}">${p}</span><span class="num" style="font-size:22px">${o}</span></div>
+  <div class="art">${pimg(id,n+' '+sn)}</div>
+  <div class="nm">${n}</div>
+  <div class="row"><img class="badge" src="${SEA+s}.png" alt="${sn}">${sn}<span style="margin-left:auto">급여 <b class="num" style="color:var(--white)">${pay}</b></span></div>
+ </a>`).join('');
+
+/* ---------- 선수 찾기: 손흥민 카드들 ---------- */
+const SONS=[[848200104,'ws','WS',118,30,'LW'],[839200104,'no7','NO7',118,30,'LW'],[290200104,'fca','FCA',111,27,'LW'],[300200104,'live','26 LIVE',73,7,'ST']];
+document.getElementById('results').innerHTML=SONS.map(([id,s,sn,o,pay,p],i)=>`
+ <button class="res" ${i?'':'aria-current="true"'}><span class="face">${fimg(id,'')}</span>
+  <span><span class="t"><img class="badge" src="${SEA+s}.png" alt="${sn}">손흥민</span><span class="sub">${sn} · 급여 ${pay}</span></span>
+  <span class="o ${sc(o)}">${o}<small>${p}</small></span></button>`).join('')+
+ `<button class="res"><span class="face">${fimg(200104,'')}</span><span><span class="t">손흥민 카드 더 보기</span><span class="sub">시즌 27개</span></span><span class="o mute" style="font-size:16px">더 보기</span></button>`;
+
+// 손흥민 WS 1강 능력치 (datacenter_player.stats 848200104)
+const BASE={"속력":123,"가속력":123,"골 결정력":123,"슛 파워":120,"중거리 슛":120,"위치 선정":122,"발리 슛":118,"페널티 킥":110,"짧은 패스":112,"시야":114,"크로스":119,"긴 패스":99,"프리킥":116,"커브":123,"드리블":121,"볼 컨트롤":113,"민첩성":119,"밸런스":118,"반응 속도":121,"침착성":118,"대인 수비":64,"태클":62,"가로채기":59,"헤더":95,"슬라이딩 태클":59,"몸싸움":105,"스태미너":119,"적극성":98,"점프":96,"GK 다이빙":26,"GK 핸들링":24,"GK 킥":25,"GK 반응속도":25,"GK 위치 선정":24};
+const GROUPS=[['속도',['속력','가속력']],['슈팅',['골 결정력','슛 파워','중거리 슛','위치 선정','발리 슛','페널티 킥']],['패스',['짧은 패스','시야','크로스','긴 패스','프리킥','커브']],['드리블',['드리블','볼 컨트롤','민첩성','밸런스','반응 속도','침착성']],['수비',['대인 수비','태클','가로채기','헤더','슬라이딩 태클']],['피지컬',['몸싸움','스태미너','적극성','점프']],['골키퍼',['GK 다이빙','GK 핸들링','GK 킥','GK 반응속도','GK 위치 선정']]];
+const POSOVR={ST:116,CF:118,LW:118,RW:118,CAM:117,LM:117,CM:108,CDM:90};
+// shortcut: 강화 보너스는 널리 알려진 1~10강 누적값으로 예시, 실제 화면은 서버 표를 쓴다
+const EN=[[1,0],[3,2],[5,6],[8,15],[10,24]];
+function renderPlayer(bonus){
+  document.getElementById('big-ovr').textContent=118+bonus;
+  document.getElementById('big-ovr').className='big num '+sc(118+bonus);
+  document.getElementById('posovr').innerHTML=Object.entries(POSOVR).map(([p,v])=>`<div><span style="color:var(--${POSC[p]})">${p}</span><b class="${sc(v+bonus)}">${v+bonus}</b></div>`).join('');
+  document.getElementById('stats').innerHTML=GROUPS.map(([g,ks])=>{const avg=Math.round(ks.reduce((a,k)=>a+BASE[k]+bonus,0)/ks.length);
+   return `<div class="grp"><h3>${g}<span class="num ${sc(avg)}">${avg}</span></h3>${ks.map(k=>`<div class="st"><span class="mute">${k}</span><span class="v ${sc(BASE[k]+bonus)}">${BASE[k]+bonus}</span></div>`).join('')}</div>`}).join('');
+}
+const ens=document.getElementById('ens');
+ens.innerHTML=EN.map(([e,b],i)=>`<button class="en-btn" style="--c:${ENC(e)}" aria-pressed="${i?'false':'true'}" data-b="${b}">${e}강</button>`).join('');
+ens.onclick=e=>{const b=e.target.closest('button');if(!b)return;ens.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderPlayer(+b.dataset.b)};
+renderPlayer(0);
+
+/* ---------- 스쿼드: 4-2-3-1 ---------- */
+// 원근 때문에 위쪽(먼 쪽) 줄은 가운데로 모이고 작아진다
+const SLOTS=[
+ {k:'ST',x:50,y:21,s:.84},
+ {k:'LAM',x:23,y:38,s:.9},{k:'CAM',x:50,y:37,s:.9},{k:'RAM',x:77,y:38,s:.9},
+ {k:'LDM',x:37,y:54,s:.95},{k:'RDM',x:63,y:54,s:.95},
+ {k:'LB',x:10,y:71,s:1},{k:'LCB',x:36,y:71,s:1},{k:'RCB',x:64,y:71,s:1},{k:'RB',x:90,y:71,s:1},
+ {k:'GK',x:50,y:88,s:1.04}];
+const SQ={
+ ST:{spid:848202126,n:'해리 케인',c:'케인',s:'ws',sn:'WS',p:'ST',o:120,e:8,pay:31,
+   traits:[['파워 헤더',44],['아크로바틱 피니셔',31],['칩슛 선호',17]],coach:[['골 결정력 + 위치 선정',31],['슛 파워 + 중거리 슛',24],['속력 + 가속력',18]],focus:[['골 결정력',2],['위치 선정',2],['침착성',1],['반응 속도',1],['슛 파워',1]],why:'케인은 발이 느린 편이라, 뒷공간보다 박스 안 마무리를 키우는 랭커가 많아요.'},
+ LAM:{spid:848200104,n:'손흥민',s:'ws',sn:'WS',p:'LM',o:117,e:5,pay:30,
+   traits:[['얼리 크로스 선호',38],['아웃사이드 슈팅/크로스',33],['플레이 메이커',21]],coach:[['드리블 + 볼 컨트롤',34],['골 결정력 + 슛 파워',23],['속력 + 가속력',18]],focus:[['드리블',2],['볼 컨트롤',2],['골 결정력',1],['침착성',1],['민첩성',1]],why:'이미 빠르고 슛이 좋아서, 랭커들은 공을 오래 지키는 쪽을 채워요.'},
+ CAM:{spid:836252371,n:'주드 벨링엄',c:'벨링엄',s:'wb',sn:'WB',p:'CAM',o:118,e:5,pay:30,
+   traits:[['중거리 슛 선호',41],['예리한 감아차기',29],['라인 브레이커',16]],coach:[['짧은 패스 + 시야',36],['드리블 + 볼 컨트롤',27],['중거리 슛 + 슛 파워',15]],focus:[['짧은 패스',2],['시야',2],['중거리 슛',1],['볼 컨트롤',1],['침착성',1]],why:'몸싸움이 좋아 공을 잘 안 뺏겨요. 패스를 채우면 공격의 시작점이 돼요.'},
+ LDM:{spid:845231866,n:'로드리',s:'ch',sn:'CH',p:'CDM',o:121,e:8,pay:31,
+   traits:[['강철몸',46],['가로채기 선호',28],['중거리 슛 선호',14]],coach:[['가로채기 + 대인 수비',38],['스태미너 + 몸싸움',25],['짧은 패스 + 긴 패스',16]],focus:[['가로채기',2],['대인 수비',2],['스태미너',1],['위치 선정',1],['몸싸움',1]],why:'후반에 지치면 수비 사이가 벌어져요. 스태미너를 같이 챙기는 게 좋아요.'},
+ LCB:{spid:863237086,n:'김민재',s:'ptg',sn:'PTG',p:'CB',o:115,e:5,pay:28,
+   traits:[['강철몸',42],['슬라이딩 태클 선호',22],['체이서',19]],coach:[['대인 수비 + 태클',40],['속력 + 가속력',26],['헤더 + 점프',13]],focus:[['대인 수비',2],['태클',2],['가로채기',1],['속력',1],['반응 속도',1]],why:'뒷공간 커버가 장점이라, 빠른 공격수를 상대하는 대인 수비를 먼저 올려요.'},
+ GK:{spid:513192119,n:'티보 쿠르투아',c:'쿠르투아',s:'23pla',sn:'23 PL',p:'GK',o:100,e:3,pay:19,
+   traits:[['GK 적극적 크로스 수비',35],['GK 멀리 던지기',24],['GK 침착한 1:1 수비',20]],coach:[['GK 반응속도 + GK 다이빙',44],['GK 위치 선정 + GK 핸들링',29],['GK 킥',9]],focus:[['GK 반응속도',2],['GK 다이빙',2],['GK 위치 선정',1],['GK 핸들링',1],['반응 속도',1]],why:'급여가 싸서 좋지만 OVR이 낮아요. 남은 급여로 골키퍼부터 바꾸면 실점이 가장 많이 줄어요.'}};
+const slotsEl=document.getElementById('slots');
+slotsEl.innerHTML=SLOTS.map(({k,x,y,s})=>{const p=SQ[k];const st=`left:${x}%;top:${y}%;--s:${s}`;
+ if(!p)return `<button class="empty" style="${st}" aria-label="${k} 자리에 선수 넣기"><b>${k}</b><span>+ 선수</span></button>`;
+ return `<button class="pc" style="${st};--ec:${ENC(p.e)};--pc:var(--${POSC[p.p]})" aria-pressed="${k==='LAM'}" data-k="${k}" aria-label="${p.n} ${p.sn} ${p.e}강 OVR ${p.o}">
+  <span class="in"><span class="ph">${pimg(p.spid,'')}</span><span class="ovr">${p.o}</span><span class="ps">${p.p}</span><img class="ss" src="${SEA+p.s}.png" alt=""><span class="en">${p.e}강</span><span class="nm">${p.c||p.n}</span></span><span class="shadow"></span></button>`}).join('');
+function renderRec(k){const p=SQ[k];
+ const bars=(arr)=>arr.map(([n,v])=>`<div class="pct"><span>${n}</span><span class="v">${v}%</span><span class="bar"><i style="width:${v*2}%"></i></span></div>`).join('');
+ document.getElementById('rec').innerHTML=`
+ <div class="hd"><span class="face">${fimg(p.spid,'')}</span><div><div style="display:flex;align-items:center;gap:6px"><img class="badge" src="${SEA+p.s}.png" alt="${p.sn}"><b style="font-size:17px">${p.n}</b><span class="pos ${POSC[p.p]}">${p.p}</span></div><div class="mute" style="font-size:14px">${p.e}강 · 급여 ${p.pay} · 같은 카드를 쓰는 랭커 1,240명 기준</div></div></div>
+ <div class="blk"><p style="font-size:15px">${p.why}</p></div>
+ <div class="blk"><h3><span class="term" title="선수에게 따로 달아 주는 능력. 특정 상황에서 움직임이 좋아져요.">신규특성</span><small>랭커가 많이 단 3개</small></h3>${bars(p.traits)}</div>
+ <div class="blk"><h3><span class="term" title="경기 중 특정 능력치를 올려 주는 코치. 선수마다 정해진 칸에 끼워요.">훈련코치</span><small>많이 쓴 조합</small></h3>${bars(p.coach)}</div>
+ <div class="blk"><h3><span class="term" title="능력치 몇 개를 골라 +1이나 +2씩 올리는 훈련. 10강 이하는 5칸이에요.">집중훈련</span><small>5칸 추천</small></h3><div class="focus">${p.focus.map(([n,v])=>`<span>${n}<b>+${v}</b></span>`).join('')}</div></div>`;}
+slotsEl.onclick=e=>{const b=e.target.closest('.pc');if(!b)return;slotsEl.querySelectorAll('.pc').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRec(b.dataset.k)};
+renderRec('LAM');
+
+/* ---------- 티어 ---------- */
+const TIER_ALL=[
+ [866202126,'해리 케인','26tots','26 TOTS','S',24.8,0,.92,.21,8.4],
+ [877001625,'티에리 앙리','uc','UC','S',17.3,2,.88,.24,8.3],
+ [881013128,'안드리 셰우첸코','dr','DR','A',11.6,-1,.81,.17,8.1],
+ [877158023,'리오넬 메시','uc','UC','A',9.4,3,.74,.38,8.2],
+ [877041236,'즐라탄','uc','UC','A',8.1,-2,.79,.15,8.0],
+ [861242519,'에우제비우','wg','WG','B',5.2,0,.71,.19,7.8],
+ [866252042,'주앙 페드루','26tots','26 TOTS','B',4.6,5,.69,.22,7.8],
+ [866020801,'크리스티아누 호날두','26tots','26 TOTS','B',4.1,-1,.73,.12,7.7]];
+const TIER_TOT=[
+ [848202126,'해리 케인','ws','WS','S',31.2,0,.86,.20,8.2],
+ [836202126,'해리 케인','wb','WB','A',18.5,1,.80,.18,8.0],
+ [848200104,'손흥민','ws','WS','A',14.9,-1,.77,.26,8.0],
+ [839200104,'손흥민','no7','NO7','B',9.8,0,.70,.24,7.8],
+ [290200104,'손흥민','fca','FCA','B',6.1,2,.64,.21,7.6]];
+function renderTier(rows){document.getElementById('tier-body').innerHTML=rows.map(([id,n,s,sn,t,use,ch,g,a,r],i)=>`
+ <tr class="${i?'':'first'}"><td class="rk" style="${i?'':'color:var(--amber)'}">${i+1}<small class="${ch>0?'up':ch<0?'down':'mute'}">${ch>0?'▲'+ch:ch<0?'▼'+(-ch):'-'}</small></td>
+ <td><div class="who"><span class="face">${fimg(id,'')}</span><div style="min-width:0"><b>${n}</b><span><img class="badge" src="${SEA+s}.png" alt="">${sn}</span></div></div></td>
+ <td><span class="tier ${t}">${t}</span></td>
+ <td><div class="use"><i style="width:${use*2.4}px"></i><span class="n">${use}%</span></div></td>
+ <td class="r n hide-m">${g.toFixed(2)}</td><td class="r n hide-m">${a.toFixed(2)}</td><td class="r n ${r>=8.2?'s5':''}">${r.toFixed(1)}</td></tr>`).join('')}
+renderTier(TIER_ALL);
+document.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tt]').forEach(x=>x.setAttribute('aria-selected',x===b));
+ const team=b.dataset.tt==='team';document.getElementById('teamrow').hidden=!team;
+ renderTier(team?TIER_TOT:TIER_ALL);
+ document.getElementById('tier-lead').innerHTML=team?'토트넘 팀컬러 ST는 <em>해리 케인 WS</em>가 1위예요. 손흥민은 ST보다 LW로 더 많이 써요.':'ST는 <em>해리 케인 26 TOTS</em>가 3주째 1위예요. 랭커 넷 중 한 명이 써요.'});
+document.querySelectorAll('.chips,.teams,.formation,.quick').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(g.classList.contains('quick'))document.getElementById('fc').value=b.textContent});
+
+/* ---------- 전적 ---------- */
+const MATCHES=[['W',3,1,'주말구단주','12월 11일 21:40',54],['L',1,2,'퇴근후한판','12월 11일 21:18',61],['W',2,0,'골키퍼장인','12월 11일 20:51',48],['D',2,2,'라인브레이커','12월 10일 23:05',52],['W',4,3,'새벽축구단','12월 10일 22:37',57],['L',0,1,'역습의달인','12월 10일 22:10',63]];
+document.getElementById('matches').innerHTML=MATCHES.map(([r,a,b,op,t,pos],i)=>`
+ <div class="match"><button class="mrow" aria-expanded="${i===1}" aria-controls="m${i}">
+  <span class="res-t ${r}">${{W:'승',D:'무',L:'패'}[r]}</span>
+  <span><b>${op}</b><span class="mute" style="font-size:14px;display:block">점유율 ${pos}%</span></span>
+  <span class="when mute" style="font-size:14px">${t}</span>
+  <span style="display:flex;align-items:center;gap:10px"><span class="score">${a}<i>:</i>${b}</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+ </button><div class="mbody ${i===1?'on':''}" id="m${i}">${i===1?DETAIL():'<p class="mute">이 경기 자세히 보기는 펼치면 불러와요.</p>'}</div></div>`).join('');
+function DETAIL(){
+ // 내 슛 (x, y는 하프 코트 0~340, 0~260 기준)
+ const shots=[[170,40,'g'],[150,62,'o'],[210,58,'x'],[120,110,'x'],[240,96,'o'],[180,150,'x'],[95,70,'x'],[200,30,'o'],[160,120,'x'],[260,140,'x'],[175,90,'o'],[140,180,'x']];
+ const col={g:'#FFB23F',o:'#F2F5F7',x:'rgba(242,245,247,.35)'};
+ return `<div><h3 style="margin-bottom:8px">내 슛 12개, 어디서 찼나</h3>
+ <div class="shotmap"><svg viewBox="0 0 340 260" role="img" aria-label="슛 지도: 12개 중 박스 안 7개, 골 1개">
+  <g fill="none" stroke="rgba(242,245,247,.6)" stroke-width="2"><rect x="1" y="1" width="338" height="258"/><rect x="69" y="1" width="202" height="82"/><rect x="124" y="1" width="92" height="28"/><path d="M133 83a46 46 0 0 0 74 0"/><path d="M1 259h338"/><path d="M124 259a46 46 0 0 1 92 0"/></g>
+  <rect x="148" y="0" width="44" height="4" fill="#F2F5F7"/>
+  ${shots.map(([x,y,k])=>`<circle cx="${x}" cy="${y}" r="${k==='g'?8:6}" fill="${col[k]}" ${k==='g'?'stroke="#1A1204" stroke-width="2"':''}/>`).join('')}
+ </svg></div>
+ <div class="legend"><span><i style="background:#FFB23F"></i>골</span><span><i style="background:#F2F5F7"></i>유효 슛</span><span><i style="background:rgba(242,245,247,.35)"></i>빗나감</span></div>
+ <p style="margin-top:10px">박스 밖에서 5번 찼는데 하나도 안 들어갔어요. <b style="color:var(--amber)">박스 안으로 한 번 더 패스</b>하면 좋아요.</p></div>
+ <div class="vs"><h3>나 <span class="mute" style="font-weight:500">vs</span> 퇴근후한판</h3>
+ ${[['점유율',61,39,'%'],['슛',12,7,''],['유효 슛',5,4,''],['패스 성공률',84,79,'%'],['태클 성공',6,11,'']].map(([n,a,b,u])=>`<div><div class="row"><b>${a}${u}</b><span class="mid">${n}</span><b>${b}${u}</b></div><div class="bars"><i style="width:${a/(a+b)*100}%"></i><i style="width:${b/(a+b)*100}%"></i></div></div>`).join('')}
+ <p class="mute" style="font-size:14px">공은 더 오래 가졌는데, 상대가 태클을 거의 두 배 성공했어요. 중원에서 공을 너무 오래 끈 경기예요.</p></div>`}
+document.getElementById('matches').onclick=e=>{const b=e.target.closest('.mrow');if(!b)return;const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',open);document.getElementById(b.getAttribute('aria-controls')).classList.toggle('on',open)};
+
+/* ---------- 해시 탭 ---------- */
+function route(){const id=(location.hash||'#home').slice(1);const ok=document.querySelector(`[data-screen="${id}"]`)?id:'home';
+ document.querySelectorAll('[data-screen]').forEach(s=>s.classList.toggle('on',s.dataset.screen===ok));
+ document.querySelectorAll('.nav a').forEach(a=>a.getAttribute('href')==='#'+ok?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
