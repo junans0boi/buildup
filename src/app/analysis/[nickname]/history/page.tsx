@@ -116,7 +116,7 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
         <div className="rc-l3-k"><span className="num">LV {profile.level}</span><small>구단주 레벨</small></div>
         <div className="rc-l3-b">
           <h1>{profile.nickname}<span className="sr-only">의 스쿼드 히스토리</span></h1>
-          <p>최근 {label} {games}판의 선발</p>
+          <p>스쿼드 히스토리, 최근 {label} {games}판의 선발</p>
         </div>
         <div className="rc-l3-t">스쿼드 히스토리</div>
       </div>

@@ -125,10 +125,6 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
   // 받은 판 수가 요청보다 적으면 더 오래된 경기가 없다.
   const more = played.length + skipped < count ? [] : MATCH_COUNTS.filter((n) => n > count);
   const form = played.slice(0, FORM_COUNT);
-  const achieved = [50, 52].flatMap((t) => {
-    const m = maxDiv(t);
-    return m ? [`${t === 50 ? "공식경기" : "감독모드"} ${formatAchieved(m.achievementDate)}`] : [];
-  });
 
   return (
     <>
@@ -142,12 +138,19 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
         </div>
         <div className="rc-l3-t">{typeLabel}</div>
       </div>
-      {(achieved.length > 0 || controller) && (
-        <p className="mt-3 text-mute">
-          {achieved.length > 0 && <>역대 최고 <Term name="등급" />: {achieved.join(", ")}. </>}
-          {controller && `최근 경기는 대부분 ${controller === "pad" ? "패드" : "키보드"}로 했어요.`}
-        </p>
-      )}
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-mute" aria-label="구단주 정보">
+        <li><Term name="구단주 레벨" /> <span className="num text-chalk">{profile.level}</span></li>
+        {([[50, "공식경기"], [52, "감독모드"]] as const).map(([t, label]) => {
+          const m = maxDiv(t);
+          return (
+            <li key={t}>
+              <Term name={label} /> 역대 최고 <Term name="등급" /> <b className="text-chalk">{divName(t)}</b>
+              {m && <span className="num"> ({formatAchieved(m.achievementDate)})</span>}
+            </li>
+          );
+        })}
+        {controller && <li>최근 경기는 대부분 {controller === "pad" ? "패드" : "키보드"}로 했어요</li>}
+      </ul>
 
       <nav className="mt-6 flex flex-wrap gap-2" aria-label="경기 종류">
         {TYPES.map((t) => (
@@ -180,8 +183,14 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
               </dd>
             </div>
           </dl>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-mute">최근 {sum.total}판 결과, 왼쪽이 가장 최근</span>
+            <ol className="rc-form !mt-0" aria-label={`최근 ${sum.total}판 결과, 왼쪽이 가장 최근: ${played.map((p) => p.me.result).join(" ")}`}>
+              {played.map((p) => <li key={p.match.id} className={RES_CLASS[p.me.result]} aria-hidden="true">{p.me.result}</li>)}
+            </ol>
+          </div>
           <p className="mt-3 text-mute">
-            승률은 비긴 경기도 빼지 않고 {sum.total}판으로 나눴어요. <Term name="몰수승" />·<Term name="몰수패" /> 경기는 골 평균과 슛 기록에서 뺐어요.
+            승률은 비긴 경기도 빼지 않고 {sum.total}판으로 나눴어요. <Term name="몰수승" />·<Term name="몰수패" /> 경기는 골 평균과 슛 기록에서 뺐어요. 승패에는 넣었어요.
             {skipped > 0 && ` 상대 기록이 없는 ${skipped}판은 통째로 뺐어요.`}
           </p>
           {shots.inRate !== null && shots.outRate !== null && (
@@ -274,7 +283,7 @@ const PASS_ROWS: { key: "short" | "long" | "through" | "lobbedThrough" | "driven
 
 function forfeitText(me: Played["me"], opp: Played["opp"]) {
   if (me.endType === 0 && opp.endType === 0) return null;
-  return me.endType === 1 || opp.endType === 2 ? "몰수승" : "몰수패";
+  return me.endType === 1 || opp.endType === 2 ? ("몰수승" as const) : ("몰수패" as const);
 }
 
 function MatchRow({ p, open, top, playerNames, positionNames }: { p: Played; open: boolean; top: Played["me"]["players"]; playerNames: Map<number, string>; positionNames: Map<number, string> }) {
@@ -299,7 +308,7 @@ function MatchRow({ p, open, top, playerNames, positionNames }: { p: Played; ope
         </span>
         <span className="rc-when">
           <b className="num">{formatMatchDate(match.date)}</b>
-          {forfeit ? <span className="font-bold text-chalk">{forfeit}</span> : <>점유율 <span className="num">{me.possession}%</span>, 평점 <span className="num">{me.rating.toFixed(1)}</span></>}
+          {forfeit && <span className="font-bold text-chalk"><Term name={forfeit} /> </span>}점유율 <span className="num">{me.possession}%</span>, 평점 <span className="num">{me.rating.toFixed(1)}</span>
         </span>
         <span className="rc-more" aria-hidden="true" />
       </summary>

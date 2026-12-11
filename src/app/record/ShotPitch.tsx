@@ -34,9 +34,9 @@ export function ShotKey({ counts }: { counts?: { goal: number; on: number; off: 
   const n = (v: number | undefined) => (v === undefined ? "" : ` ${v}`);
   return (
     <ul className="rc-key" aria-label="범례">
-      <li><svg width="18" height="18" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="var(--amber)" stroke="#1A1204" strokeWidth="2" /></svg>골{n(counts?.goal)}</li>
-      <li><svg width="18" height="18" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -9 L9 8 L-9 8 Z" fill="var(--chalk)" /></svg>유효슛(못 넣음){n(counts?.on)}</li>
-      <li><svg width="18" height="18" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="var(--chalk)" strokeOpacity=".6" strokeWidth="3" /></svg>빗나감{n(counts?.off)}</li>
+      <li><svg width="18" height="18" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="var(--amber)" stroke="#1A1204" strokeWidth="2" /></svg>동그라미: 골{n(counts?.goal)}</li>
+      <li><svg width="18" height="18" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -9 L9 8 L-9 8 Z" fill="var(--chalk)" /></svg>세모: 유효슛(못 넣음){n(counts?.on)}</li>
+      <li><svg width="18" height="18" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="var(--chalk)" strokeOpacity=".6" strokeWidth="3" /></svg>엑스: 빗나감{n(counts?.off)}</li>
     </ul>
   );
 }
