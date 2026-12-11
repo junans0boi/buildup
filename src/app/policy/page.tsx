@@ -10,9 +10,9 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
     body: (
       <>
         <p>넥슨 FC온라인 홈페이지에 공개된 정보와 NEXON Open API로 만들었어요. 다른 사이트의 데이터는 가져오지 않아요.</p>
-        <p className="text-[15px] text-muted">모든 화면 하단에 아래 문구를 적어요.</p>
-        <blockquote className="border-l-4 border-sky bg-bg p-4 text-[15px]">이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보 및 NEXON Open API를 사용합니다. Data based on NEXON Open API</blockquote>
-        <blockquote className="border-l-4 border-sky bg-bg p-4 text-[15px]">BuildUp은 EA Sports 및 NEXON과 관련 없는 비공식 사이트이며, FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</blockquote>
+        <p className="text-[15px] text-mute">모든 화면 하단에 아래 문구를 적어요.</p>
+        <blockquote className="border-l-2 border-pos-df bg-stand2 rounded-r-md p-4 text-[15px]">이 사이트는 넥슨 FC온라인 홈페이지에 공개된 정보 및 NEXON Open API를 사용합니다. Data based on NEXON Open API</blockquote>
+        <blockquote className="border-l-2 border-pos-df bg-stand2 rounded-r-md p-4 text-[15px]">BuildUp은 EA Sports 및 NEXON과 관련 없는 비공식 사이트이며, FC온라인 관련 이미지와 선수·게임 정보의 저작권은 EA Sports 및 NEXON에 있습니다.</blockquote>
       </>
     ),
   },
@@ -37,9 +37,9 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
         <table className="w-full text-[15px]">
           <caption className="sr-only">저장하는 회원 정보</caption>
           <thead>
-            <tr className="border-b border-line text-left"><th className="py-2 pr-3">항목</th><th className="py-2">쓰는 곳</th></tr>
+            <tr className="border-b border-rule text-left"><th className="py-2 pr-3">항목</th><th className="py-2">쓰는 곳</th></tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-rule">
             <tr><td className="py-2 pr-3 font-semibold">구글 계정 고유번호</td><td className="py-2">다음 로그인 때 같은 사람인지 알아보는 데만 써요.</td></tr>
             <tr><td className="py-2 pr-3 font-semibold">이메일 주소</td><td className="py-2">구글이 로그인할 때 함께 보내요. 화면에 보여 주지 않고, 메일도 보내지 않아요.</td></tr>
             <tr><td className="py-2 pr-3 font-semibold">닉네임</td><td className="py-2">직접 정한 이름이에요. 글과 댓글에 이것만 보여요.</td></tr>
@@ -114,26 +114,22 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
 
 export default function PolicyPage() {
   return (
-    <main>
-      <section className="band band-cut">
-        <div className="max-w-page mx-auto px-5 pt-10 pb-16">
-          <h1 className="text-[30px] sm:text-[38px] leading-tight font-black tracking-tight">데이터 이용 정책</h1>
-          <p className="mt-2 text-white/75 max-w-[40em]">빌드업이 어떤 데이터를 어떻게 쓰는지 쉬운 말로 적었어요. 법률 문서가 아니라 우리가 지키려는 약속이에요.</p>
-        </div>
-      </section>
-      <div className="max-w-page mx-auto px-5 pt-8 pb-16">
-        <div className="panel p-6 border-t-4 border-t-lime">
+    <main className="max-w-page mx-auto px-5 pt-7 pb-14">
+      <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">데이터 이용 정책</h1>
+      <p className="mt-1.5 text-mute max-w-[40em]">빌드업이 어떤 데이터를 어떻게 쓰는지 쉬운 말로 적었어요. 법률 문서가 아니라 우리가 지키려는 약속이에요.</p>
+      <div className="mt-6">
+        <div className="box p-5 sm:p-6 border-t-2 border-t-amber">
           <p className="text-xl font-bold">한 줄 결론: 공개된 정보만, 하루 한 번만, 요청이 오면 바로 멈춰요. 회원 정보는 최소로 받고 탈퇴하면 바로 지워요. 돈은 받지 않아요.</p>
         </div>
         <div className="mt-8 grid lg:grid-cols-2 gap-6 items-start">
           {SECTIONS.map((s) => (
-            <section key={s.id} id={s.id} className="panel scroll-mt-20" aria-labelledby={`${s.id}-h`}>
-              <h2 id={`${s.id}-h`} className="panel-head text-xl px-6 pt-5">{s.title}</h2>
-              <div className="p-6 space-y-2">{s.body}</div>
+            <section key={s.id} id={s.id} className="box scroll-mt-20" aria-labelledby={`${s.id}-h`}>
+              <h2 id={`${s.id}-h`} className="text-[19px] font-bold px-5 sm:px-6 pt-5">{s.title}</h2>
+              <div className="p-5 sm:p-6 space-y-2">{s.body}</div>
             </section>
           ))}
         </div>
-        <p className="mt-8 text-[15px] text-muted">마지막으로 고친 날 2026-12-10.</p>
+        <p className="mt-8 text-[15px] text-mute">마지막으로 고친 날 2026-12-10.</p>
       </div>
     </main>
   );

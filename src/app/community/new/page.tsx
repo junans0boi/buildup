@@ -13,9 +13,9 @@ const COMMON = ["4-2-3-1", "4-3-3", "4-4-2", "4-1-2-3", "3-4-3", "5-3-2"];
 
 export default function NewPostPage({ searchParams }: PageProps<"/community/new">) {
   return (
-    <main className="max-w-page mx-auto px-5 pt-8 pb-16">
-      <h1 className="text-[30px] font-black">스쿼드 공유하기</h1>
-      <Suspense fallback={<p className="mt-6 text-muted">불러오는 중이에요.</p>}>
+    <main className="max-w-page mx-auto px-5 pt-7 pb-14">
+      <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">스쿼드 공유하기</h1>
+      <Suspense fallback={<p className="mt-6 text-mute">불러오는 중이에요.</p>}>
         <Editor searchParams={searchParams} />
       </Suspense>
     </main>
@@ -40,7 +40,7 @@ async function Editor({ searchParams }: Pick<PageProps<"/community/new">, "searc
   }
   const used = (await formationCounts()).map((c) => c.formation);
   return (
-    <div className="mt-6 panel p-6 max-w-3xl">
+    <div className="mt-6 box p-5 sm:p-6 max-w-3xl">
       <PostForm
         draft={{ title: "", body: "", formation: f.ok ? f.value ?? "" : "", spids: s.ok ? s.value.join(", ") : "" }}
         formations={[...new Set([...used, ...COMMON])]}

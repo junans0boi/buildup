@@ -13,30 +13,30 @@ export function CardSearch({ label, card, onPick }: { label: string; card: CardH
     return (
       <div>
         <span className="font-semibold">{label}</span>
-        <p className="mt-1 flex items-center gap-2 min-h-11 px-3 border-2 border-line bg-white">
-          <span className="flex-1 min-w-0 truncate font-semibold">{card.className && <span className="text-muted font-normal">{card.className} </span>}{card.name}</span>
-          <button type="button" className="h-9 px-3 border border-line text-[15px] font-semibold" onClick={() => { onPick(null); setRows(null); }}>바꾸기</button>
+        <p className="mt-1 flex items-center gap-2 min-h-11 pl-3 pr-1 rounded-lg border border-[#33445C] bg-stand2">
+          <span className="flex-1 min-w-0 truncate font-semibold">{card.className && <span className="text-mute font-normal">{card.className} </span>}{card.name}</span>
+          <button type="button" className="min-h-11 px-3 rounded-md text-[15px] font-semibold text-amber hover:underline underline-offset-4" onClick={() => { onPick(null); setRows(null); }}>바꾸기</button>
         </p>
       </div>
     );
   return (
     <div>
       <label htmlFor={id} className="font-semibold">{label}</label>
-      <form className="mt-1 flex" role="search" onSubmit={async (e) => {
+      <form className="mt-1 flex gap-2" role="search" onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
         setRows(await findCards(q).catch(() => []));
         setBusy(false);
       }}>
-        <input id={id} value={q} onChange={(e) => setQ(e.target.value)} maxLength={40} placeholder="선수 이름 (예: 케인)" className="flex-1 min-w-0 h-11 px-3 border-2 border-line bg-white" />
-        <button className="h-11 px-4 bg-navy text-white font-bold" disabled={busy}>찾기</button>
+        <input id={id} value={q} onChange={(e) => setQ(e.target.value)} maxLength={40} placeholder="선수 이름 (예: 케인)" className="en-in mt-0! flex-1 min-w-0" />
+        <button className="btn ghost disabled:opacity-60" disabled={busy}>{busy ? "찾는 중" : "찾기"}</button>
       </form>
-      {rows && (rows.length === 0 ? <p className="mt-1 text-[15px] text-muted">맞는 카드가 없어요.</p> : (
-        <ul className="mt-1 max-h-60 overflow-y-auto border-2 border-line divide-y divide-line bg-white">
+      {rows && (rows.length === 0 ? <p className="mt-1 text-[15px] text-mute">맞는 카드가 없어요.</p> : (
+        <ul className="mt-1 max-h-60 overflow-y-auto rounded-lg border border-rule divide-y divide-rule bg-stand2">
           {rows.map((c) => (
             <li key={c.spid}>
-              <button type="button" className="w-full text-left px-3 min-h-11 hover:bg-[#F2F5F8]" onClick={() => onPick(c)}>
-                {c.className && <span className="text-muted text-[15px]">{c.className} </span>}<span className="font-semibold">{c.name}</span>
+              <button type="button" className="w-full text-left px-3 min-h-11 hover:bg-stand" onClick={() => onPick(c)}>
+                {c.className && <span className="text-mute text-[15px]">{c.className} </span>}<span className="font-semibold">{c.name}</span>
               </button>
             </li>
           ))}
