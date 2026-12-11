@@ -24,6 +24,7 @@
 - 능력치 필터: 키·몸무게·세부 능력치 범위(토마스·FC INFO 방식)
 - 스쿼드메이커: 공식 코치헬퍼 수집기(`POST /datacenter/CoachHelperRecommendCoachList`, `...ForPlayer`, docs/research.md 3.2)로 특성·신규특성·훈련코치 랭커 채택률 채우기
 - 스쿼드메이커: 팀컬러 계산(6단계 범위)
+- 스쿼드메이커: 디자인이 AI가 만든 티가 남(사용자 2026-12-11). 토마스 스튜디오 squad-maker와 대조해 방향 정하기
 - 스쿼드메이커: 집중훈련 +/− 직접 배분·"목표 OVR +1은 N칸" 안내(FCGG), "체감 추천"(SPEC 결정 4), 후보 7명, 휴대폰 바텀시트, 포메이션 추가
 - 시세 수집: `POST /datacenter/PlayerPriceGraph`(spid, n1strong)의 현재가 `alt`·일별 `value/time` 배열, 목요일 점검 403 구분(docs/research.md 6-7). 분산 수집기 위에 얹기
 - 시세: 선수 상세(/player)에 1~13강 시세 표(FC INFO 방식). 요청 13회라 상한·간격 검토 필요
