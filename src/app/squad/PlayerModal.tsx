@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 import { OVR_WEIGHTS, STAT_NAMES, type OvrPosition, type StatName } from "@/lib/ovr";
 import { enhanceBonus, positionOvrAt } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
-import { coachPatch, planFor, recoFor, sameTrain, setCount, setMax, stepTrain, TRAIN_MODES, TRAIT_DESC, traitsFor, unlock11, usedSlots, type Setup, type TraitKind, type TrainMode } from "@/lib/squad/setup";
+import { coachPatch, planFor, sameTrain, setCount, setMax, stepTrain, TRAIN_MODES, TRAIT_DESC, traitsFor, unlock11, usedSlots, type Setup, type TraitKind, type TrainMode } from "@/lib/squad/setup";
 import { MAX_ADD, trainingSlots } from "@/lib/squad/training";
-import { Basis, Face, facesOf, lcls, LvBadge, LvGrid, ovrOf, PREF_NAME, PrefSeg, rankerOf, TraitIcon, useCached, type Member, type Pref } from "./ui";
+import { Basis, Face, facesOf, helperOf, HelperNote, lcls, LvBadge, LvGrid, NO_MGR, ovrOf, PrefSeg, rankerOf, TraitIcon, useCached, type Helper, type Member, type Pref } from "./ui";
 
 /** 세팅 바꾸기. 함수로 주면 그 순간의 선수 값으로 계산한다(빠른 연속 클릭 대비). */
 export type Patch = (p: Partial<Setup> | ((m: Member) => Partial<Setup>)) => void;
@@ -154,19 +154,19 @@ const RankRow = ({ i, t, pct, right, dim }: { i: number; t: string; pct: number;
     <span className="max-sm:col-start-3 max-sm:row-start-1 text-right">{right}</span>
   </li>
 );
-/** 빌드업 기준 추천 한 줄: 번호, 아이콘·이름, 이유 한 줄, 버튼(비율 숫자는 없다). */
-const RecoRow = ({ i, t, why, right }: { i: number; t: string; why: string; right: React.ReactNode }) => (
-  <li className="py-2.5 grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-3">
-    <span className="num font-bold text-mute text-center">{i + 1}</span>
-    <div className="min-w-0"><p className="font-bold flex items-center gap-2"><TraitIcon name={t} px={26} /><span className="truncate">{t}</span></p><p className="text-[15px] text-mute">{why}</p></div>
-    <span className="text-right">{right}</span>
-  </li>
-);
-const UnNote = () => <p className="mt-1 text-[15px] text-mute">빌드업이 정한 기준이에요. 랭커 선택 데이터를 모으면 실제 순위로 바뀌어요.</p>;
+const pctOf = (ratio: number) => Math.round(ratio * 1000) / 10;
+const Box = ({ children }: { children: React.ReactNode }) => <p className="mt-2 p-3 rounded-lg bg-stand2 text-[15px]">{children}</p>;
+/** 코치헬퍼 결과를 기다렸다가 보여 준다. 실패면 직접 고르기만 남긴다(값을 지어내지 않는다). */
+function WithHelper({ h, children }: { h: Helper | null; children: (h: Extract<Helper, { ok: true }>) => React.ReactNode }) {
+  if (!h) return <p className="mt-2 text-mute">넥슨 코치헬퍼에서 받는 중이에요.</p>;
+  if (!h.ok) return <Box>{h.reason} 아래에서 직접 골라 주세요.</Box>;
+  return <>{children(h)}</>;
+}
 
 function TraitTab({ kind, m, card, pos, patch, pref, setPref }: { kind: "trait" | "gold"; m: Member; card: SquadCard; pos: OvrPosition; patch: Patch; pref: Pref; setPref: (v: Pref) => void }) {
   const own = card.ability!.traits, cur = m[kind], label = kind === "gold" ? "신규특성" : "특성";
-  const ranker = useCached(`${pos}|${pref}`, rankerOf);
+  const ranker = useCached(`${pos}|mgr`, rankerOf);
+  const helper = useCached(pref === "pub" ? `${pos}|${m.spid}` : "", helperOf);
   const btn = (t: string) => own.includes(t) ? <span className="tag own">이미 있음</span>
     : cur === t ? <button type="button" className="abtn on" onClick={() => patch({ [kind]: null })}>적용됨 ✕</button>
     : <button type="button" className="abtn" onClick={() => patch({ [kind]: t })}>적용</button>;
@@ -181,23 +181,32 @@ function TraitTab({ kind, m, card, pos, patch, pref, setPref }: { kind: "trait" 
     <>
       <PrefSeg v={pref} set={setPref} />
       <section className="mt-4">
-        {kind === "trait" ? (
+        {pref === "pub" ? (
           <>
-            <h3 className="font-bold">{PREF_NAME[pref]} 랭커가 {pos}에 쓴 카드가 가진 특성 <Basis k="agg" /></h3>
-            {!ranker ? <p className="mt-2 text-mute">불러오는 중이에요.</p> : ranker.total === 0 ? <p className="mt-2 p-3 rounded-lg bg-stand2 text-[15px]">{PREF_NAME[pref]} 랭커 데이터를 아직 모으지 못했어요. 특성은 아래에서 직접 골라 주세요.</p> : (
+            <h3 className="font-bold">{pos} {kind === "gold" ? "8강 획득(신규특성)" : "5강 획득(특성)"} 순위 <Basis k="off" /></h3>
+            <WithHelper h={helper}>{(h) => {
+              const list = kind === "gold" ? h.data.t8 : h.data.t5;
+              return list.length === 0 ? <Box>넥슨 코치헬퍼에 이 자리 {label} 데이터가 없어요. 아래에서 직접 골라 주세요.</Box> : (
+                <>
+                  <ol className="mt-1 divide-y divide-rule">{list.map((r, i) => <RankRow key={r.name} i={i} t={r.name} pct={pctOf(r.ratio)} right={btn(r.name)} dim={own.includes(r.name)} />)}</ol>
+                  <HelperNote h={h} />
+                </>
+              );
+            }}</WithHelper>
+          </>
+        ) : kind === "gold" ? (
+          <><h3 className="font-bold">감독모드 신규특성 <Basis k="none" /></h3><Box>{NO_MGR}</Box></>
+        ) : (
+          <>
+            <h3 className="font-bold">감독모드 랭커가 {pos}에 쓴 카드가 가진 특성 <Basis k="agg" /></h3>
+            {!ranker ? <p className="mt-2 text-mute">불러오는 중이에요.</p> : ranker.total === 0 ? <Box>감독모드 랭커 데이터를 아직 모으지 못했어요. 특성은 아래에서 직접 골라 주세요.</Box> : (
               <>
                 <ol className="mt-1 divide-y divide-rule">
                   {ranker.traits.map((r, i) => <RankRow key={r.trait} i={i} t={r.trait} pct={Math.round((r.n / ranker.total) * 100)} right={btn(r.trait)} dim={own.includes(r.trait)} />)}
                 </ol>
-                <p className="mt-1 text-[15px] text-mute">{PREF_NAME[pref]} 랭커가 {pos}에 쓴 카드 {ranker.total}장이 원래 가진 특성을 센 비율이에요. 랭커가 직접 고른 특성 순위와는 달라요.</p>
+                <p className="mt-1 text-[15px] text-mute">감독모드 랭커가 {pos}에 쓴 카드 {ranker.total}장이 원래 가진 특성을 센 비율이에요. 랭커가 직접 고른 특성 순위와는 달라요.</p>
               </>
             )}
-          </>
-        ) : (
-          <>
-            <h3 className="font-bold">{PREF_NAME[pref]} {pos} 신규특성 추천 <Basis k="un" /></h3>
-            <ol className="mt-1 divide-y divide-rule">{recoFor(pos, pref, "gold", own).map((r, i) => <RecoRow key={r.name} i={i} t={r.name} why={r.why} right={btn(r.name)} />)}</ol>
-            <UnNote />
           </>
         )}
       </section>
@@ -218,12 +227,14 @@ function TraitTab({ kind, m, card, pos, patch, pref, setPref }: { kind: "trait" 
 
 function CoachTab({ m, pos, patch, pref, setPref }: { m: Member; pos: OvrPosition; patch: Patch; pref: Pref; setPref: (v: Pref) => void }) {
   const open = unlock11(m.lv), free = m.coach.indexOf(null);
+  const helper = useCached(pref === "pub" ? `${pos}|${m.spid}` : "", helperOf);
   const setCoach = (i: number, v: string | null) => patch((cur) => coachPatch(cur, cur.coach.map((x, j) => (j === i ? v : x))));
   // 11강 칸에 있던 코치를 3칸에 넣으면 11강 칸은 coachPatch가 비운다
   const addCoach = (v: string) => patch((cur) => { const k = cur.coach.indexOf(null); return k < 0 || cur.coach.includes(v) ? {} : coachPatch(cur, cur.coach.map((x, j) => (j === k ? v : x))); });
-  const reco = recoFor(pos, pref, "coach", []), combo = reco.map((r) => r.name), reco11 = recoFor(pos, pref, "coach", m.coach);
   const coachBtn = (t: string) => m.coach.includes(t) ? <button type="button" className="abtn on" onClick={() => setCoach(m.coach.indexOf(t), null)}>적용됨 ✕</button>
     : free >= 0 ? <button type="button" className="abtn" onClick={() => addCoach(t)}>적용</button> : <span className="text-[13px] text-mute">3칸 가득</span>;
+  const c11Btn = (t: string) => !open ? null : m.coach.includes(t) ? <span className="text-[13px] text-mute">3칸에 있음</span>
+    : m.c11 === t ? <button type="button" className="abtn on" onClick={() => patch({ c11: null })}>적용됨 ✕</button> : <button type="button" className="abtn" onClick={() => patch({ c11: t })}>적용</button>;
   const cell = (v: string | null, i: number) => {
     const lock = i === 3 && !open;
     return (
@@ -243,17 +254,42 @@ function CoachTab({ m, pos, patch, pref, setPref }: { m: Member; pos: OvrPositio
       <PrefSeg v={pref} set={setPref} />
       <h3 className="mt-4 font-bold">지금 끼운 훈련코치</h3>
       <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">{m.coach.map((v, i) => cell(v, i))}{cell(m.c11, 3)}</div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">{PREF_NAME[pref]} {pos} 3개 조합 추천 <Basis k="un" /></h3>
-        {combo.every((t) => m.coach.includes(t)) ? <span className="tag own">적용됨</span>
-          : <button type="button" className="abtn" onClick={() => patch((cur) => coachPatch(cur, [...combo]))}>이 조합 적용</button>}
-      </div>
-      <ol className="mt-1 divide-y divide-rule">{reco.map((r, i) => <RecoRow key={r.name} i={i} t={r.name} why={r.why} right={coachBtn(r.name)} />)}</ol>
-      <h3 className="mt-5 font-bold">{PREF_NAME[pref]} 11강 특성 추천 <Basis k="un" />{!open && <span className="tag lock ml-1">11강부터</span>}</h3>
-      <p className="mt-1 text-[15px] text-mute">지금 3칸에 없는 코치 중에서 골랐어요.</p>
-      <ol className="mt-1 divide-y divide-rule">{reco11.map((r, i) => <RecoRow key={r.name} i={i} t={r.name} why={r.why}
-        right={!open ? null : m.c11 === r.name ? <button type="button" className="abtn on" onClick={() => patch({ c11: null })}>적용됨 ✕</button> : <button type="button" className="abtn" onClick={() => patch({ c11: r.name })}>적용</button>} />)}</ol>
-      <UnNote />
+      {pref === "mgr" ? (
+        <><h3 className="mt-5 font-bold">감독모드 훈련코치·11강 특성 <Basis k="none" /></h3><Box>{NO_MGR}</Box></>
+      ) : (
+        <WithHelper h={helper}>{(h) => (
+          <>
+            <h3 className="mt-5 font-bold">{pos} 훈련코치 3개 조합 순위 <Basis k="off" /></h3>
+            {h.data.combos.length === 0 ? <Box>넥슨 코치헬퍼에 이 자리 조합 데이터가 없어요.</Box> : (
+              <ol className="mt-1 divide-y divide-rule">
+                {h.data.combos.map((c, i) => {
+                  const on = c.names.every((t) => m.coach.includes(t));
+                  return (
+                    <li key={i} className="py-2.5 grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                      <span className="num font-bold text-mute text-center">{c.rank}</span>
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap gap-x-3 gap-y-1">{c.names.map((t) => <span key={t} className="inline-flex items-center gap-1.5 font-bold text-[15px]"><TraitIcon name={t} px={24} />{t}</span>)}</p>
+                        <span className="mt-1 flex items-center gap-2 max-w-[220px]"><span className="bar2 flex-1"><i style={{ width: `${pctOf(c.ratio)}%` }} /></span><b className="num">{pctOf(c.ratio)}%</b></span>
+                      </div>
+                      {on ? <span className="tag own">적용됨</span> : <button type="button" className="abtn" onClick={() => patch((cur) => coachPatch(cur, [...c.names.slice(0, 3), null, null, null].slice(0, 3)))}>이 조합 적용</button>}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            {h.data.coaches.length > 0 && (
+              <>
+                <h3 className="mt-5 font-bold">{pos} 훈련코치 하나씩 순위 <Basis k="off" /></h3>
+                <ol className="mt-1 divide-y divide-rule">{h.data.coaches.map((r, i) => <RankRow key={r.name} i={i} t={r.name} pct={pctOf(r.ratio)} right={coachBtn(r.name)} />)}</ol>
+              </>
+            )}
+            <h3 className="mt-5 font-bold">{pos} 11강 획득(11강 특성) 순위 <Basis k="off" />{!open && <span className="tag lock ml-1">11강부터</span>}</h3>
+            {h.data.t11.length === 0 ? <Box>넥슨 코치헬퍼에 11강 특성 데이터가 없어요.</Box>
+              : <ol className="mt-1 divide-y divide-rule">{h.data.t11.map((r, i) => <RankRow key={r.name} i={i} t={r.name} pct={pctOf(r.ratio)} right={c11Btn(r.name)} dim={m.coach.includes(r.name)} />)}</ol>}
+            <HelperNote h={h} />
+          </>
+        )}</WithHelper>
+      )}
       <h3 className="mt-5 font-bold">훈련코치 전체에서 고르기</h3>
       <p className="mt-1 text-[15px] text-mute">3칸은 강화와 상관없이 고를 수 있어요. 11강 특성은 11강부터, 3칸에 없는 코치 중 하나만 넣어요. 11강 특성에 있는 코치를 3칸에 넣으면 11강 특성은 비워요.</p>
       <ul className="mt-1 divide-y divide-rule">

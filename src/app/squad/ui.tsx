@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import type { OvrPosition } from "@/lib/ovr";
 import { enhanceBonus, gbClass, posKind } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
-import { trainDelta, traitIcon, type PlayMode, type Setup } from "@/lib/squad/setup";
+import { canonTrait, trainDelta, traitIcon, type Setup } from "@/lib/squad/setup";
+import { coachHelperOf } from "@/lib/coachhelper/actions";
+import { COACH_SOURCE, updatedLabel, type CoachHelper, type Rate } from "@/lib/coachhelper/parse";
 import { cardFaces, rankerTraits } from "./actions";
 import { photoFallback, photoRef } from "@/components/PlayerCard";
 
@@ -41,7 +43,7 @@ export function TraitIcon({ name, px = 28 }: { name: string; px?: number }) {
 }
 
 /** 추천 기준(특성·신규특성·훈련코치 탭 공통). pub = 공식경기(match_type 50), mgr = 감독모드(52). */
-export type Pref = PlayMode;
+export type Pref = "pub" | "mgr";
 export const PREF_NAME: Record<Pref, string> = { pub: "공식경기", mgr: "감독모드" };
 export const isPref = (v: unknown): v is Pref => v === "pub" || v === "mgr";
 export function PrefSeg({ v, set }: { v: Pref; set: (v: Pref) => void }) {
@@ -84,10 +86,38 @@ export function useStored<T>(key: string, init: T, ok: (v: unknown) => v is T = 
 type Ranker = Awaited<ReturnType<typeof rankerTraits>>;
 const rankerCache = new Map<string, Promise<Ranker>>();
 /** key = "ST|pub" 처럼 자리|경기 종류. */
-export const rankerOf = (key: string) => { if (!rankerCache.has(key)) { const [pos, mode] = key.split("|"); rankerCache.set(key, rankerTraits(pos, mode).catch(() => ({ total: 0, traits: [] }))); } return rankerCache.get(key)!; };
+export const rankerOf = (key: string): Promise<Ranker> => { if (!key) return Promise.resolve({ total: 0, traits: [] }); if (!rankerCache.has(key)) { const [pos, mode] = key.split("|"); rankerCache.set(key, rankerTraits(pos, mode).catch(() => ({ total: 0, traits: [] }))); } return rankerCache.get(key)!; };
 type Faces = Awaited<ReturnType<typeof cardFaces>>;
 const faceCache = new Map<number, Promise<Faces>>();
 export const facesOf = (spid: number) => { if (!faceCache.has(spid)) faceCache.set(spid, cardFaces(spid).catch(() => [])); return faceCache.get(spid)!; };
+/** 코치헬퍼 결과(선수 값이 있으면 특성은 선수 값). forPlayer: 특성 목록이 이 선수 기준인지. */
+export type Helper = { ok: true; data: CoachHelper; forPlayer: boolean } | { ok: false; reason: string };
+const HELPER_FAIL: Helper = { ok: false, reason: "넥슨 코치헬퍼를 불러오지 못했어요." };
+const canonList = (l: Rate[]) => l.map((r) => ({ ...r, name: canonTrait(r.name) }));
+const canonAll = (d: CoachHelper): CoachHelper => ({ ...d, combos: d.combos.map((c) => ({ ...c, names: c.names.map(canonTrait) })), coaches: canonList(d.coaches), t11: canonList(d.t11), t8: canonList(d.t8), t5: canonList(d.t5) });
+async function loadHelper(key: string): Promise<Helper> {
+  const [pos, spid] = key.split("|");
+  // 서버는 넥슨 요청 차례가 아니면 "받는 중"으로 바로 답한다. 잠깐 쉬고 다시 묻는다(최대 6번)
+  let r = await coachHelperOf(pos, Number(spid));
+  for (let i = 0; i < 5 && ((!r.pos.ok && r.pos.wait) || (r.player && !r.player.ok && r.player.wait)); i++) {
+    await new Promise((f) => setTimeout(f, 2500));
+    r = await coachHelperOf(pos, Number(spid));
+  }
+  const pl = r.player?.ok ? r.player.data : null, hasPl = !!pl && pl.t5.length + pl.t8.length + pl.t11.length > 0;
+  if (!r.pos.ok) return hasPl ? { ok: true, data: canonAll({ ...pl!, combos: [], coaches: [] }), forPlayer: true } : HELPER_FAIL;
+  return { ok: true, data: canonAll(hasPl ? { ...r.pos.data, t11: pl!.t11, t8: pl!.t8, t5: pl!.t5 } : r.pos.data), forPlayer: hasPl };
+}
+const helperCache = new Map<string, Promise<Helper>>();
+/** key = "ST|spid". 페이지가 살아 있는 동안 한 번만 묻는다(실패도 그대로 둔다: 넥슨에 자동 재시도하지 않는다). */
+export const helperOf = (key: string) => { if (!key) return Promise.resolve(HELPER_FAIL); if (!helperCache.has(key)) helperCache.set(key, loadHelper(key).catch(() => HELPER_FAIL)); return helperCache.get(key)!; };
+
+/** 코치헬퍼 출처 한 줄. */
+export const HelperNote = ({ h }: { h: Extract<Helper, { ok: true }> }) => (
+  <p className="mt-1 text-[14px] text-mute">{COACH_SOURCE}{h.data.updated ? ` · ${updatedLabel(h.data.updated)}` : ""} · {h.forPlayer ? "이 선수 기준" : "이 자리 기준"}</p>
+);
+/** 코치헬퍼에 감독모드가 없을 때. */
+export const NO_MGR = "감독모드 데이터는 넥슨이 제공하지 않아요. 아래에서 직접 골라 주세요.";
+
 /** 캐시된 값을 받아 두는 상태. key가 바뀌면 새로 받는다. */
 export function useCached<K, V>(key: K, get: (k: K) => Promise<V>): V | null {
   const [got, setGot] = useState<{ key: K; v: V } | null>(null);
