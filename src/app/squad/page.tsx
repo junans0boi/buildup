@@ -19,7 +19,7 @@ async function Loader({ searchParams }: { searchParams: Promise<Record<string, s
 export default function SquadPage({ searchParams }: PageProps<"/squad">) {
   return (
     <main>
-      <Suspense fallback={<div className="sqm tool min-h-[70vh]"><p className="max-w-page mx-auto px-5 py-10 text-white/70">불러오는 중이에요.</p></div>}>
+      <Suspense fallback={<div className="sqm min-h-[70vh]"><p className="max-w-page mx-auto px-5 py-10 text-mute">불러오는 중이에요.</p></div>}>
         <Loader searchParams={searchParams} />
       </Suspense>
     </main>
