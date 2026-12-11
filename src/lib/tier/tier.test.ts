@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupOf, rankRows, rate, teamColorId, tierOfRank } from "./tier";
+import { groupOf, ovrAt, rankRows, rate, teamColorId, tierOfRank } from "./tier";
 
 const row = (id: string, matchCount: number, goal: number, tackle = 0) => ({ id, matchCount, stats: { goal, assist: 0, tackle, block: 0 } });
 
@@ -29,5 +29,9 @@ describe("티어 계산(비공식 기준)", () => {
   });
   it("팀컬러 id는 양의 정수 문자열만 받는다", () => {
     expect([teamColorId("2006"), teamColorId("0"), teamColorId("-1"), teamColorId("1e3"), teamColorId(["1"]), teamColorId(undefined)]).toEqual([2006, null, null, null, null, null]);
+  });
+  it("좌우 구분 포지션은 데이터센터 OVR 키로 바꿔 찾는다", () => {
+    const o = { ST: 120, CB: 110, LW: 118 };
+    expect([ovrAt(o, "RS"), ovrAt(o, "LCB"), ovrAt(o, "LW"), ovrAt(o, "CAM"), ovrAt(null, "ST")]).toEqual([120, 110, 118, null, null]);
   });
 });

@@ -14,6 +14,9 @@ export interface TierRow {
   stats: RankerStats;
   /** 데이터센터에서 받은 팀컬러. 아직 못 받았으면 null. */
   teamColors: TeamColor[] | null;
+  /** 데이터센터 1강 포지션별 OVR·급여. 아직 못 받았으면 null. */
+  positionOvr: Record<string, number> | null;
+  pay: number | null;
 }
 
 /** 랭커 카드(공식경기)가 가진 팀컬러와 그 카드 수. 소속 먼저, 카드가 많은 순. */
@@ -25,7 +28,7 @@ export async function listRankerStats(group: GroupKey, teamColor: number | null 
   try {
     const [list, meta, colors] = await Promise.all([
       pool.query(
-        `select r.spid, p.name, c.name as class_name, c.img as class_img, mp.name as position_name, r.match_count, r.stats, d.team_colors
+        `select r.spid, p.name, c.name as class_name, c.img as class_img, mp.name as position_name, r.match_count, r.stats, d.team_colors, d.position_ovr, d.pay
          from ranker_stat r
          join meta_player p on p.spid = r.spid
          left join meta_class c on c.id = p.class_id
@@ -48,7 +51,7 @@ export async function listRankerStats(group: GroupKey, teamColor: number | null 
     ]);
     const m = meta.rows[0];
     return {
-      rows: list.rows.map((r): TierRow => ({ spid: r.spid, name: r.name, className: r.class_name, classImg: r.class_img, positionName: r.position_name, matchCount: r.match_count, stats: r.stats, teamColors: r.team_colors })),
+      rows: list.rows.map((r): TierRow => ({ spid: r.spid, name: r.name, className: r.class_name, classImg: r.class_img, positionName: r.position_name, matchCount: r.match_count, stats: r.stats, teamColors: r.team_colors, positionOvr: r.position_ovr, pay: r.pay })),
       teamColors: colors.rows as TeamColorOption[],
       total: m.total as number,
       createDate: m.create_date as string | null,

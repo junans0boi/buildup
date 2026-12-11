@@ -1,0 +1,32 @@
+/* 랭커 티어 화면 전용(mockups/redesign/final.html #tier, D안 구조·A안 색). */
+.tabs { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; border: 1px solid var(--rule); border-radius: 10px; background: var(--stand); }
+.tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 7px; font-weight: 700; color: var(--mute); white-space: nowrap; }
+.tabs a:hover { color: var(--chalk); }
+.tabs a[aria-current="page"] { background: var(--chalk); color: var(--night); }
+
+.podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 16px; margin: 34px 0 8px; max-width: 640px; }
+.podium > div { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.podium :global(.pc) { --fs: 13px; }
+.podium > div:nth-child(2) :global(.pc) { --fs: 16px; }
+.stand { width: 100%; text-align: center; padding: 6px 4px; border-top: 3px solid #3A4A61; background: var(--stand); border-radius: 0 0 8px 8px; }
+.podium > div:nth-child(2) .stand { border-top-color: var(--amber); padding: 12px 4px; }
+.rk { font: 800 22px/1.1 var(--cond); color: var(--mute); }
+.podium > div:nth-child(2) .rk { color: var(--amber); }
+
+.list { margin-top: 18px; border-top: 1px solid var(--rule); }
+.list > li { display: grid; grid-template-columns: 36px 56px minmax(0, 1fr) 40px repeat(4, 76px); align-items: center; gap: 14px; padding: 12px 6px 10px; border-bottom: 1px solid var(--rule); }
+.list > li.first { background: linear-gradient(90deg, rgba(255, 178, 63, .12), transparent 55%); }
+.list > li.head { color: var(--mute); font-size: 15px; padding-top: 12px; padding-bottom: 8px; }
+.list > li.few { opacity: .7; }
+.list .rk { text-align: center; }
+.list :global(.pc) { --fs: 5.6px; }
+.v { text-align: right; font: 700 18px var(--cond); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 639px) {
+  .list > li { grid-template-columns: 26px 44px minmax(0, 1fr) 34px 52px; gap: 10px; padding: 10px 2px 8px; }
+  .hideM { display: none; }
+  .list :global(.pc) { --fs: 4.4px; }
+  .podium { gap: 8px; }
+  .podium :global(.pc) { --fs: 9px; }
+  .podium > div:nth-child(2) :global(.pc) { --fs: 11px; }
+}
