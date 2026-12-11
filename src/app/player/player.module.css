@@ -37,8 +37,8 @@
 .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 15px; color: var(--mute); }
 .meta b { font-family: var(--cond); color: var(--chalk); font-size: 17px; }
 .ens { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.en { display: inline-grid; place-items: center; min-width: 52px; min-height: 44px; border-radius: 8px; border: 2px solid var(--c); font-family: var(--cond); font-weight: 800; font-size: 18px; color: var(--chalk); }
-.en[aria-current="page"] { background: var(--c); color: #111; }
+.en { display: inline-grid; place-items: center; min-width: 52px; min-height: 44px; border-radius: 8px; font-size: 18px; }
+.en[aria-current="page"] { outline: 3px solid var(--amber); outline-offset: 2px; }
 .en:focus-visible { outline: 2px solid var(--chalk); outline-offset: 2px; }
 @media (max-width: 560px) { .dtop { grid-template-columns: minmax(0, 1fr); padding: 16px; } .shot { height: 170px; } }
 

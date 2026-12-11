@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STAT_NAMES } from "../ovr";
-import { enhanceBonus, gradeClass, ovrByLevel, parseLv, positionOvrAt, posKind, STAT_GROUPS, statTone } from "./ability";
+import { enhanceBonus, gbClass, gradeClass, ovrByLevel, parseLv, positionOvrAt, posKind, STAT_GROUPS, statTone } from "./ability";
 
 describe("STAT_GROUPS", () => {
   it("34종을 빠짐없이 한 번씩 담는다", () => {
@@ -47,6 +47,7 @@ describe("강화별 OVR", () => {
   });
   it("gradeClass·posKind", () => {
     expect([1, 2, 5, 8, 11].map(gradeClass)).toEqual(["", "bronze", "silver", "gold", "plat"]);
+    expect([1, 4, 7, 10, 13].map(gbClass)).toEqual(["g0", "g1", "g2", "g3", "g4"]);
     expect([posKind("ST"), posKind("CAM"), posKind("SW"), posKind("GK")]).toEqual(["fw", "mf", "df", "gk"]);
   });
 });

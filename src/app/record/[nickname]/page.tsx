@@ -9,7 +9,7 @@ import { squadHistory } from "@/lib/analysis/history";
 import { squadCards } from "@/lib/squad/queries";
 import { MATCH_COUNTS, NicknameNotFoundError, createRecordApi, type PassStat } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
-import { gradeTone } from "@/lib/enhance/model";
+import { gbClass } from "@/lib/player/ability";
 import { MATCH_TYPES, formatAchieved, formatMatchDate, goalMinute, goalTypes, mainController, passRate, pickSides, playerStats, SHOT, summarize, summarizeShots, timelineEnd, type Played } from "@/lib/record/stats";
 import { LOAD_NOTE, LookupHelp, loadSeconds } from "../LookupHelp";
 import { LineupLinks, Pitch, posClass } from "../Pitch";
@@ -399,7 +399,7 @@ function MatchRow({ p, open, top, playerNames, positionNames }: { p: Played; ope
                 <li key={`${pl.spId}-${pl.position}`} className="bg-stand2 rounded-lg p-3 min-w-0">
                   <p className="font-bold truncate"><Link href={`/player/${pl.spId}`} className="inline-flex items-center min-h-11 underline-offset-4 hover:underline">{playerNames.get(pl.spId) ?? `선수 ${pl.spId}`}</Link> <span className="num text-amber">{pl.rating.toFixed(1)}</span></p>
                   <p className="mt-0.5 text-mute">
-                    <span className={`pos ${posClass(pl.position)}`}>{positionNames.get(pl.position) ?? ""}</span> <span className={`grade ${gradeTone(pl.grade)}`}>{pl.grade}강</span>{" "}
+                    <span className={`pos ${posClass(pl.position)}`}>{positionNames.get(pl.position) ?? ""}</span> <span className={`grade gb ${gbClass(pl.grade)}`}>{pl.grade}강</span>{" "}
                     {[pl.goal > 0 && `${pl.goal}골`, pl.assist > 0 && `${pl.assist}도움`, pl.shoot > 0 && `슛 ${pl.shoot}개 중 ${pl.effectiveShoot}개 유효슛`].filter(Boolean).join(", ")}
                   </p>
                 </li>

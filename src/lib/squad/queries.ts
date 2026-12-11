@@ -30,19 +30,19 @@ export const squadCards = (spids: number[]) =>
 
 /**
  * 같은 포지션 랭커 카드들이 많이 가진 기본 특성.
- * 표본: 공식경기 랭커 통계(ranker_stat, match_type 50)에서 그 포지션에 쓰인 카드 중 데이터센터에서 모은 카드.
+ * 표본: 랭커 통계(ranker_stat, 공식경기 50·감독모드 52)에서 그 포지션에 쓰인 카드 중 데이터센터에서 모은 카드.
  * 카드의 기본 특성(datacenter_player.traits)이지 랭커가 실제로 단 획득 특성이 아니다.
  */
-export const positionTraits = (positions: string[], limit = 6) =>
+export const positionTraits = (positions: string[], matchType: 50 | 52 = 50, limit = 6) =>
   withPool(async (query) => {
     const rows = (await query(
       `with cards as (
          select distinct r.spid from ranker_stat r join meta_position mp on mp.id = r.position join datacenter_player d on d.spid = r.spid
-         where r.match_type = 50 and mp.name = any($1))
+         where r.match_type = $3 and mp.name = any($1))
        select (select count(*)::int from cards) as total, t.trait, count(*)::int as n
        from cards join datacenter_player d using (spid) left join lateral unnest(d.traits) as t(trait) on true
        group by t.trait order by n desc, t.trait limit $2`,
-      [positions, limit + 1],
+      [positions, limit + 1, matchType],
     )).rows;
     return {
       total: (rows[0]?.total as number | undefined) ?? 0,

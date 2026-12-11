@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { blankSetup, enforce, planFor, setCount, setMax, stepTrain, traitIcon, traitsFor, trainDelta, usedSlots } from "./setup";
+import { blankSetup, coachPatch, enforce, planFor, setCount, setMax, stepTrain, traitIcon, traitsFor, trainDelta, usedSlots } from "./setup";
 
 describe("슬롯 규칙", () => {
-  it("10강 이하 3칸, 11강부터 6칸", () => {
-    expect(setMax(10)).toBe(3);
+  it("10강 이하 5칸(코치 3·신규특성·특성), 11강부터 11강 특성 1칸 추가", () => {
+    expect(setMax(1)).toBe(5);
     expect(setMax(11)).toBe(6);
   });
-  it("11강에서 10강으로 내리면 11강 칸을 비우고 집중훈련은 OVR 비중 낮은 것부터 뺀다", () => {
+  it("11강 칸 코치를 3칸에 넣으면 11강 칸은 비운다", () => {
+    const s = { ...blankSetup(), c11: "x" };
+    expect(coachPatch(s, ["x", null, null])).toEqual({ coach: ["x", null, null], c11: null });
+    expect(coachPatch(s, ["y", null, null]).c11).toBe("x");
+  });
+  it("11강에서 10강으로 내리면 11강 특성만 비우고 집중훈련은 OVR 비중 낮은 것부터 뺀다", () => {
     const s = { ...blankSetup(), coach: ["a", "b", null], c11: "c", gold: "d", trait: "e", train: planFor("ST", 11, "ovr") };
     expect(usedSlots(s.train)).toBe(6);
     const { setup, notes } = enforce(s, 10, "ST");
-    expect([setup.c11, setup.gold, setup.trait]).toEqual([null, null, null]);
-    expect(setCount(setup)).toBe(2);
+    expect([setup.c11, setup.gold, setup.trait]).toEqual([null, "d", "e"]);
+    expect(setCount(setup)).toBe(4);
     expect(usedSlots(setup.train)).toBe(5);
     expect(setup.train["골 결정력"]).toBe(2);
     expect(notes).toHaveLength(2);

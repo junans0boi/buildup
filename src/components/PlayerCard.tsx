@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { classAbbr } from "../lib/player/season";
 import { playerImageUrl } from "../lib/player/search";
-import { posKind } from "../lib/player/ability";
+import { gbClass, posKind } from "../lib/player/ability";
 
 const ACTION = (spid: number) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${spid}.png`;
 /** 강화 금속색: 2~4 동, 5~7 은, 8+ 금, 1강은 기본(회색). */
@@ -65,7 +65,7 @@ export function PlayerCard({ spid, name, pos, ovr, lv = 1, pay, season, size = "
       </span>
       <span className="pc-name">{name}</span>
       <span className="pc-band">
-        <span>+{lv}</span>
+        <span className={`pc-lv gb ${gbClass(lv)}`}>+{lv}</span>
         {pay != null && <small>급여 {pay}</small>}
       </span>
       {op && <span className="op">OP</span>}

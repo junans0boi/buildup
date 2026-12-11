@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 import { OVR_WEIGHTS, STAT_NAMES, type OvrPosition, type StatName } from "@/lib/ovr";
 import { enhanceBonus, positionOvrAt } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
-import { planFor, sameTrain, setCount, setMax, stepTrain, TRAIN_MODES, TRAIT_DESC, traitsFor, unlock11, usedSlots, type Setup, type TraitKind, type TrainMode } from "@/lib/squad/setup";
+import { coachPatch, planFor, sameTrain, setCount, setMax, stepTrain, TRAIN_MODES, TRAIT_DESC, traitsFor, unlock11, usedSlots, type Setup, type TraitKind, type TrainMode } from "@/lib/squad/setup";
 import { MAX_ADD, trainingSlots } from "@/lib/squad/training";
-import { Basis, Face, facesOf, lcls, LvBadge, LvGrid, ovrOf, rankerOf, TraitIcon, useCached, type Member } from "./ui";
+import { Basis, Face, facesOf, lcls, LvBadge, LvGrid, ovrOf, PREF_NAME, PrefSeg, rankerOf, TraitIcon, useCached, type Member, type Pref } from "./ui";
 
 /** 세팅 바꾸기. 함수로 주면 그 순간의 선수 값으로 계산한다(빠른 연속 클릭 대비). */
 export type Patch = (p: Partial<Setup> | ((m: Member) => Partial<Setup>)) => void;
@@ -14,7 +14,7 @@ export type Tab = "stat" | "face" | "trait" | "gold" | "coach" | "train";
 const TABS: [Tab, string][] = [["stat", "능력치"], ["face", "미페"], ["trait", "특성"], ["gold", "신규특성"], ["coach", "훈련코치"], ["train", "집중훈련"]];
 
 interface Props {
-  m: Member; card: SquadCard; pos: OvrPosition; tab: Tab; flash: string; lvOpen: boolean;
+  pref: Pref; setPref: (v: Pref) => void; m: Member; card: SquadCard; pos: OvrPosition; tab: Tab; flash: string; lvOpen: boolean;
   setTab: (t: Tab) => void; toggleLv: () => void; setLv: (n: number) => void; patch: Patch; close: () => void;
 }
 
@@ -50,8 +50,8 @@ export function PlayerModal(p: Props) {
         <div className="p-5 max-sm:p-4 overflow-y-auto">
           {tab === "stat" && <StatTab m={m} card={card} pos={pos} />}
           {tab === "face" && <FaceTab m={m} patch={p.patch} />}
-          {(tab === "trait" || tab === "gold") && <TraitTab kind={tab} m={m} card={card} pos={pos} patch={p.patch} />}
-          {tab === "coach" && <CoachTab m={m} pos={pos} patch={p.patch} />}
+          {(tab === "trait" || tab === "gold") && <TraitTab kind={tab} m={m} card={card} pos={pos} patch={p.patch} pref={p.pref} setPref={p.setPref} />}
+          {tab === "coach" && <CoachTab m={m} pos={pos} patch={p.patch} pref={p.pref} setPref={p.setPref} />}
           {tab === "train" && <TrainTab m={m} card={card} pos={pos} patch={p.patch} />}
         </div>
       </div>
@@ -72,13 +72,13 @@ function SlotBar({ m, card, pos, setTab }: { m: Member; card: SquadCard; pos: Ov
     <div className="px-4 py-3 bg-night border-b border-rule">
       <div className="flex items-baseline justify-between">
         <p className="font-bold text-[15px]">적용한 세팅 <span className="num text-mute">{setCount(m)}/{setMax(m.lv)}</span></p>
-        <p className="max-sm:hidden text-[13px] text-mute">{open ? "11강 이상: 훈련코치 1칸, 신규특성, 특성이 열려 있어요" : "11강이 되면 훈련코치 1칸, 신규특성, 특성이 열려요"}</p>
+        <p className="max-sm:hidden text-[13px] text-mute">{open ? "11강 이상: 11강 특성 칸이 열려 있어요" : "11강이 되면 11강 특성 칸이 열려요"}</p>
       </div>
       <div className="mt-2 flex overflow-x-auto sm:grid sm:grid-cols-8 gap-1.5">
         {m.coach.map((v, i) => chip(`c${i}`, "coach", `훈련코치 ${i + 1}`, v, false))}
-        {chip("c11", "coach", "11강 훈련코치", m.c11, !open)}
-        {chip("gold", "gold", "신규특성", m.gold, !open)}
-        {chip("trait", "trait", "특성", m.trait, !open)}
+        {chip("c11", "coach", "11강 특성", m.c11, !open)}
+        {chip("gold", "gold", "신규특성", m.gold, false)}
+        {chip("trait", "trait", "특성", m.trait, false)}
         <button type="button" onClick={() => setTab("train")} className={`slotchip ${n ? "on" : ""}`}>
           <span className={`text-[12px] font-bold ${n ? "text-amber" : "text-mute"}`}>집중훈련</span>
           <span className="block font-bold text-[14px] num">{n}/{trainingSlots(m.lv)}칸{gain ? ` +${gain}` : ""}</span>
@@ -139,39 +139,56 @@ function FaceTab({ m, patch }: { m: Member; patch: Patch }) {
   );
 }
 
-function TraitTab({ kind, m, card, pos, patch }: { kind: "trait" | "gold"; m: Member; card: SquadCard; pos: OvrPosition; patch: Patch }) {
-  const own = card.ability!.traits, open = unlock11(m.lv), cur = m[kind], label = kind === "gold" ? "신규특성" : "특성";
-  const ranker = useCached(pos, rankerOf);
+/** 순위 한 줄: 번호, 아이콘·이름·설명, 비율 막대, 버튼. */
+const RankRow = ({ i, t, pct, right }: { i: number; t: string; pct: number; right: React.ReactNode }) => (
+  <li className="py-2.5 grid grid-cols-[24px_minmax(0,1fr)_auto] sm:grid-cols-[24px_minmax(0,1fr)_120px_auto] items-center gap-x-3 gap-y-1">
+    <span className="num font-bold text-mute text-center">{i + 1}</span>
+    <div className="min-w-0"><p className="font-bold flex items-center gap-2"><TraitIcon name={t} px={26} /><span className="truncate">{t}</span></p>{TRAIT_DESC[t] && <p className="text-[15px] text-mute">{TRAIT_DESC[t][0]}</p>}</div>
+    <span className="max-sm:col-start-2 flex items-center gap-2"><span className="bar2 flex-1 min-w-[60px]"><i style={{ width: `${pct}%` }} /></span><b className="num w-[42px] text-right">{pct}%</b></span>
+    <span className="max-sm:col-start-3 max-sm:row-start-1 text-right">{right}</span>
+  </li>
+);
+const NoData = ({ what }: { what: string }) => <p className="mt-2 p-3 rounded-lg bg-stand2 text-[15px]">랭커 선택 데이터를 아직 모으지 못했어요. {what}은 아래에서 직접 골라 주세요.</p>;
+
+function TraitTab({ kind, m, card, pos, patch, pref, setPref }: { kind: "trait" | "gold"; m: Member; card: SquadCard; pos: OvrPosition; patch: Patch; pref: Pref; setPref: (v: Pref) => void }) {
+  const own = card.ability!.traits, cur = m[kind], label = kind === "gold" ? "신규특성" : "특성";
+  const ranker = useCached(`${pos}|${pref}`, rankerOf);
   const btn = (t: string) => own.includes(t) ? <span className="tag own">이미 있음</span>
-    : !open ? <span className="tag lock">11강부터</span>
     : cur === t ? <button type="button" className="abtn on" onClick={() => patch({ [kind]: null })}>적용됨 ✕</button>
     : <button type="button" className="abtn" onClick={() => patch({ [kind]: t })}>적용</button>;
-  const row = (t: string, right?: React.ReactNode) => (
+  const row = (t: string) => (
     <li key={t} className="py-2.5 flex items-center gap-3">
       <TraitIcon name={t} />
       <div className="min-w-0 flex-1"><p className="font-bold">{t}</p>{TRAIT_DESC[t] && <p className="text-[15px] text-mute">{TRAIT_DESC[t][0]} {TRAIT_DESC[t][1]}</p>}</div>
-      {right}{btn(t)}
+      {btn(t)}
     </li>
   );
   return (
     <>
-      {!open && <p className="p-3 rounded-lg bg-amber/15 text-[15px]">{label} 칸은 <b>11강부터</b> 열려요. 지금 {m.lv}강이에요. 위에서 강화를 올리면 바로 적용할 수 있어요.</p>}
-      {kind === "trait" && (
-        <section className="mt-3">
-          <h3 className="font-bold">{pos}에 쓰인 랭커 카드들이 많이 가진 특성 <Basis k="agg" /></h3>
-          {!ranker ? <p className="mt-2 text-mute">불러오는 중이에요.</p> : ranker.total === 0 ? <p className="mt-2 text-[15px] text-mute">이 자리 랭커 카드 중 능력치를 모은 카드가 없어요.</p> : (
-            <>
-              <ol className="mt-1 divide-y divide-rule">
-                {ranker.traits.map((r) => row(r.trait, <span className="num text-[15px] text-mute whitespace-nowrap">{r.n}/{ranker.total}장</span>))}
-              </ol>
-              <p className="mt-1 text-[15px] text-mute">공식경기 랭커가 {pos}에 쓴 카드 {ranker.total}장이 원래 가진 특성을 센 값이에요. 랭커가 11강에 고른 특성과는 달라요.</p>
-            </>
-          )}
-        </section>
-      )}
+      <PrefSeg v={pref} set={setPref} />
+      <section className="mt-4">
+        {kind === "trait" ? (
+          <>
+            <h3 className="font-bold">{PREF_NAME[pref]} 랭커가 {pos}에 쓴 카드가 가진 특성 <Basis k="agg" /></h3>
+            {!ranker ? <p className="mt-2 text-mute">불러오는 중이에요.</p> : ranker.total === 0 ? <p className="mt-2 p-3 rounded-lg bg-stand2 text-[15px]">{PREF_NAME[pref]} 랭커 데이터를 아직 모으지 못했어요. 특성은 아래에서 직접 골라 주세요.</p> : (
+              <>
+                <ol className="mt-1 divide-y divide-rule">
+                  {ranker.traits.map((r, i) => <RankRow key={r.trait} i={i} t={r.trait} pct={Math.round((r.n / ranker.total) * 100)} right={btn(r.trait)} />)}
+                </ol>
+                <p className="mt-1 text-[15px] text-mute">{PREF_NAME[pref]} 랭커가 {pos}에 쓴 카드 {ranker.total}장이 원래 가진 특성을 센 비율이에요. 랭커가 직접 고른 특성 순위와는 달라요.</p>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <h3 className="font-bold">{PREF_NAME[pref]} 랭커가 고른 신규특성 <Basis k="none" /></h3>
+            <NoData what="신규특성" />
+          </>
+        )}
+      </section>
       <section className="mt-5">
         <h3 className="font-bold">{label} 전체에서 고르기</h3>
-        <p className="mt-1 text-[15px] text-mute">랭커가 고른 {label} 순위는 넥슨 코치헬퍼를 모은 뒤 보여 드려요. 설명은 게임 안 문구와 대조 중인 초안이에요.</p>
+        <p className="mt-1 text-[15px] text-mute">강화와 상관없이 언제든 고를 수 있어요. 설명은 게임 안 문구와 대조 중인 초안이에요.</p>
         <ul className="mt-1 divide-y divide-rule">{traitsFor(kind as TraitKind, pos).map((t) => row(t.name))}</ul>
       </section>
       {kind === "trait" && (
@@ -184,15 +201,16 @@ function TraitTab({ kind, m, card, pos, patch }: { kind: "trait" | "gold"; m: Me
   );
 }
 
-function CoachTab({ m, pos, patch }: { m: Member; pos: OvrPosition; patch: Patch }) {
+function CoachTab({ m, pos, patch, pref, setPref }: { m: Member; pos: OvrPosition; patch: Patch; pref: Pref; setPref: (v: Pref) => void }) {
   const open = unlock11(m.lv), free = m.coach.indexOf(null);
-  const setCoach = (i: number, v: string | null) => patch((cur) => ({ coach: cur.coach.map((x, j) => (j === i ? v : x)) }));
-  const addCoach = (v: string) => patch((cur) => { const k = cur.coach.indexOf(null); return k < 0 || cur.coach.includes(v) ? {} : { coach: cur.coach.map((x, j) => (j === k ? v : x)) }; });
+  const setCoach = (i: number, v: string | null) => patch((cur) => coachPatch(cur, cur.coach.map((x, j) => (j === i ? v : x))));
+  // 11강 칸에 있던 코치를 3칸에 넣으면 11강 칸은 coachPatch가 비운다
+  const addCoach = (v: string) => patch((cur) => { const k = cur.coach.indexOf(null); return k < 0 || cur.coach.includes(v) ? {} : coachPatch(cur, cur.coach.map((x, j) => (j === k ? v : x))); });
   const cell = (v: string | null, i: number) => {
     const lock = i === 3 && !open;
     return (
       <div key={i} className={`p-2.5 border min-h-[64px] ${v ? "rounded-lg border-amber bg-stand2" : "rounded-lg border-dashed border-rule"} ${lock ? "opacity-50" : ""}`}>
-        <p className="text-[12px] font-bold text-mute">{i === 3 ? "11강 칸" : `${i + 1}칸`}</p>
+        <p className="text-[12px] font-bold text-mute">{i === 3 ? "11강 특성" : `${i + 1}칸`}</p>
         {lock ? <p className="font-bold text-mute">11강부터</p> : v ? (
           <p className="font-bold flex justify-between items-center gap-1">
             <span className="flex items-center gap-1.5 min-w-0"><TraitIcon name={v} px={26} /><span className="truncate">{v}</span></span>
@@ -204,10 +222,15 @@ function CoachTab({ m, pos, patch }: { m: Member; pos: OvrPosition; patch: Patch
   };
   return (
     <>
-      <h3 className="font-bold">지금 끼운 훈련코치</h3>
+      <PrefSeg v={pref} set={setPref} />
+      <h3 className="mt-4 font-bold">지금 끼운 훈련코치</h3>
       <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">{m.coach.map((v, i) => cell(v, i))}{cell(m.c11, 3)}</div>
+      <h3 className="mt-5 font-bold">{PREF_NAME[pref]} 3개 조합 추천 <Basis k="none" /></h3>
+      <NoData what="훈련코치" />
+      <h3 className="mt-5 font-bold">{PREF_NAME[pref]} 11강 특성 추천 <Basis k="none" />{!open && <span className="tag lock ml-1">11강부터</span>}</h3>
+      <NoData what="11강 특성" />
       <h3 className="mt-5 font-bold">훈련코치 전체에서 고르기</h3>
-      <p className="mt-1 text-[15px] text-mute">같은 훈련코치는 두 칸에 넣을 수 없어요. 랭커가 고른 조합 순위는 넥슨 코치헬퍼를 모은 뒤 보여 드려요.</p>
+      <p className="mt-1 text-[15px] text-mute">3칸은 강화와 상관없이 고를 수 있어요. 11강 특성은 11강부터, 3칸에 없는 코치 중 하나만 넣어요. 11강 특성에 있는 코치를 3칸에 넣으면 11강 특성은 비워요.</p>
       <ul className="mt-1 divide-y divide-rule">
         {traitsFor("coach", pos).map(({ name: t }) => {
           const inMain = m.coach.includes(t), in11 = m.c11 === t;
@@ -216,10 +239,10 @@ function CoachTab({ m, pos, patch }: { m: Member; pos: OvrPosition; patch: Patch
               <TraitIcon name={t} />
               <div className="min-w-0 flex-1"><p className="font-bold">{t}</p>{TRAIT_DESC[t] && <p className="text-[15px] text-mute">{TRAIT_DESC[t][0]} {TRAIT_DESC[t][1]}</p>}</div>
               <span className="flex gap-1.5">
-                {inMain ? <button type="button" className="abtn on" onClick={() => patch((cur) => ({ coach: cur.coach.map((x) => (x === t ? null : x)) }))}>적용됨 ✕</button>
-                  : in11 ? null : free >= 0 ? <button type="button" className="abtn" onClick={() => addCoach(t)}>추가</button> : <span className="text-[13px] text-mute self-center">3칸 가득</span>}
-                {open && !inMain && (in11 ? <button type="button" className="abtn on" onClick={() => patch({ c11: null })}>11강 칸 ✕</button>
-                  : <button type="button" className="abtn" onClick={() => patch({ c11: t })}>11강 칸에</button>)}
+                {inMain ? <button type="button" className="abtn on" onClick={() => setCoach(m.coach.indexOf(t), null)}>적용됨 ✕</button>
+                  : free >= 0 ? <button type="button" className="abtn" onClick={() => addCoach(t)}>{in11 ? "3칸으로" : "추가"}</button> : <span className="text-[13px] text-mute self-center">3칸 가득</span>}
+                {open && !inMain && (in11 ? <button type="button" className="abtn on" onClick={() => patch({ c11: null })}>11강 특성 ✕</button>
+                  : <button type="button" className="abtn" onClick={() => patch({ c11: t })}>11강 특성에</button>)}
               </span>
             </li>
           );

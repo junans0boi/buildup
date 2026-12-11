@@ -50,4 +50,6 @@ export const parseLv = (v: unknown) => {
   return Number.isInteger(n) && n >= 1 && n <= MAX_LV ? n : 1;
 };
 
+/** 강화 배지 색(globals.css .gb.g0~g4). 1 회색, 2~4 동, 5~7 은, 8~10 금, 11+ 무지개 백금. */
+export const gbClass = (lv: number) => (lv >= 11 ? "g4" : lv >= 8 ? "g3" : lv >= 5 ? "g2" : lv >= 2 ? "g1" : "g0");
 export const gradeClass = (lv: number) => (lv <= 1 ? "" : lv <= 4 ? "bronze" : lv <= 7 ? "silver" : lv <= 10 ? "gold" : "plat");
