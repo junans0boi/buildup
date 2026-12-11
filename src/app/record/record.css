@@ -108,3 +108,31 @@
 .rc-steps li[aria-current="step"] { background: var(--amber); color: #1A1204; }
 .rc-steps li.done { background: rgba(91,214,142,.15); color: var(--mf); }
 @media (max-width: 639px) { .rc-steps { flex-direction: column; } .rc-steps li, .rc-steps li:first-child { clip-path: none; padding-left: 14px; border-radius: 6px; } }
+
+/* 지금 쓰는 선발: 스쿼드메이커(squad.css .sq-pitch)와 같은 조명 경기장. 스쿼드 화면 CSS는 그 세션이 고치므로 여기 따로 둔다. */
+.rc-stadium { position: relative; container-type: inline-size; overflow: hidden; isolation: isolate; aspect-ratio: 5 / 6; width: 100%; max-width: 680px; margin: 0 auto; border-radius: 14px;
+  background: radial-gradient(60% 40% at 50% 0%, rgba(255,214,140,.10), transparent 70%), #0B1420; }
+.rc-turf { position: absolute; left: -14%; right: -14%; top: -40%; bottom: -3%; transform: perspective(150cqw) rotateX(28deg); transform-origin: 50% 100%;
+  background: repeating-linear-gradient(180deg, var(--grass) 0 6.25%, #22663C 6.25% 12.5%); }
+.rc-turf svg { position: absolute; inset: 3% 6%; width: 88%; height: 94%; }
+.rc-stadium::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen; background:
+  conic-gradient(from 160deg at 6% -4%, transparent 0deg, rgba(255,226,170,.26) 12deg, rgba(255,226,170,.06) 34deg, transparent 46deg),
+  conic-gradient(from 154deg at 94% -4%, transparent 0deg, rgba(255,226,170,.06) 12deg, rgba(255,226,170,.26) 34deg, transparent 46deg); }
+.rc-stadium::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(13,20,32,.75) 0%, transparent 22%, transparent 80%, rgba(13,20,32,.55) 100%); }
+.rc-lamps { position: absolute; top: 2.2%; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5cqw; padding: .7cqw; background: #1B2533; border-radius: .6cqw; box-shadow: 0 0 6cqw 2cqw rgba(255,214,140,.25); }
+.rc-lamps i { width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: #FFF3D6; box-shadow: 0 0 1.2cqw #FFD98A; }
+.rc-lamps.l { left: 3%; } .rc-lamps.r { right: 3%; }
+.rc-board { position: absolute; left: 50%; top: 2.4%; z-index: 4; transform: translateX(-50%); display: flex; border-radius: .8cqw; overflow: hidden; background: #05080D; border: 1px solid #2C3A4E; box-shadow: 0 0 4cqw rgba(0,0,0,.6); }
+.rc-board div { padding: .6cqw 1.8cqw; text-align: center; border-right: 1px solid #222D3C; }
+.rc-board div:last-child { border-right: 0; }
+.rc-board dt { font-size: max(11px, 1.6cqw); color: var(--mute); line-height: 1.2; white-space: nowrap; }
+.rc-board dd { font-family: var(--cond); font-weight: 800; font-size: max(15px, 3.6cqw); line-height: 1.05; color: var(--amber); text-shadow: 0 0 1.2cqw rgba(255,178,63,.6); }
+.rc-board dd.w { color: var(--chalk); text-shadow: none; }
+.rc-slots { position: absolute; inset: 0; z-index: 3; }
+.rc-slot { position: absolute; transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: 50% 60%; }
+.rc-slot a { display: flex; flex-direction: column; align-items: center; gap: .4cqw; min-width: 54px; min-height: 54px; padding: 1.25em 0 0; font-size: 1.1cqw; border-radius: 6px; }
+.rc-slot .pc.md { --fs: 1.1cqw; }
+.rc-slot .pc-name { display: none; }
+.rc-slot a:hover .pc { filter: brightness(1.12); }
+.rc-slot-name { font-size: max(11px, 1.8cqw); font-weight: 700; line-height: 1.3; background: rgba(9,14,22,.88); padding: .1em .6em; border-radius: 4px; white-space: nowrap; max-width: 18cqw; overflow: hidden; text-overflow: ellipsis; }
+.rc-noovr .pc-ovr { visibility: hidden; }
