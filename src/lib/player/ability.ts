@@ -12,13 +12,13 @@ export const STAT_GROUPS: readonly { label: string; stats: readonly StatName[] }
   { label: "GK", stats: ["GK 다이빙", "GK 핸들링", "GK 킥", "GK 반응속도", "GK 위치 선정"] },
 ];
 
-/** 능력치 색 구간. 위에서부터 처음 맞는 구간. */
+/** 능력치 색 구간(globals.css .s1~.s5 글자색). 위에서부터 처음 맞는 구간. */
 export const STAT_TONES = [
-  { min: 120, cls: "bg-amber text-night", label: "120 이상" },
-  { min: 110, cls: "bg-pos-mf/15 text-[#8FE3A5]", label: "110~119" },
-  { min: 100, cls: "bg-pos-df/15 text-pos-df", label: "100~109" },
-  { min: 80, cls: "bg-white/5 text-chalk", label: "80~99" },
-  { min: -Infinity, cls: "bg-warn/15 text-warn", label: "80 미만" },
+  { min: 120, cls: "s5", label: "120 이상" },
+  { min: 110, cls: "s4", label: "110~119" },
+  { min: 100, cls: "s3", label: "100~109" },
+  { min: 80, cls: "s2", label: "80~99" },
+  { min: -Infinity, cls: "s1", label: "80 미만" },
 ] as const;
 export const statTone = (v: number) => STAT_TONES.find((t) => v >= t.min)!;
 
