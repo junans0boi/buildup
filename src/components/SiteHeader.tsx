@@ -1,64 +1,42 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthStatus } from "./AuthStatus";
-import { MenuDetails } from "./MenuDetails";
+import { NavLinks, NavList } from "./NavLinks";
 
-// 화면이 만들어지는 대로 메뉴를 늘린다. mockups/squad.html의 메뉴가 최종 목표.
-// show: 그 너비부터 헤더에 바로 보인다. 나머지는 "더보기"에, 768px 미만은 모두 "메뉴"에 들어간다.
+// 메뉴 항목은 그대로. 넘치면 가로로 밀어 보고, 760px 이하에서는 로고 아래 한 줄로 내려간다(final.html).
 const MENU = [
-  { href: "/player", label: "선수 검색", show: "md" },
-  { href: "/squad", label: "스쿼드메이커", show: "md" },
-  { href: "/record", label: "전적 검색", show: "md" },
-  { href: "/analysis", label: "플레이 분석", show: "md" },
-  { href: "/tier", label: "선수 티어", show: "lg" },
-  { href: "/enhance", label: "육성 계산기", show: "lg" },
-  { href: "/shop", label: "현질 계산", show: "more" },
-  { href: "/fun", label: "재미", show: "more" },
-  { href: "/community", label: "커뮤니티", show: "more" },
+  { href: "/player", label: "선수 검색" },
+  { href: "/squad", label: "스쿼드메이커" },
+  { href: "/record", label: "전적 검색" },
+  { href: "/analysis", label: "플레이 분석" },
+  { href: "/tier", label: "선수 티어" },
+  { href: "/enhance", label: "육성 계산기" },
+  { href: "/shop", label: "현질 계산" },
+  { href: "/fun", label: "재미" },
+  { href: "/community", label: "커뮤니티" },
 ] as const;
-
-const drop = "absolute right-0 top-full mt-2 w-52 bg-navy-2 py-2 shadow-lg text-[15px] font-bold";
-const item = "block px-4 py-2.5 text-white/85 hover:bg-navy hover:text-white";
 
 export function SiteHeader() {
   return (
-    <header className="bg-navy text-white sticky top-0 z-40">
-      <nav className="max-w-page mx-auto px-4 sm:px-5 h-16 flex items-center gap-3" aria-label="주 메뉴">
-        <Link href="/" className="flex items-baseline gap-2 shrink-0">
-          <span className="font-num text-2xl font-bold tracking-wide">
-            BUILD<span className="text-lime">UP</span>
+    <header className="sticky top-0 z-40 bg-night/95 backdrop-blur-sm border-b border-rule">
+      <nav className="max-w-page mx-auto px-4 sm:px-5 min-h-15 flex items-center gap-x-5 max-[760px]:flex-wrap max-[760px]:gap-x-3 max-[760px]:pt-2" aria-label="주 메뉴">
+        <Link href="/" className="flex items-center gap-2.5 shrink-0 min-h-11" aria-label="빌드업 홈">
+          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+            <rect x="3" y="2" width="24" height="15" rx="3" fill="#1D2A3B" />
+            <g fill="#FFB23F"><circle cx="9" cy="7" r="2" /><circle cx="15" cy="7" r="2" /><circle cx="21" cy="7" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="21" cy="12" r="2" /></g>
+            <path d="M14 17h2l2 11h-6z" fill="#3A4A61" />
+          </svg>
+          <span>
+            <b className="font-num font-extrabold text-2xl tracking-[.04em] leading-none">BUILDUP</b>{" "}
+            <small className="text-[13px] text-mute font-semibold">빌드업</small>
           </span>
-          <span className="hidden sm:inline text-[15px] text-white/60">빌드업</span>
         </Link>
-        <ul className="hidden md:flex items-center text-[15px] font-bold">
-          {MENU.filter((m) => m.show !== "more").map((m) => (
-            <li key={m.href} className={m.show === "lg" ? "hidden lg:block" : undefined}>
-              <Link href={m.href} className="block px-2.5 py-5 text-white/75 hover:text-white whitespace-nowrap">{m.label}</Link>
-            </li>
-          ))}
-          <li>
-            <MenuDetails className="relative" summary="더보기" summaryClass="block px-2.5 py-5 text-white/75 hover:text-white whitespace-nowrap">
-              <ul className={drop}>
-                {MENU.filter((m) => m.show !== "md").map((m) => (
-                  <li key={m.href} className={m.show === "lg" ? "lg:hidden" : undefined}>
-                    <Link href={m.href} className={item}>{m.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </MenuDetails>
-          </li>
-        </ul>
+        {/* usePathname은 요청 때 값이라, 정적 껍데기에는 표시 없는 메뉴를 먼저 그린다 */}
+        <Suspense fallback={<NavList items={MENU} path={null} />}><NavLinks items={MENU} /></Suspense>
         <div className="ml-auto shrink-0">
           {/* 로그인 상태는 요청마다 쿠키를 읽어서 정적 껍데기와 따로 그린다 */}
           <Suspense fallback={null}><AuthStatus /></Suspense>
         </div>
-        <MenuDetails className="md:hidden relative shrink-0" summary="메뉴" summaryClass="h-11 px-4 inline-flex items-center border border-white/30 text-[15px] font-bold">
-          <ul className={drop}>
-            {MENU.map((m) => (
-              <li key={m.href}><Link href={m.href} className={item}>{m.label}</Link></li>
-            ))}
-          </ul>
-        </MenuDetails>
       </nav>
     </header>
   );

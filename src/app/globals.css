@@ -1,149 +1,227 @@
 @import "tailwindcss";
 
+/*
+  디자인 개편 2026-12 (mockups/redesign/final.html, A안 나이트 매치)
+  색: 밤하늘 night #0D1420(바탕) / 관중석 stand #16202E(판) / stand2 #1D2A3B(입력·마우스 올림) / rule #2A384C(선)
+      잔디 grass #1E5A35(경기장·슛 지도에만) / 조명 호박 amber #FFB23F(주 행동·1위·선택) / 흰 선 chalk #F2F5F7(본문)
+      mute #9DAABB(보조 글자) / warn #FF5A5F(경고·패배·약점)
+  포지션: 공격 #FF7A6B 미드 #5BD68E 수비 #5AA9FF 골키퍼 #F4D35E (칩 글자는 night)
+  강화: 1강 #6B7A8C / 2~4 동 #C98A5B / 5~7 은 #C9D2DC / 8+ 금 #FFC83D. 금속 그라데이션은 선수 카드 테두리·강화 띠에만.
+  글꼴: 본문 Pretendard(CDN, layout.tsx) / 제목·숫자·OVR Saira Condensed(next/font, --font-saira) → font-num, .num
+*/
 @theme {
-  --color-navy: #0E1A2B;
-  --color-navy-2: #182A42;
-  --color-bg: #E8EDF3;
-  --color-ink: #111A26;
-  --color-muted: #46546A;
-  --color-line: #C5D0DC;
-  --color-lime: #00E676;
-  --color-lime-ink: #007A3D;
-  --color-sky: #18B8E8;
-  --color-warn: #E5484D;
-  --font-num: "Chakra Petch", sans-serif;
-  --container-page: 1240px;
-}
+  --color-night: #0D1420;
+  --color-stand: #16202E;
+  --color-stand2: #1D2A3B;
+  --color-rule: #2A384C;
+  --color-grass: #1E5A35;
+  --color-amber: #FFB23F;
+  --color-chalk: #F2F5F7;
+  --color-mute: #9DAABB;
+  --color-warn: #FF5A5F;
+  --color-pos-fw: #FF7A6B;
+  --color-pos-mf: #5BD68E;
+  --color-pos-df: #5AA9FF;
+  --color-pos-gk: #F4D35E;
+  --color-e1: #6B7A8C;
+  --color-bronze: #C98A5B;
+  --color-silver: #C9D2DC;
+  --color-gold: #FFC83D;
 
-/* 아래는 mockups/assets/style.css에서 옮긴 공통 스타일 */
+  /* 개편 중 임시: 예전 토큰 이름을 새 색으로 매핑. 화면 세션이 새 이름으로 바꾸면 지운다. */
+  --color-navy: #16202E;     /* → stand */
+  --color-navy-2: #1D2A3B;   /* → stand2 */
+  --color-bg: #0D1420;       /* → night */
+  --color-ink: #F2F5F7;      /* → chalk */
+  --color-muted: #9DAABB;    /* → mute */
+  --color-line: #2A384C;     /* → rule */
+  --color-lime: #FFB23F;     /* → amber */
+  --color-lime-ink: #FFB23F; /* → amber (어두운 바탕 위 강조 글자) */
+  --color-sky: #5AA9FF;      /* → pos-df 파랑(정보) */
+
+  --container-page: 1200px;
+}
+@theme inline {
+  --font-num: var(--font-saira), "Pretendard Variable", Pretendard, sans-serif;
+}
 
 :root {
-  --navy: #0E1A2B;      /* 헤더·띠·카드 바탕 */
-  --navy-2: #182A42;
-  --bg: #E8EDF3;        /* 본문 배경 */
-  --ink: #111A26;
-  --muted: #46546A;
-  --line: #C5D0DC;
-  --lime: #00E676;      /* 주 행동(버튼) — 글자는 navy */
-  --lime-ink: #007A3D;  /* 흰 바탕 위 초록 글자 */
-  --sky: #18B8E8;       /* 정보·데이터 강조 */
-  --warn: #E5484D;      /* 약점·주의 */
-  /* 포지션 색 (게임과 같은 계열) */
-  --pos-fw: #E5484D; --pos-mf: #16A34A; --pos-df: #2F6FED; --pos-gk: #E0A100;
-  /* 강화 등급 색 */
-  --g-bronze: #B87333; --g-silver: #9AA6B2; --g-gold: #D4A017; --g-plat: #7FD3E6;
+  --night: #0D1420; --stand: #16202E; --stand2: #1D2A3B; --rule: #2A384C; --grass: #1E5A35;
+  --amber: #FFB23F; --chalk: #F2F5F7; --mute: #9DAABB; --warn: #FF5A5F;
+  --fw: #FF7A6B; --mf: #5BD68E; --df: #5AA9FF; --gk: #F4D35E;
+  --e1: #6B7A8C; --e2: #C98A5B; --e5: #C9D2DC; --e8: #FFC83D;
+  --cond: var(--font-saira), "Pretendard Variable", Pretendard, sans-serif;
+  /* 개편 중 임시: 예전 CSS 변수 이름 */
+  --navy: var(--stand); --navy-2: var(--stand2); --bg: var(--night); --ink: var(--chalk); --muted: var(--mute);
+  --line: var(--rule); --lime: var(--amber); --lime-ink: var(--amber); --sky: var(--df);
+  --pos-fw: var(--fw); --pos-mf: var(--mf); --pos-df: var(--df); --pos-gk: var(--gk);
+  --g-bronze: var(--e2); --g-silver: var(--e5); --g-gold: var(--e8); --g-plat: var(--e8);
 }
 
-html { background: var(--bg); color: var(--ink); }
-body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; font-size: 17px; line-height: 1.65; word-break: keep-all; }
-.num, .ovr { font-family: "Chakra Petch", "Pretendard Variable", sans-serif; font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+html { background: var(--night); color: var(--chalk); color-scheme: dark; }
+body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; font-size: 15px; line-height: 1.6; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+.num, .ovr { font-family: var(--cond); font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.mute { color: var(--mute); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-/* 비스듬한 도형: FC온라인의 '게임시작' 버튼 같은 평행사변형 */
-.skew { clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+/* 개편 중 임시: 예전 화면의 흰 판·입력칸(bg-white)을 어두운 판으로, 예전 선택 상태(border-navy bg-navy)를 호박 테두리로. */
+.bg-white { background-color: var(--stand2); }
+.border-navy.bg-navy { border-color: var(--amber); }
+/* 개편 중 임시: 예전 화면에 직접 쓴 밝은 고정색 판을 어두운 판으로. 해당 화면 세션이 지운다. */
+.hover\:bg-\[\#F2F5F8\]:hover, .bg-\[\#F2F5F8\], .bg-\[\#F3F6F9\], .bg-\[\#F5F8FB\], .bg-\[\#F7F9FB\] { background-color: var(--stand2); }
+.bg-\[\#FFF6DD\] { background-color: rgba(255,178,63,.14); }
+.bg-\[\#CFF5E1\], .bg-\[\#CFF5E1\]\/40, .bg-\[\#EFFBF4\] { background-color: rgba(91,214,142,.14); }
+
+/* ===== 새 공통 부품 (final.html) ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 8px; font-weight: 700; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.btn.pri { background: var(--amber); color: #1A1204; }
+.btn.pri:hover { background: #FFC160; }
+.btn.ghost { border-color: #3A4A61; background: rgba(13,20,32,.5); }
+.btn.ghost:hover { border-color: var(--chalk); }
+.field { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border-radius: 8px; background: var(--stand2); border: 1px solid #33445C; }
+.field:focus-within { border-color: var(--amber); }
+.field input { flex: 1; min-width: 0; min-height: 44px; background: none; border: 0; outline: none; font-size: 16px; }
+.field input::placeholder { color: #8493A6; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; font-weight: 600; color: var(--mute); cursor: pointer; white-space: nowrap; }
+.chip:hover { color: var(--chalk); border-color: #3A4A61; }
+.chip[aria-pressed="true"], .chip[aria-current="page"] { background: var(--amber); border-color: var(--amber); color: #1A1204; }
+.box { background: var(--stand); border: 1px solid var(--rule); border-radius: 10px; }
+/* 능력치 숫자 색 단계: 120+ s5, 110+ s4, 100+ s3, 85+ s2, 나머지 s1 */
+.s5 { color: var(--amber); } .s4 { color: #8FE3A5; } .s3 { color: var(--chalk); } .s2 { color: #B7C2CF; } .s1 { color: #8E9CAE; }
+.up { color: var(--mf); } .down { color: var(--warn); }
+.tier { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; font-family: var(--cond); font-weight: 800; font-size: 20px; }
+.tier.S { background: var(--amber); color: #1A1204; } .tier.A { border: 2px solid var(--chalk); } .tier.B { border: 2px solid #4A5A70; color: var(--mute); }
+
+/* ===== 공통 선수 카드 .pc (PlayerCard.tsx) =====
+   --fs 하나로 전체 크기를 정한다. 카드는 10em x 14em. 금속 그라데이션은 테두리(.pc-frame)와 강화 띠(.pc-band)에만. */
+.pc { --fs: 10px; --m1: #8796A8; --m2: #2A384C; --m3: var(--e1); --pc-ink: var(--chalk); font-size: var(--fs); position: relative; width: 10em; height: 14em; flex: none; display: block; isolation: isolate; color: var(--chalk); text-align: left; line-height: 1.2; }
+.pc.sm { --fs: 8px; } .pc.md { --fs: 11px; } .pc.lg { --fs: 15px; }
+.pc.bronze { --m1: #EDC19C; --m2: #6E4224; --m3: var(--e2); --pc-ink: #1E120A; }
+.pc.silver { --m1: #F7F9FB; --m2: #6E7987; --m3: var(--e5); --pc-ink: #14181D; }
+.pc.gold { --m1: #FFEDB0; --m2: #8A6212; --m3: var(--e8); --pc-ink: #1F1604; }
+.pc-frame, .pc-in { position: absolute; clip-path: polygon(0 1.3em, 1.3em 0, 100% 0, 100% calc(100% - 1.3em), calc(100% - 1.3em) 100%, 0 100%); }
+.pc-frame { inset: 0; overflow: hidden; background: linear-gradient(155deg, var(--m1) 0%, var(--m3) 22%, var(--m2) 48%, var(--m3) 70%, var(--m1) 86%, var(--m2) 100%); }
+.pc-in { inset: .26em; clip-path: polygon(0 1.2em, 1.2em 0, 100% 0, 100% calc(100% - 1.2em), calc(100% - 1.2em) 100%, 0 100%);
+  background: radial-gradient(110% 60% at 65% 8%, rgba(255,214,140,.16), transparent 62%), linear-gradient(170deg, #2A3A50 0%, #16202E 62%, #101824 100%); }
+.pc-ph { position: absolute; z-index: 2; left: 1.2em; right: -.4em; top: -1.2em; height: 10.2em; pointer-events: none; }
+.pc-ph img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 .35em .4em rgba(0,0,0,.5)); }
+.pc-meta { position: absolute; z-index: 3; left: .8em; top: .95em; display: flex; flex-direction: column; align-items: flex-start; gap: .25em; }
+.pc-ovr { font: 800 2.6em/.9 var(--cond); text-shadow: 0 .06em .2em rgba(0,0,0,.7); }
+.pc-pos { font: 800 1.15em/1 var(--cond); padding: .12em .35em; border-radius: .2em; color: var(--night); letter-spacing: .03em; }
+.pc-pos.fw { background: var(--fw); } .pc-pos.mf { background: var(--mf); } .pc-pos.df { background: var(--df); } .pc-pos.gk { background: var(--gk); }
+.pc-ssn { width: 2.4em; height: 1.9em; object-fit: contain; }
+.pc-name { position: absolute; z-index: 3; left: .5em; right: .5em; bottom: 2.05em; text-align: center; font-weight: 700; font-size: 1.12em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.pc-name::before { content: ""; position: absolute; z-index: -1; left: -1em; right: -1em; top: -1.6em; bottom: -.4em; background: linear-gradient(transparent, #101824 70%); }
+.pc-band { position: absolute; z-index: 3; left: .26em; right: .26em; bottom: .26em; height: 1.75em; display: flex; align-items: center; justify-content: space-between; padding: 0 1.4em 0 .8em;
+  background: linear-gradient(90deg, var(--m2), var(--m3) 30%, var(--m1) 52%, var(--m3) 74%, var(--m2)); color: var(--pc-ink); font: 800 1.05em/1 var(--cond);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.05em), calc(100% - 1.05em) 100%, 0 100%); }
+.pc-band small { font: 600 .82em/1 "Pretendard Variable", Pretendard, sans-serif; }
+.pc .op { position: absolute; z-index: 4; right: -.5em; top: 1.6em; font: 800 1em/1 var(--cond); background: var(--amber); color: #1A1204; padding: .3em .5em; border-radius: .25em; box-shadow: 0 .2em .5em rgba(0,0,0,.45); }
+/* xs: 표 안의 작은 카드. 이름·급여·시즌 배지를 숨기고 OVR·포지션만 키운다. */
+.pc.xs { --fs: 5px; }
+.pc.xs .pc-name, .pc.xs .pc-band small, .pc.xs .pc-ssn { display: none; }
+.pc.xs .pc-ovr { font-size: 3.2em; } .pc.xs .pc-pos { font-size: 1.5em; }
+.pc.sel { filter: drop-shadow(0 0 .5em rgba(255,178,63,.9)); }
+a.pc { cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .pc { transition: transform .18s ease; }
+  a.pc:hover { transform: translateY(-.3em); }
+  .pc.gold .pc-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.5) 48%, transparent 60%); transform: translateX(-120%); transition: transform .7s ease; }
+  .pc.gold:hover .pc-frame::after { transform: translateX(120%); }
+}
+
+/* ===== 아래는 예전 공통 스타일을 새 색으로 다시 입힌 것 (개편 중 임시, 화면 세션이 새 부품으로 바꾸면 지운다) ===== */
+
+/* 예전 평행사변형 도형. 새 디자인은 둥근 모서리 8px. */
+.skew { border-radius: 8px; }
 .btn-go {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 48px; padding: 0 28px; background: var(--lime); color: var(--navy);
-  font-weight: 800; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
-  transition: filter .15s;
+  min-height: 48px; padding: 0 24px; border-radius: 8px; background: var(--amber); color: #1A1204;
+  font-weight: 800; transition: background .15s;
 }
-.btn-go:hover { filter: brightness(1.08); }
+.btn-go:hover { background: #FFC160; }
 .btn-ghost {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px;
-  border: 2px solid currentColor; font-weight: 700;
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
+  border: 1px solid #3A4A61; border-radius: 8px; font-weight: 700; color: var(--chalk);
 }
+.btn-ghost:hover { border-color: var(--chalk); }
 
-/* 남색 띠(페이지 제목 영역) + 삼각 패턴 */
-.band {
-  background:
-    linear-gradient(135deg, transparent 0 48%, rgba(255,255,255,.04) 48% 52%, transparent 52%) 0 0 / 120px 120px,
-    linear-gradient(45deg, transparent 0 48%, rgba(255,255,255,.04) 48% 52%, transparent 52%) 0 0 / 120px 120px,
-    var(--navy);
-  color: #fff;
-}
-.band-cut { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%); }
+/* 페이지 제목 영역: 예전 남색 띠 + 삼각 무늬 → 관중석 판 + 아래 선 */
+.band { background: var(--stand); border-bottom: 1px solid var(--rule); color: var(--chalk); }
+.band-cut { clip-path: none; }
 
-/* 탭: 비스듬한 탭, 선택은 라임 밑줄 */
-.tab { padding: 10px 18px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; }
-.tab[aria-selected="true"] { color: var(--ink); border-color: var(--lime); }
-.band .tab { color: #A9B6C8; }
-.band .tab[aria-selected="true"] { color: #fff; }
+.tab { padding: 10px 18px; font-weight: 700; color: var(--mute); border-bottom: 3px solid transparent; }
+.tab[aria-selected="true"] { color: var(--chalk); border-color: var(--amber); }
+.band .tab { color: var(--mute); }
+.band .tab[aria-selected="true"] { color: var(--chalk); }
 
-/* 패널 */
-.panel { background: #fff; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 1px 2px rgba(14,26,43,.08), 0 4px 12px rgba(14,26,43,.06); }
-.panel-head { border-left: 4px solid var(--lime); padding-left: 12px; font-weight: 800; }
+.panel { background: var(--stand); border: 1px solid var(--rule); border-radius: 10px; }
+.panel-head { font-weight: 800; }
 
-/* 포지션 칩 */
-.pos { display: inline-block; min-width: 38px; padding: 1px 6px; text-align: center; color: #fff; font: 700 13px/1.6 "Chakra Petch", sans-serif; }
-.pos.fw { background: var(--pos-fw); } .pos.mf { background: var(--pos-mf); } .pos.df { background: var(--pos-df); } .pos.gk { background: var(--pos-gk); color: var(--navy); }
+.pos { display: inline-block; min-width: 38px; padding: 1px 6px; border-radius: 4px; text-align: center; color: var(--night); font: 800 14px/1.6 var(--cond); letter-spacing: .03em; }
+.pos.fw { background: var(--fw); } .pos.mf { background: var(--mf); } .pos.df { background: var(--df); } .pos.gk { background: var(--gk); }
 
-/* 클래스 배지 (시즌 약어) */
-.cls { display: inline-block; padding: 0 6px; border: 1.5px solid currentColor; font: 700 12px/1.6 "Chakra Petch", sans-serif; letter-spacing: .02em; }
+.cls { display: inline-block; padding: 0 6px; border: 1.5px solid currentColor; border-radius: 4px; font: 700 13px/1.6 var(--cond); letter-spacing: .02em; }
 
-/* 강화 배지 */
-.grade { display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; font: 700 13px/1 "Chakra Petch", sans-serif; color: var(--navy); background: #E6EAEF; }
-.grade.bronze { background: var(--g-bronze); color: #fff; } .grade.silver { background: var(--g-silver); color: #fff; }
-.grade.gold { background: var(--g-gold); color: var(--navy); } .grade.plat { background: var(--g-plat); color: var(--navy); }
+/* 강화 배지: 1강 회색, 2~4 동, 5~7 은, 8+ 금 (ability.ts gradeClass의 plat(11+)도 금) */
+.grade { display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 4px; font: 800 14px/1 var(--cond); color: var(--chalk); background: var(--e1); }
+.grade.bronze { background: var(--e2); color: #1E120A; } .grade.silver { background: var(--e5); color: #14181D; }
+.grade.gold, .grade.plat { background: var(--e8); color: #1F1604; }
 
-/* 선수 카드 (게임 카드 형태: 위에 OVR·포지션, 가운데 얼굴, 아래 이름) */
+/* 예전 스쿼드 카드·피치 (스쿼드 세션이 새 경기장·PlayerCard로 바꾼다) */
 .pcard {
-  position: relative; width: 132px; padding: 10px 10px 8px; color: #fff;
-  background: linear-gradient(160deg, var(--navy-2), var(--navy));
+  position: relative; width: 132px; padding: 10px 10px 8px; color: var(--chalk);
+  background: linear-gradient(170deg, #2A3A50, var(--stand));
   clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%);
 }
-.pcard .ovr { font-size: 30px; font-weight: 700; line-height: 1; }
+.pcard .ovr { font-size: 30px; font-weight: 800; line-height: 1; }
 .pcard img { width: 100%; height: 96px; object-fit: contain; object-position: bottom; }
 .pcard .name { font-weight: 800; font-size: 14px; text-align: center; padding-bottom: 10px; }
-
-/* 피치 (스쿼드) */
 .pitch {
   background:
     linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.35)) center / 100% 2px no-repeat,
     radial-gradient(circle at 50% 50%, transparent 58px, rgba(255,255,255,.45) 59px 61px, transparent 62px),
-    repeating-linear-gradient(0deg, #2E8B4E 0 56px, #28804A 56px 112px);
-  border: 3px solid rgba(255,255,255,.5);
+    repeating-linear-gradient(0deg, #1E5A35 0 56px, #22663C 56px 112px);
+  border: 3px solid rgba(255,255,255,.4);
 }
-.slot { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
-.slot .face { width: 60px; height: 60px; border-radius: 50%; background: rgba(14,26,43,.75); border: 2px solid rgba(255,255,255,.7); overflow: hidden; display: grid; place-items: center; font-size: 22px; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.slot .face { width: 60px; height: 60px; border-radius: 50%; background: rgba(13,20,32,.8); border: 2px solid rgba(255,255,255,.7); overflow: hidden; display: grid; place-items: center; font-size: 22px; }
 .slot .face img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.slot.is-active .face { border-color: var(--lime); box-shadow: 0 0 0 4px rgba(0,230,118,.45); }
+.slot.is-active .face { border-color: var(--amber); box-shadow: 0 0 0 4px rgba(255,178,63,.45); }
 
-/* 근거 막대 */
-.bar { height: 8px; background: #E6EAEF; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--sky); }
+.bar { height: 8px; background: var(--rule); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--df); }
 .bar.mine > i { background: var(--warn); }
 
-/* 도우미: "지금 할 일" 단계 안내 */
 .steps { display: flex; gap: 4px; }
-.steps li { flex: 1; padding: 8px 14px; background: #E6EAEF; color: var(--muted); font-weight: 700; font-size: 15px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%); }
+.steps li { flex: 1; padding: 8px 14px; background: var(--stand2); color: var(--mute); font-weight: 700; font-size: 15px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%); }
 .steps li:first-child { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
-.steps li[aria-current="step"] { background: var(--navy); color: #fff; }
-.steps li.done { background: #CFF5E1; color: var(--lime-ink); }
+.steps li[aria-current="step"] { background: var(--amber); color: #1A1204; }
+.steps li.done { background: rgba(91,214,142,.15); color: var(--mf); }
 
-/* 도움말 상자 (첫 방문 팁, 닫기 가능) */
-.tipbox { background: #E8F7FD; border-left: 4px solid var(--sky); padding: 12px 16px; }
+.tipbox { background: var(--stand2); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 16px; }
 
 /* 용어 툴팁 */
-.term { position: relative; border-bottom: 2px dotted var(--sky); cursor: help; }
+.term { position: relative; border-bottom: 1px dashed #6B7A8C; cursor: help; }
 .term .tip {
   position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
-  width: max-content; max-width: 260px; padding: 8px 12px; background: var(--navy); color: #fff;
-  font: 400 15px/1.5 "Pretendard Variable", sans-serif; text-align: left; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 50;
+  width: max-content; max-width: 260px; padding: 8px 12px; background: var(--stand2); border: 1px solid #3A4A61; border-radius: 8px; color: var(--chalk);
+  font: 400 15px/1.5 "Pretendard Variable", Pretendard, sans-serif; text-align: left; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 50;
+  box-shadow: 0 6px 20px rgba(0,0,0,.45);
 }
 .term:hover .tip, .term:focus .tip { opacity: 1; }
 /* 좁은 화면: 용어 위치와 상관없이 화면 아래쪽에 전체 폭으로 띄운다. fixed라 숨어 있을 때 문서 폭도 늘리지 않는다. */
 @media (max-width: 639px) {
-  .term .tip { position: fixed; left: 12px; right: 12px; bottom: 12px; transform: none; width: auto; max-width: none; border: 2px solid var(--sky); box-shadow: 0 4px 16px rgba(14,26,43,.35); }
+  .term .tip { position: fixed; left: 12px; right: 12px; bottom: 12px; transform: none; width: auto; max-width: none; border-color: var(--amber); }
 }
 
 .mock-banner { background: #000; color: #fff; font-size: 13px; text-align: center; padding: 4px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-/* 선수 티어 (mockups/tier.html) */
-.tier-filter a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
-.tier-filter a:hover { color: var(--ink); border-color: var(--muted); }
-.tier-filter a[aria-current="page"] { background: var(--navy); border-color: var(--navy); color: #fff; }
-.tier-chip { display: grid; place-items: center; width: 44px; height: 44px; font: 700 22px/1 "Chakra Petch", sans-serif; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
-.tier-chip.S { background: var(--lime); color: var(--navy); } .tier-chip.A { background: var(--sky); color: var(--navy); } .tier-chip.B { background: var(--line); color: var(--ink); }
+/* 선수 티어 */
+.tier-filter a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--rule); border-radius: 999px; color: var(--mute); font-weight: 600; }
+.tier-filter a:hover { color: var(--chalk); border-color: #3A4A61; }
+.tier-filter a[aria-current="page"] { background: var(--amber); border-color: var(--amber); color: #1A1204; }
+.tier-chip { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 6px; font: 800 22px/1 var(--cond); }
+.tier-chip.S { background: var(--amber); color: #1A1204; } .tier-chip.A { border: 2px solid var(--chalk); } .tier-chip.B { border: 2px solid #4A5A70; color: var(--mute); }
