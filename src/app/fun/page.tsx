@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Term } from "@/components/Term";
 import { NOPAY_EXAMPLES, evPercent, nopaySummary } from "@/lib/fun/model";
 import { Grow } from "./Grow";
@@ -34,6 +35,9 @@ export default function FunPage() {
                 <a href={href} className="chip">{label}</a>
               </li>
             ))}
+            <li>
+              <Link href="/fun/pack" className="chip">팩까기 가림판 (방송용)</Link>
+            </li>
           </ul>
         </nav>
 
