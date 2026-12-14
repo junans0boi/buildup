@@ -79,6 +79,13 @@ export interface PlayerLine {
   effectiveShoot: number;
   dribbleTry: number;
   dribbleSuccess: number;
+  /**
+   * 패스 시도·성공, 태클 성공 수. 2026-12-14에 파서에 더해서 그 전에 캐시된 경기 상세에는 없다(없으면 빠진 채로 둔다).
+   * shortcut: 캐시 버전(V)을 올리지 않아 옛 캐시는 이 값 없이 30일 TTL까지 남는다. 모든 경기에 필요해지면 V를 올린다.
+   */
+  passTry?: number;
+  passSuccess?: number;
+  tackle?: number;
 }
 export interface PassStat {
   try: number;
@@ -172,6 +179,7 @@ function parseSide(x: unknown): Side {
         effectiveShoot: n("player.status", s, "effectiveShoot"),
         dribbleTry: n("player.status", s, "dribbleTry"),
         dribbleSuccess: n("player.status", s, "dribbleSuccess"),
+        ...Object.fromEntries((["passTry", "passSuccess", "tackle"] as const).flatMap((k) => (typeof s[k] === "number" && Number.isFinite(s[k]) ? [[k, s[k]]] : []))),
       };
     }),
   };
