@@ -6,7 +6,7 @@ import {
   type Rect, type Zone,
 } from "@/lib/fun/pack";
 
-const ZONES_KEY = "buildup.pack.zones.v1";
+const ZONES_KEY = "buildup.pack.zones.v2";
 const COVER_KEY = "buildup.pack.cover.v1";
 
 type Mode = "block" | "brush" | "zone";
@@ -374,7 +374,7 @@ export default function PackCover() {
                   style={{ left: p.x, top: p.y, width: p.w, height: p.h }}
                   onPointerDown={editing ? (e) => editDown(e, z, "move") : undefined}
                 >
-                  <span className="absolute left-0 -top-6 whitespace-nowrap rounded bg-night/85 px-1.5 text-xs font-semibold text-amber">{z.label}</span>
+                  <span className="absolute left-0 -top-4 whitespace-nowrap rounded-sm bg-night/85 px-1 text-[11px] leading-4 font-semibold text-amber">{z.label}</span>
                   {editing && (
                     <span
                       aria-hidden

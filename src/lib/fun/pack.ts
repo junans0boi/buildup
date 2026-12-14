@@ -3,15 +3,29 @@
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Zone = Rect & { id: string; label: string };
 
-/** FC온라인 팩 결과 화면 기준 기본 구획. 위치는 사용자가 끌어서 맞춘다. */
+/**
+ * FC온라인 팩 결과 화면 기준 기본 구획(복권 칸). 위치는 사용자가 끌어서 맞춘다.
+ * 겹치면 뒤에 있는 칸이 클릭을 먼저 받으므로 큰 선수 모델을 맨 앞에 둔다.
+ */
 export const DEFAULT_ZONES: readonly Zone[] = [
-  { id: "season", label: "시즌 띠", x: 0.27, y: 0.75, w: 0.47, h: 0.065 },
-  { id: "ovr", label: "카드 OVR·포지션", x: 0.385, y: 0.185, w: 0.075, h: 0.2 },
-  { id: "grade", label: "강화 배지", x: 0.39, y: 0.435, w: 0.065, h: 0.07 },
-  { id: "name", label: "이름·국적·클럽", x: 0.405, y: 0.505, w: 0.2, h: 0.125 },
-  { id: "stats", label: "왼쪽 능력치", x: 0.095, y: 0.43, w: 0.25, h: 0.3 },
-  { id: "value", label: "오른쪽 OVR·선수 가치", x: 0.655, y: 0.43, w: 0.23, h: 0.22 },
-  { id: "model", label: "선수 모델", x: 0.13, y: 0.33, w: 0.17, h: 0.55 },
+  { id: "model", label: "선수 모델", x: 0.14, y: 0.33, w: 0.15, h: 0.55 },
+  { id: "ovr", label: "카드 OVR", x: 0.388, y: 0.2, w: 0.06, h: 0.056 },
+  { id: "pos", label: "포지션", x: 0.398, y: 0.268, w: 0.038, h: 0.036 },
+  { id: "pay", label: "급여", x: 0.398, y: 0.322, w: 0.038, h: 0.042 },
+  { id: "grade", label: "강화", x: 0.38, y: 0.442, w: 0.07, h: 0.062 },
+  { id: "season-logo", label: "시즌", x: 0.41, y: 0.52, w: 0.04, h: 0.046 },
+  { id: "name", label: "이름", x: 0.452, y: 0.52, w: 0.124, h: 0.046 },
+  { id: "nation", label: "국적", x: 0.438, y: 0.582, w: 0.034, h: 0.034 },
+  { id: "league", label: "리그", x: 0.48, y: 0.572, w: 0.03, h: 0.06 },
+  { id: "club", label: "클럽", x: 0.52, y: 0.58, w: 0.033, h: 0.042 },
+  { id: "left-ovr", label: "왼쪽 OVR", x: 0.245, y: 0.45, w: 0.09, h: 0.07 },
+  { id: "speed", label: "스피드", x: 0.105, y: 0.535, w: 0.065, h: 0.09 },
+  { id: "pass", label: "패스", x: 0.27, y: 0.555, w: 0.065, h: 0.075 },
+  { id: "dribble", label: "드리블", x: 0.1, y: 0.64, w: 0.07, h: 0.085 },
+  { id: "physical", label: "피지컬", x: 0.27, y: 0.645, w: 0.065, h: 0.08 },
+  { id: "right-ovr", label: "오른쪽 OVR", x: 0.655, y: 0.445, w: 0.095, h: 0.085 },
+  { id: "value", label: "선수 가치", x: 0.66, y: 0.56, w: 0.2, h: 0.08 },
+  { id: "season", label: "시즌 띠", x: 0.265, y: 0.745, w: 0.475, h: 0.06 },
 ];
 
 export const MIN_ZONE = 0.02;

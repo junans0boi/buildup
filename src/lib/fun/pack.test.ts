@@ -52,9 +52,24 @@ describe("parseZones", () => {
   it("저장값은 id로 맞추고 이름은 기본값, 범위는 다시 자름", () => {
     const zs = parseZones(JSON.stringify([{ id: "season", label: "x", x: 0.9, y: 0.1, w: 0.3, h: 0.2 }, { id: "ovr", x: "a" }]));
     expect(zs).toHaveLength(DEFAULT_ZONES.length);
-    expect(zs[0]).toMatchObject({ id: "season", label: "시즌 띠", y: 0.1, w: 0.3, h: 0.2 });
-    expect(zs[0].x).toBeCloseTo(0.7);
-    expect(zs[1]).toEqual(DEFAULT_ZONES[1]);
+    const season = zs.find((z) => z.id === "season")!;
+    expect(season).toMatchObject({ label: "시즌 띠", y: 0.1, w: 0.3, h: 0.2 });
+    expect(season.x).toBeCloseTo(0.7);
+    expect(zs.find((z) => z.id === "ovr")).toEqual(DEFAULT_ZONES.find((z) => z.id === "ovr"));
+  });
+});
+
+describe("기본 구획", () => {
+  it("id가 겹치지 않고 모두 화면 안", () => {
+    expect(new Set(DEFAULT_ZONES.map((z) => z.id)).size).toBe(DEFAULT_ZONES.length);
+    for (const z of DEFAULT_ZONES) {
+      expect(z.x >= 0 && z.y >= 0 && z.x + z.w <= 1 && z.y + z.h <= 1 && z.w >= MIN_ZONE && z.h >= MIN_ZONE).toBe(true);
+    }
+  });
+  it("작은 칸이 선수 모델보다 먼저 클릭됨", () => {
+    const r = { x: 0, y: 0, w: 1000, h: 1000 };
+    expect(zoneAt(DEFAULT_ZONES, r, 140, 580)?.id).toBe("speed");
+    expect(zoneAt(DEFAULT_ZONES, r, 200, 800)?.id).toBe("model");
   });
 });
 
