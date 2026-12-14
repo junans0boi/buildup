@@ -13,7 +13,7 @@ const side = (ouid: string, result: string, goals: number, extra: Record<string,
     ["pass", "shortPass", "longPass", "bouncingLobPass", "drivenGroundPass", "throughPass", "lobbedThroughPass"].flatMap((k) => [[`${k}Try`, 10], [`${k}Success`, 7]]),
   ),
   defence: { blockTry: 2, blockSuccess: 1, tackleTry: 4, tackleSuccess: 3 },
-  player: [{ spId: 100000001, spPosition: 25, spGrade: 5, status: { spRating: 7.2, goal: goals, assist: 0, shoot: 4, effectiveShoot: 2, dribbleTry: 3, dribbleSuccess: 2 } }],
+  player: [{ spId: 100000001, spPosition: 25, spGrade: 5, status: { spRating: 7.2, goal: goals, assist: 0, shoot: 4, effectiveShoot: 2, dribbleTry: 3, dribbleSuccess: 2, passTry: 20, passSuccess: 15, tackle: 1 } }],
   ...extra,
 });
 const detail = (id = "m1") => ({ matchId: id, matchDate: "2026-01-02T03:04:05", matchType: 50, matchInfo: [side("o1", "승", 2), side("o2", "패", 1)] });
@@ -23,7 +23,7 @@ describe("파서", () => {
     const m = parseMatchDetail(detail());
     expect(m.sides[0]).toMatchObject({ ouid: "o1", result: "승", goals: 2, possession: 50 });
     expect(m.sides[0].pass.short).toEqual({ try: 10, success: 7 });
-    expect(m.sides[0].players[0]).toMatchObject({ spId: 100000001, position: 25, rating: 7.2 });
+    expect(m.sides[0].players[0]).toMatchObject({ spId: 100000001, position: 25, rating: 7.2, passTry: 20, passSuccess: 15, tackle: 1 });
   });
   it("몰수패 쪽의 null 통계는 0으로 읽지만, 정상 경기의 null은 throw한다", () => {
     const nulls = (o: Record<string, unknown>) => Object.fromEntries(Object.keys(o).map((k) => [k, null]));
