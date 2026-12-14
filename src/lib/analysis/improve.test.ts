@@ -3,7 +3,7 @@ import type { PlayerLine, Side } from "../nexon/record";
 import type { RankerStats } from "../nexon/ranker";
 import type { Played } from "../record/stats";
 import { rankerKey, type RankerMap } from "./diagnose";
-import { alternatives, candidatesFor, lineOf, pickReplacements, playerChecks, reasonText, type RankerRow } from "./improve";
+import { alternatives, candidatesFor, closestGrade, lineOf, mainTeamColor, MAX_PROBES, pickReplacements, playerChecks, reasonText, type ColorMap, type RankerRow } from "./improve";
 
 const pl = (spId: number, position: number, o: Partial<PlayerLine> = {}): PlayerLine => ({ spId, position, grade: 5, rating: 7, goal: 1, assist: 0, shoot: 4, effectiveShoot: 2, dribbleTry: 5, dribbleSuccess: 4, passTry: 30, passSuccess: 25, tackle: 1, ...o });
 const side = (players: PlayerLine[], endType = 0) => ({ ouid: "me", nickname: "me", result: "승", endType, players }) as unknown as Side;
@@ -91,5 +91,48 @@ describe("alternatives", () => {
     expect(alt[0]).toBe("포지션 이동: RW 자리에서는 평점 8점(3경기)이었어요. 지금 자리(ST)는 6점(6경기)이에요. 그 자리로 옮겨 보세요.");
     expect(alt.some((a) => a.startsWith("강화: 지금 5강"))).toBe(true);
     expect(alt.some((a) => a.startsWith("포메이션:"))).toBe(true);
+  });
+});
+
+describe("팀컬러", () => {
+  const tc = (id: number, name = `팀${id}`, kind: "belong" | "relation" = "belong") => ({ id, name, kind });
+  const list = Array.from({ length: 6 }, () => game(XI({ 25: { passSuccess: 15 } })));
+  const st = playerChecks(list, new Map()).find((c) => c.spId === 125)!;
+  const lineup = XI().map((x) => x.spId);
+  const row = (spid: number, passSuccess: number): RankerRow => ({ spid, position: 25, matchCount: 20, stats: rk({ passSuccess }) });
+
+  it("가장 많이 겹치는 소속 팀컬러, 2명 미만이면 없음, 관계 팀컬러는 세지 않는다", () => {
+    const colors: ColorMap = new Map([[101, [tc(1), tc(9, "콤비", "relation")]], [103, [tc(1), tc(9, "콤비", "relation")]], [125, [tc(1), tc(2)]], [110, [tc(2)]]]);
+    expect(mainTeamColor(lineup, colors)).toEqual({ id: 1, name: "팀1", count: 3 });
+    expect(mainTeamColor(lineup, new Map([[101, [tc(1)]]]))).toBeNull();
+  });
+
+  it("주 팀컬러를 지키는 후보를 먼저, 깨는 후보는 표시하고 뒤로", () => {
+    const colors: ColorMap = new Map([[101, [tc(1)]], [103, [tc(1)]], [125, [tc(1)]], [2, [tc(5)]], [3, [tc(1)]]]);
+    const r = candidatesFor(st, [row(2, 29), row(3, 27), row(4, 28)], lineup, colors);
+    expect(r.color?.id).toBe(1);
+    expect(r.list.map((c) => [c.spid, c.keepsColor])).toEqual([[3, true], [4, null], [2, false]]);
+  });
+});
+
+describe("closestGrade", () => {
+  // 1강 1억, 강화마다 두 배라고 보자
+  const priceAt = (g: number) => 1e8 * 2 ** (g - 1);
+  const run = (target: number, start: number, prices = priceAt) => {
+    const known = new Map<number, number | null>();
+    for (;;) {
+      const p = closestGrade(target, known, start);
+      if (!("ask" in p)) return { p, asked: known.size };
+      known.set(p.ask, prices(p.ask));
+    }
+  };
+  it("목표에 가장 가까운 강화를 MAX_PROBES번 안에 찾는다", () => {
+    const r = run(priceAt(6) * 1.1, 5);
+    expect(r.p).toEqual({ grade: 6, price: priceAt(6), inBand: true });
+    expect(r.asked).toBeLessThanOrEqual(MAX_PROBES);
+  });
+  it("금액대(±30%) 밖이면 inBand false, 거래가 없으면 none", () => {
+    expect(run(priceAt(1) / 10, 5).p).toMatchObject({ grade: 1, inBand: false });
+    expect(run(1e9, 5, () => null as unknown as number).p).toEqual({ none: true });
   });
 });
