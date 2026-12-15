@@ -10,6 +10,7 @@ import { getPlayer, type Ability } from "@/lib/player/queries";
 import { classAbbr } from "@/lib/player/season";
 import { rate } from "@/lib/tier/tier";
 import s from "../player.module.css";
+import { CardPrice } from "./CardPrice";
 import { Shot } from "./Shot";
 
 const fmt = (v: number) => v.toFixed(2);
@@ -140,6 +141,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
               {a && (
                 <>
                   <span><Term name="급여" /> <b>{a.pay ?? "–"}</b></span>
+                  <CardPrice spid={player.spid} lv={lv} />
                   <span>키·몸무게 {a.height ?? "–"}cm {a.weight ?? "–"}kg</span>
                   <span>주발 {a.foot === "L" ? "왼발" : a.foot === "R" ? "오른발" : "–"}</span>
                   <span>양발 수준(1~5) <b>L{a.footLeft ?? "–"} / R{a.footRight ?? "–"}</b></span>
@@ -256,7 +258,6 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
           </li>
         </ul>
       </section>
-      <p className="text-[15px] mute">시세(<Term name="BP" />)는 아직 수집 전이라 나중에 채울게요.</p>
     </div>
   );
 }
