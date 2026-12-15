@@ -36,10 +36,6 @@
 .dtop h1 { font-size: 26px; font-weight: 800; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 15px; color: var(--mute); }
 .meta b { font-family: var(--cond); color: var(--chalk); font-size: 17px; }
-.ens { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.en { display: inline-grid; place-items: center; min-width: 52px; min-height: 44px; border-radius: 8px; font-size: 18px; }
-.en[aria-current="page"] { outline: 3px solid var(--amber); outline-offset: 2px; }
-.en:focus-visible { outline: 2px solid var(--chalk); outline-offset: 2px; }
 @media (max-width: 560px) { .dtop { grid-template-columns: minmax(0, 1fr); padding: 16px; } .shot { height: 170px; } }
 
 .posovr { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
@@ -50,22 +46,32 @@
 @media (max-width: 560px) { .posovr { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .posovr .best { box-shadow: inset 0 -3px 0 var(--amber), inset -1px 0 0 var(--rule); }
 
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; padding: 20px 22px; }
-.grp { padding: 10px 0 12px; border-bottom: 1px solid var(--rule); }
-.grp h3 { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 16px; font-weight: 700; }
-.grp h3 .num { font-size: 22px; }
-.st { display: grid; grid-template-columns: 1fr 34px; gap: 8px; align-items: center; font-size: 15px; line-height: 1.9; }
-.st .v { font-family: var(--cond); font-weight: 700; font-size: 17px; text-align: right; }
+/* 능력치: 게임 화면처럼 이름 …… 값 +N, 좁은 줄과 가는 구분선 */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; padding-top: 8px; align-items: start; }
+.grp { padding: 8px 0 10px; }
+.grp h3 { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px; border-bottom: 1px solid #33445C; font-size: 15px; font-weight: 700; }
+.grp h3 .num { font-size: 20px; }
+.st { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 15px; line-height: 1.5; padding: 3px 0; border-bottom: 1px solid var(--rule); }
+.st dd { text-align: right; white-space: nowrap; }
+.st .v { font-family: var(--cond); font-weight: 700; font-size: 17px; }
+.st small { margin-left: 4px; font-family: var(--cond); font-size: 13px; font-weight: 700; }
+.plus { color: #5BD68E; }
+.wide { grid-column: 1 / -1; columns: 3 220px; column-gap: 28px; }
+.wide .st { break-inside: avoid; }
 @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .stats { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; } }
+@media (max-width: 560px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+/* 상세 화면만 게임처럼 빨강(최상) → 보라 → 파랑. 검색 목록 등 다른 화면의 statTone 색은 그대로 */
+.tones :global(.s5) { color: #FF5A5F; } .tones :global(.s4) { color: #C08CFF; } .tones :global(.s3) { color: #5AA9FF; }
+.tabs { display: flex; gap: 6px; }
+.tabs > * { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #33445C; background: var(--stand2); color: var(--mute); font-weight: 700; font-size: 15px; }
+.tabs > [aria-pressed="true"], .tabs > [data-on="true"] { background: var(--chalk); color: var(--night); border-color: var(--chalk); }
+.tabs > *:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 .sec { padding: 0 22px 22px; }
 .sec h2 { font-size: 16px; font-weight: 700; padding-bottom: 10px; }
 @media (max-width: 560px) { .sec { padding: 0 16px 16px; } }
-.traits { display: flex; flex-wrap: wrap; gap: 8px; }
-.trait { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 6px; background: var(--stand2); font-size: 15px; font-weight: 600; }
+.trait { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 6px; background: var(--stand2); font-size: 14px; font-weight: 600; }
 .trait:hover { background: #24334A; }
-.trait i { width: 8px; height: 8px; border-radius: 2px; background: var(--amber); transform: rotate(45deg); }
 
 .panel { padding: 20px 22px; }
 .panel > h2 { font-size: 19px; font-weight: 800; }
