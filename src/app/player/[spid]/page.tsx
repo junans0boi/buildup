@@ -7,7 +7,7 @@ import { AddToCompare, CompareTray } from "@/components/CompareBasket";
 import { Term } from "@/components/Term";
 import { TraitIcon } from "@/components/TraitIcon";
 import { gbClass, MAX_LV, parseLv, POSITIONS, posKind, STAT_GROUPS, STAT_TONES, statTone } from "@/lib/player/ability";
-import { colorsOf, detailHref, DETAIL_TABS, MAX_ADAPT, noColors, parseTab, settingOf, slotOvr, type DetailTab, type SlotColors } from "@/lib/player/compare";
+import { colorsOf, detailHref, MAX_ADAPT, noColors, parseTab, settingOf, slotOvr, type DetailTab, type SlotColors } from "@/lib/player/compare";
 import { colorIdsOf } from "@/lib/teamcolor/active";
 import { colorRows } from "@/lib/teamcolor/queries";
 import { breakdown, flatBonus, realStats, statBreakdown, type ColorRow, type Setting } from "@/lib/teamcolor/real";
@@ -41,7 +41,6 @@ function StatRow({ n, v, base, set, w }: { n: StatName; v: number; base: number;
   );
 }
 
-const TAB_LABEL: Record<DetailTab, string> = { ability: "능력치", pos: "포지션", pay: "급여", enh: "강화" };
 
 async function TabBody({ tab, spid, a, lv, adapt, tc, rows }: { tab: DetailTab; spid: number; a: Ability; lv: number; adapt: number; tc: SlotColors; rows: Map<number, ColorRow> }) {
   const set = settingOf({ lv, adapt, tc }, rows);
@@ -106,12 +105,15 @@ async function TabBody({ tab, spid, a, lv, adapt, tc, rows }: { tab: DetailTab; 
     return (
       <div className="grid gap-3">
         <h3 className="font-bold"><Term name="강화" />별 {pos} OVR <span className="mute text-[14px] font-medium">적응도 {adapt}{set.effects.length ? "·고른 팀컬러" : ""} 그대로</span></h3>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36em] text-center num text-[15px]">
-            <thead><tr className="border-b border-rule mute">{byLv.map((r) => <th key={r.lv} scope="col" className="py-2">{r.lv}강</th>)}</tr></thead>
-            <tbody><tr>{byLv.map((r) => <td key={r.lv} className={`py-2 font-bold ${r.ovr !== null ? statTone(r.ovr).cls : ""} ${r.lv === lv ? "outline outline-2 outline-amber -outline-offset-2" : ""}`}>{r.ovr ?? "–"}</td>)}</tr></tbody>
-          </table>
-        </div>
+        <table className="w-full text-center num text-[15px]">
+          <thead><tr className="border-b border-rule mute"><th scope="col" className="py-1.5">강화</th><th scope="col" className="py-1.5">{pos} OVR</th></tr></thead>
+          <tbody>{byLv.map((r) => (
+            <tr key={r.lv} className={`border-b border-rule/50 ${r.lv === lv ? "outline outline-2 outline-amber -outline-offset-2" : ""}`}>
+              <th scope="row" className="py-1.5 font-medium"><span className={`grade gb ${gbClass(r.lv)}`}>{r.lv}강</span></th>
+              <td className={`py-1.5 font-bold ${r.ovr !== null ? statTone(r.ovr).cls : ""}`}>{r.ovr ?? "–"}</td>
+            </tr>
+          ))}</tbody>
+        </table>
         <p><Link href="/enhance" className={s.link}>강화 계산기에서 몇 강까지 BP가 얼마나 드는지 보기</Link></p>
       </div>
     );
@@ -180,11 +182,6 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
   const ovr = a?.position && a.positionOvr[a.position] !== undefined ? slotOvr(a.stats, a.positionOvr, a.position as Position, set) ?? undefined : undefined;
   return (
     <div className="space-y-6">
-      {a && (
-        <nav aria-label="선수 정보 탭" className={s.ptabs}>
-          {DETAIL_TABS.map((t) => <Link key={t} href={detailHref(spid, lv, adapt, tc, t)} scroll={false} aria-current={t === tab ? "page" : undefined}>{TAB_LABEL[t]}</Link>)}
-        </nav>
-      )}
       <article className={`box ${s.detail} ${s.tones}`} aria-labelledby="p-name">
         <div className={s.dtop}>
           <div className={s.shot}><Shot spid={player.spid} alt={`${player.name} ${classAbbr(player.className)} 카드 사진`} /></div>
@@ -192,7 +189,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
             {a && ovr !== undefined && a.position && (
               <div className="flex items-end gap-3.5">
                 <div className={`${s.big} ${statTone(ovr).cls}`}>{ovr}</div>
-                <div className="pb-1.5"><span className={`pos ${posKind(a.position)}`}>{a.position}</span>{lv > 1 && <span className={`grade gb ${gbClass(lv)} ml-1.5`}>{lv}강</span>}<div className="mute text-[14px] mt-1">주 포지션 <Term name="OVR" />, {lv}강·적응도 {adapt}{set.effects.length ? "·팀컬러" : ""}</div></div>
+                <div className="pb-1.5"><span className={`pos ${posKind(a.position)}`}>{a.position}</span><span className={`grade gb ${gbClass(lv)} ml-1.5`}>{lv}강</span>{a.pay !== null && <span className="ml-1.5 inline-flex items-center rounded border border-line px-1.5 text-[13px] font-bold">급여 <span className="num ml-1">{a.pay}</span></span>}<div className="mute text-[14px] mt-1">주 포지션 <Term name="OVR" />, {lv}강·적응도 {adapt}{set.effects.length ? "·팀컬러" : ""}</div></div>
               </div>
             )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -203,7 +200,6 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
               <div className={s.meta}>
                 <span>키·몸무게 <b>{a.height ?? "–"}</b>cm <b>{a.weight ?? "–"}</b>kg</span>
                 <span>양발 <b>L{a.footLeft ?? "–"} / R{a.footRight ?? "–"}</b>{a.foot && <> (주발 {a.foot === "L" ? "왼발" : "오른발"})</>}</span>
-                <span><Term name="급여" /> <b>{a.pay ?? "–"}</b></span>
               </div>
             )}
             {a && <AbilityControls spid={spid} lv={lv} adapt={adapt} tc={tc} own={own} enhance={enhanceRows} tab={tab} />}
@@ -215,7 +211,12 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
         {a ? (
           <>
             <div className={`${s.sec} pt-4 border-t border-rule`}>
-              <TabBody tab={tab} spid={spid} a={a} lv={lv} adapt={adapt} tc={tc} rows={rows} />
+              {/* 사용자 스케치: 탭 없이 능력치·포지션·강화를 한 화면에 이어서 */}
+              <div className="pb-6"><TabBody tab="ability" spid={spid} a={a} lv={lv} adapt={adapt} tc={tc} rows={rows} /></div>
+              <div className="pb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] items-start">
+                <div className="min-w-0"><TabBody tab="pos" spid={spid} a={a} lv={lv} adapt={adapt} tc={tc} rows={rows} /></div>
+                <div className="min-w-0"><TabBody tab="enh" spid={spid} a={a} lv={lv} adapt={adapt} tc={tc} rows={rows} /></div>
+              </div>
             </div>
             <p className={`${s.sec} mute text-[14px]`}>
               출처: 넥슨 FC온라인 데이터센터, {when(a.collectedAt)} 수집. 데이터센터와 같은 방식(1강 값 + 강화·적응도·<Term name="팀컬러" /> 보너스, 포지션 가중치)으로 계산했어요.
