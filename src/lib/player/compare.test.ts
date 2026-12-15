@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STAT_NAMES } from "../ovr";
 import type { ColorRow } from "../teamcolor/real";
 import type { StatName } from "../ovr";
-import { adaptBonus, byWeight, compareHref, NONE, parseCompare, rowOf, settingOf, slotStat, type SlotColors } from "./compare";
+import { adaptBonus, byWeight, compareHref, detailHref, NONE, noColors, parseCompare, parseTab, rowOf, settingOf, slotStat, type SlotColors } from "./compare";
 
 describe("강화·적응도·팀컬러 가산", () => {
   const rows = new Map<number, ColorRow>([
@@ -69,5 +69,16 @@ describe("parseCompare · compareHref", () => {
     expect(href).toBe("/player/compare?ids=101,202&g=9,1&p=LW,&t=0.0_0.0_0.0,1010.2_0.0_0.0");
     expect(parseCompare(Object.fromEntries(new URLSearchParams(href.split("?")[1])))).toEqual(slots);
     expect(compareHref([])).toBe("/player/compare");
+  });
+});
+
+describe("상세 탭", () => {
+  it("모르는 값은 능력치 탭, 기본 탭은 주소에 넣지 않는다", () => {
+    expect(parseTab("pay")).toBe("pay");
+    expect(parseTab(["enh"])).toBe("enh");
+    expect(parseTab("x")).toBe("ability");
+    expect(parseTab(undefined)).toBe("ability");
+    expect(detailHref(1, 1, 1, noColors(), "ability")).toBe("/player/1");
+    expect(detailHref(1, 9, 5, noColors(), "pos")).toBe("/player/1?tab=pos&lv=9&a=5");
   });
 });
