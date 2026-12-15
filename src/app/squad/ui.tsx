@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { OvrPosition } from "@/lib/ovr";
 import { enhanceBonus, gbClass, posKind } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
-import { canonTrait, trainDelta, traitIcon, type Setup } from "@/lib/squad/setup";
+import { canonTrait, trainDelta, type Setup } from "@/lib/squad/setup";
 import { coachHelperOf } from "@/lib/coachhelper/actions";
 import { COACH_SOURCE, updatedLabel, type CoachHelper, type Rate } from "@/lib/coachhelper/parse";
 import { cardFaces, rankerTraits } from "./actions";
@@ -33,14 +33,7 @@ export function Face({ spid, className = "" }: { spid: number; className?: strin
   );
 }
 
-/** 특성·훈련코치 아이콘. 번호를 모르면 첫 글자 타일. */
-export function TraitIcon({ name, px = 28 }: { name: string; px?: number }) {
-  const src = traitIcon(name);
-  return src
-    // eslint-disable-next-line @next/next/no-img-element
-    ? <img className="ticon" src={src} alt="" width={px} height={px} loading="lazy" />
-    : <span className="ticon tnone" style={{ width: px, height: px }} aria-hidden="true">{name[0]}</span>;
-}
+export { TraitIcon } from "@/components/TraitIcon";
 
 /** 추천 기준(특성·신규특성·훈련코치 탭 공통). pub = 공식경기(match_type 50), mgr = 감독모드(52). */
 export type Pref = "pub" | "mgr";
