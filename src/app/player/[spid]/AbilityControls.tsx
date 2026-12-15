@@ -10,9 +10,9 @@ import type { ColorRow } from "@/lib/teamcolor/real";
 const SEL = "min-h-[40px] w-full rounded-md bg-stand2 border border-[#33445C] px-1.5 text-[15px]";
 
 /** 강화·적응도와 소속·특성·강화 팀컬러 고르기. 바꾸면 주소만 바꿔 서버가 다시 그린다. */
-export function AbilityControls({ spid, lv, adapt, tc, own, enhance }: { spid: number; lv: number; adapt: number; tc: SlotColors; own: ColorRow[]; enhance: ColorRow[] }) {
+export function AbilityControls({ spid, lv, adapt, tc, own, enhance, tab }: { spid: number; lv: number; adapt: number; tc: SlotColors; own: ColorRow[]; enhance: ColorRow[]; tab: string }) {
   const router = useRouter();
-  const go = (l: number, a: number, t: SlotColors) => router.replace(detailHref(spid, l, a, t), { scroll: false });
+  const go = (l: number, a: number, t: SlotColors) => router.replace(detailHref(spid, l, a, t, tab), { scroll: false });
   return (
     <div className="grid grid-cols-2 lg:grid-cols-5 gap-x-3 gap-y-2 text-[14px] text-mute">
       <label><Term name="강화" /> 단계

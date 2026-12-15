@@ -97,8 +97,14 @@ export function compareHref(slots: CompareSlot[]): string {
 }
 
 /** 선수 상세 주소. 기본값(1강·적응도 1·팀컬러 없음)은 생략한다. t는 비교 화면과 같은 꼴. */
-export function detailHref(spid: number, lv: number, adapt: number, tc: SlotColors) {
+/** 선수 상세 탭(?tab=). 첫 값이 기본. */
+export const DETAIL_TABS = ["ability", "pos", "pay", "enh"] as const;
+export type DetailTab = (typeof DETAIL_TABS)[number];
+export const parseTab = (v: unknown): DetailTab => (DETAIL_TABS as readonly unknown[]).includes(Array.isArray(v) ? v[0] : v) ? ((Array.isArray(v) ? v[0] : v) as DetailTab) : "ability";
+
+export function detailHref(spid: number, lv: number, adapt: number, tc: SlotColors, tab?: string) {
   const q = new URLSearchParams();
+  if (tab && tab !== DETAIL_TABS[0]) q.set("tab", tab);
   if (lv > 1) q.set("lv", String(lv));
   if (adapt > 1) q.set("a", String(adapt));
   const t = colorsParam(tc);

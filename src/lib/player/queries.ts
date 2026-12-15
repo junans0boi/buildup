@@ -135,3 +135,19 @@ export const listRankerCards = (limit = 30) =>
     )).rows;
     return rows.map((x) => ({ ...toRow(x), matches: x.matches as number, positionName: x.position_name as string }));
   });
+
+/**
+ * 급여 탭: 같은 대표 포지션에서 급여가 같거나 낮은데 1강 포지션 OVR이 더 높은 카드(높은 순, 같으면 급여 낮은 순).
+ * 같은 강화·적응도면 모든 카드에 같은 보너스가 붙으므로 1강 값끼리 비교해도 순서가 같다(팀컬러는 뺀 기준).
+ */
+export const cheaperBetter = (spid: number, position: string, pay: number, ovr: number, limit = 5) =>
+  withPool(async (query) => {
+    const rows = (await query(
+      `${SELECT.replace(" from ", ", d.pay, (d.position_ovr ->> d.position)::int as ovr from ")}
+       join datacenter_player d on d.spid = p.spid
+       where d.position = $1 and d.pay <= $2 and (d.position_ovr ->> d.position)::int > $3 and p.spid <> $4
+       order by ovr desc, d.pay, p.spid limit $5`,
+      [position, pay, ovr, spid, limit],
+    )).rows;
+    return rows.map((r) => ({ ...toRow(r), pay: r.pay as number, ovr: r.ovr as number }));
+  });
