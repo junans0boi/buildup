@@ -14,6 +14,7 @@ import { trainingSlots } from "@/lib/squad/training";
 import { choose, colorIdsOf, effectsFor, judge } from "@/lib/teamcolor/active";
 import { adaptBonus, colorDelta, MAX_ADAPT, OWN_ADAPT, type ColorRow } from "@/lib/teamcolor/real";
 import { cardOf, teamColorRows } from "./actions";
+import { LoadLast } from "./LoadLast";
 import { PickModal } from "./PickModal";
 import { PlayerModal, type Patch, type Tab } from "./PlayerModal";
 import { Basis, helperOf, HelperNote, isPref, lcls, LvBadge, LvGrid, NO_MGR, ovrOf, PrefSeg, rankerOf, short, TraitIcon, useCached, useStored, type Member, type Pref } from "./ui";
@@ -174,6 +175,18 @@ function Maker(props: Props) {
             {Object.keys(FORMATIONS).map((f) => <button type="button" key={f} className="chip num" aria-pressed={f === formation} onClick={() => changeFormation(f)}>{f}</button>)}
           </div>
         </div>
+
+        <LoadLast dirty={[...players, ...bench].some(Boolean)} apply={(r) => {
+          const saved = read<Record<number, Setup>>(SETUPS_KEY, {});
+          setCards((c) => ({ ...c, ...r.cards }));
+          setFormation(r.formation);
+          setPlayers(r.players.map((p) => (p ? toMember(p, saved) : null)));
+          setBench(Array.from({ length: BENCH }, (_, i) => (r.bench[i] ? toMember(r.bench[i], {}) : null)));
+          setSel(null);
+          // 팀컬러는 자동 판정(가장 높은 단계), 적응도는 오래 쓴 선수 기준 5
+          setTcPick({});
+          setAdapt(OWN_ADAPT);
+        }} />
 
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="font-bold text-mute max-sm:w-full" id="show-label">카드에 보기</span>
