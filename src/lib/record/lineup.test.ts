@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSquad } from "../squad/squad";
-import { ovrPos, placeStarters, squadLink } from "./lineup";
+import { matchSquad, ovrPos, placeStarters, squadFrom, squadLink } from "./lineup";
 
 // 4-2-3-1: GK, LB LCB RCB RB, LDM RDM, LAM CAM RAM, ST (meta_position 번호)
 const NAMES: Record<number, string> = { 0: "GK", 3: "RB", 4: "RCB", 6: "LCB", 7: "LB", 9: "RDM", 11: "LDM", 17: "RAM", 18: "CAM", 19: "LAM", 25: "ST" };
@@ -36,5 +36,14 @@ describe("lineup", () => {
     const at = (pos: number) => XI.find((p) => p.position === pos)!.spId;
     expect([sq.players[1]?.spid, sq.players[2]?.spid, sq.players[3]?.spid]).toEqual([at(19), at(18), at(17)]);
     expect(squadLink("3-3-3-1", XI, (p) => NAMES[p])).toBeNull();
+  });
+
+  it("경기 기록 → 스쿼드메이커: squadLink와 같은 배치, 후보는 교체 명단 순서, 몰수(11명 아님)는 null", () => {
+    const subs = [{ spId: 200000001, position: 28, grade: 5 }, { spId: 200000002, position: 28, grade: 1 }];
+    const got = matchSquad([...XI, ...subs], (p) => NAMES[p])!;
+    expect(got.formation).toBe("4-2-3-1");
+    expect(got.squad).toEqual(squadFrom("4-2-3-1", XI, (p) => NAMES[p]));
+    expect(got.bench).toEqual([{ spid: 200000001, lv: 5 }, { spid: 200000002, lv: 1 }]);
+    expect(matchSquad(XI.slice(1), (p) => NAMES[p])).toBeNull();
   });
 });

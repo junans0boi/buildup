@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 // 전적·분석·히스토리를 오갈 때(머리 메뉴는 닉네임을 안 넘긴다) 다시 치지 않게 마지막 닉네임을 이 브라우저에만 둔다.
-const LAST_NICK = "buildup:last-nick";
+export const LAST_NICK = "buildup:last-nick";
 
 export function SearchForm({ defaultValue = "", base = "/record", button = "전적 보기", suffix = "" }: { defaultValue?: string; base?: string; button?: string; suffix?: string }) {
   const router = useRouter();
