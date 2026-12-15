@@ -19,7 +19,7 @@ import s from "../player.module.css";
 import { AbilityControls } from "./AbilityControls";
 import { CardPrice } from "./CardPrice";
 import { Shot } from "./Shot";
-import { StatTabs } from "./StatTabs";
+import { StatTabs, type PosCell } from "./StatTabs";
 
 const fmt = (v: number) => v.toFixed(2);
 const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
@@ -82,24 +82,14 @@ function AbilitySection({ a, lv, adapt, tc, rows }: { a: Ability; lv: number; ad
       ),
     };
   });
+  const cells: PosCell[] = ovrs.map((o) => ({ pos: o.position, ovr: o.ovr, up: signed(o.ovr - o.base), title: breakdown(o.base, set), cls: statTone(o.ovr).cls, kind: posKind(o.position), best: o.ovr === best }));
   return (
     <>
       <div className={`${s.sec} pt-4 border-t border-rule`}>
-        <StatTabs all={all} positions={positions} initial={pos && Object.hasOwn(OVR_WEIGHTS, pos) ? pos : (positions[0]?.pos ?? "")} />
+        <StatTabs all={all} positions={positions} cells={cells} initial={pos && Object.hasOwn(OVR_WEIGHTS, pos) ? pos : (positions[0]?.pos ?? "")} />
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px]" aria-label="색 구간">
           {STAT_TONES.map((t) => <li key={t.label} className={`num ${t.cls}`}><span aria-hidden>■ </span>{t.label}</li>)}
           <li className={s.plus}>+N 1강·팀컬러 없음보다 오른 만큼(숫자에 마우스를 올리면 내역)</li>
-        </ul>
-      </div>
-      <div className={`${s.sec} pt-4 border-t border-rule`}>
-        <h2 id="posovr">포지션별 <Term name="OVR" /> <span className="mute text-[14px] font-medium">노란 밑줄이 가장 높은 포지션</span></h2>
-        <ul className={s.posovr} aria-labelledby="posovr">
-          {ovrs.map((o) => (
-            <li key={o.position} className={o.ovr === best ? s.best : undefined}>
-              <span style={{ color: `var(--${posKind(o.position)})` }}>{o.position}</span>
-              <b className={statTone(o.ovr).cls} title={breakdown(o.base, set)}>{o.ovr}</b>{o.ovr !== o.base && <small className={`num ${s.plus}`}> {signed(o.ovr - o.base)}</small>}
-            </li>
-          ))}
         </ul>
       </div>
       {byLv.length > 0 && (
