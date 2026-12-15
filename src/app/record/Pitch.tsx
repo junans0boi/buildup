@@ -49,8 +49,8 @@ export function Pitch({ starters, name, positionNames, cards, formation, colorRo
         {formation && <div><dt>포메이션</dt><dd className="w">{formation}</dd></div>}
         <div><dt>평균 OVR</dt><dd>{avg}</dd></div>
         {pay !== null && <div><dt>급여</dt><dd className="w">{pay}</dd></div>}
-        {colors.length > 0 && <div><dt>팀컬러</dt><dd className="w">{colors.join(" · ")}</dd></div>}
       </dl>
+      {colors.length > 0 && <p className="rc-colors">팀컬러 {colors.join(" · ")}</p>}
       <ul className="rc-slots" aria-label="선발 배치, 위가 공격">
         {placed.map((p) => {
           const style = { left: `${p.x}%`, top: `${disp(p.y)}%`, zIndex: 100 - Math.round(disp(p.y)), "--s": depth(p.y) } as React.CSSProperties;
