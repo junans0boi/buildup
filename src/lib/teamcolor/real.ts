@@ -60,6 +60,18 @@ export function breakdown(base1: number | null, s: Setting): string {
   return parts.join(" + ");
 }
 
+/** 능력치 하나의 내역. 예: "1강 120 + 강화 +17 + 적응도 +4 + 바이에른 뮌헨 3단계 +5(전체 +3·짧은 패스 +2)". */
+export function statBreakdown(base1: number, stat: StatName, s: Setting): string {
+  const parts = [`1강 ${base1}`];
+  if (enhanceBonus(s.lv)) parts.push(`강화 ${signed(enhanceBonus(s.lv))}`);
+  if (adaptBonus(s.adapt)) parts.push(`적응도 ${signed(adaptBonus(s.adapt))}`);
+  for (const e of s.effects) {
+    const st = e.stats[stat] ?? 0;
+    if (e.ovr || st) parts.push(`${e.name} ${e.level}단계 ${signed(e.ovr + st)}${e.ovr && st ? `(전체 ${signed(e.ovr)}·${stat} ${signed(st)})` : ""}`);
+  }
+  return parts.join(" + ");
+}
+
 /**
  * 교체 후보가 target(지금 선수의 실제 OVR) 이상이 되는 가장 낮은 강화. 13강으로도 못 미치면 null.
  * setting(lv): 그 강화일 때의 설정(새 카드는 적응도 1, 강화 팀컬러 조건은 강화에 따라 달라진다).

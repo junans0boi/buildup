@@ -49,7 +49,7 @@ export const getPlayer = (spid: number) =>
         [spid],
       ),
       query(
-        `select stats, position, position_ovr, pay, height, weight, foot, foot_left, foot_right, traits, collected_at from datacenter_player where spid = $1`,
+        `select stats, position, position_ovr, pay, height, weight, foot, foot_left, foot_right, traits, collected_at, team_colors from datacenter_player where spid = $1`,
         [spid],
       ),
     ]);
@@ -59,6 +59,7 @@ export const getPlayer = (spid: number) =>
       cards: cards.rows.map(toRow).sort((a, b) => byRelease({ id: a.classId, name: a.className }, { id: b.classId, name: b.className })),
       ranker: ranker.rows.map((x) => ({ positionName: x.position_name as string, matchCount: x.match_count as number, stats: x.stats as RankerStats, createDate: x.create_date as string })),
       ability: a ? toAbility(a) : null,
+      teamColors: (a?.team_colors as TeamColor[] | null | undefined) ?? null,
     };
   });
 

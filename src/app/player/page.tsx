@@ -3,9 +3,10 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { ClassBadge } from "@/components/ClassBadge";
 import { AddToCompare, CompareTray } from "@/components/CompareBasket";
-import { POSITIONS, posKind, statTone } from "@/lib/player/ability";
+import { MAX_LV, POSITIONS, posKind, statTone } from "@/lib/player/ability";
+import { MAX_ADAPT } from "@/lib/teamcolor/real";
 import { abilityFilterMeta, listClasses, listRankerCards, searchPlayers } from "@/lib/player/queries";
-import { hasAbilityFilter, pageHref, PAGE_SIZE, parseSearchParams, playerImageUrl, shortClassName } from "@/lib/player/search";
+import { hasAbilityFilter, listBonus, pageHref, PAGE_SIZE, parseSearchParams, playerImageUrl, shortClassName } from "@/lib/player/search";
 import { groupClasses } from "@/lib/player/season";
 import s from "./player.module.css";
 
@@ -39,6 +40,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
     return <p className="box p-5">선수 데이터를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p>;
   }
   const pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+  const bonus = listBonus(params);
+  const detailQuery = [params.lv > 1 ? `lv=${params.lv}` : "", params.adapt > 1 ? `a=${params.adapt}` : ""].filter(Boolean).join("&").replace(/^(?=.)/, "?");
   const groups = groupClasses(classes);
   const recent = groups.find((g) => g.kind === "special")?.items.slice(0, 8) ?? [];
   // 포지션 말고 다른 능력치 조건이 있으면 접힌 칸을 연다
@@ -72,6 +75,18 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
                 </select>
               </label>
             </div>
+            <div className={s.row2}>
+              <label><span>강화</span>
+                <select name="lv" defaultValue={params.lv} className={s.sel}>
+                  {Array.from({ length: MAX_LV }, (_, i) => <option key={i} value={i + 1}>{i + 1}강</option>)}
+                </select>
+              </label>
+              <label><span>적응도</span>
+                <select name="a" defaultValue={params.adapt} className={s.sel}>
+                  {Array.from({ length: MAX_ADAPT }, (_, i) => <option key={i} value={i + 1}>{i + 1}단계 (+{i})</option>)}
+                </select>
+              </label>
+            </div>
             <details open={moreOpen} className={s.more}>
               <summary>능력치로 거르기(OVR·급여·주발·특성){moreOpen ? " (켜짐)" : ""}</summary>
               <div className="grid gap-3 pb-1">
@@ -100,7 +115,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
             </details>
             <p className="mute text-[15px]">
               포지션·OVR·급여·주발·특성은 넥슨 데이터센터에서 모은 카드 <span className="num">{meta.collected.toLocaleString()}</span>장에만 걸려요. 아직 모으지 않은 카드는 조건을 넣으면 결과에서 빠져요.
-              OVR은 고른 포지션(안 고르면 카드 대표 포지션)의 1강 값이에요.
+              OVR은 고른 포지션(안 고르면 카드 대표 포지션)의 1강 값에 고른 강화·적응도를 더한 값이에요. 팀컬러는 카드마다 달라 선수 상세에서 골라 보세요.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <button className="btn pri">검색</button>
@@ -158,16 +173,17 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
             <ol className={s.results}>
               {data.rows.map((p) => {
                 const pos = params.pos ?? p.position;
+                const ovr = p.ovr === null ? null : p.ovr + bonus;
                 return (
                   <li key={p.spid} className="flex items-center gap-2">
-                    <Link href={`/player/${p.spid}`} className={`${s.res} flex-1 min-w-0`}>
+                    <Link href={`/player/${p.spid}${detailQuery}`} className={`${s.res} flex-1 min-w-0`}>
                       <Face spid={p.spid} />
                       <span className="min-w-0">
                         <span className={s.t}><ClassBadge name={p.className} img={p.classImg} />{p.name}</span>
                         <span className={s.sub}>{shortClassName(p.className)}{p.pay != null && `, 급여 ${p.pay}`}</span>
                       </span>
-                      {p.ovr !== null && pos ? (
-                        <span className={`${s.o} ${statTone(p.ovr).cls}`}>{p.ovr}<small style={{ color: `var(--${posKind(pos)})` }}>{pos}</small></span>
+                      {ovr !== null && pos ? (
+                        <span className={`${s.o} ${statTone(ovr).cls}`}>{ovr}<small style={{ color: `var(--${posKind(pos)})` }}>{pos}</small></span>
                       ) : (
                         <span aria-hidden className="mute">&rsaquo;</span>
                       )}

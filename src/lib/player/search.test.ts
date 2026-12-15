@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSearchQuery, escapeLike, hasAbilityFilter, pageHref, PAGE_SIZE, parseSearchParams, playerImageUrl, shortClassName, type SearchParams } from "./search";
 
 const NONE = { pos: null, ovrMin: null, ovrMax: null, payMin: null, payMax: null, foot: null, trait: null };
-const sp = (p: Partial<SearchParams>): SearchParams => ({ q: "", classId: null, page: 1, ...NONE, ...p });
+const sp = (p: Partial<SearchParams>): SearchParams => ({ q: "", classId: null, page: 1, lv: 1, adapt: 1, ...NONE, ...p });
 
 describe("parseSearchParams", () => {
   it("기본값", () => expect(parseSearchParams({})).toEqual(sp({})));
@@ -27,6 +27,12 @@ describe("buildSearchQuery", () => {
     expect(sql).toContain("p.class_id = $3");
     expect(values).toEqual([null, "%50\\%%", 300, "50%", PAGE_SIZE, PAGE_SIZE]);
     expect(sql).not.toContain("ovr desc");
+  });
+  it("강화·적응도를 고르면 OVR 필터를 그만큼 옮긴다(9강 +17, 적응도 5 +4)", () => {
+    expect(parseSearchParams({ lv: "9", a: "5" })).toMatchObject({ lv: 9, adapt: 5 });
+    expect(parseSearchParams({ lv: "14", a: "0" })).toMatchObject({ lv: 1, adapt: 1 });
+    expect(buildSearchQuery(sp({ ovrMin: 140, ovrMax: 150, lv: 9, adapt: 5 })).values.slice(1, 3)).toEqual([119, 129]);
+    expect(pageHref(sp({ lv: 9, adapt: 5 }), 2)).toBe("/player?lv=9&a=5&page=2");
   });
   it("조건이 없으면 where 없음", () => expect(buildSearchQuery(sp({})).sql).not.toContain("where"));
   it("능력치 필터는 수집된 카드만, OVR 높은 순", () => {
