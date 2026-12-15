@@ -32,7 +32,8 @@ export function parseTeamColorDetail(html: string, id: number): TeamColorDetail 
   const head = html.match(/<div class="tit"><strong>([^<]*?)\s*:\s*<\/strong><span>([^<]*)<\/span>/);
   if (!head) throw new FormatError(`팀컬러 ${id}: 이름 영역이 없습니다.`);
   const top = html.split('class="content_bottom"')[0];
-  const levels = top.split(/<div class="level lvu?\d+">/).slice(1).map((block): Level => {
+  // 단계 클래스는 종류마다 다르다: 소속 lv1, 강화 lvu1, 관계 lvs1.
+  const levels = top.split(/<div class="level [^"]*">/).slice(1).map((block): Level => {
     const need = Number(block.match(/<div class="num">(\d+)<\/div>/)?.[1]);
     if (!need) throw new FormatError(`팀컬러 ${id}: 단계 인원이 없습니다.`);
     const level: Level = { need, ovr: 0, stats: {} };
@@ -47,7 +48,8 @@ export function parseTeamColorDetail(html: string, id: number): TeamColorDetail 
     }
     return level;
   });
-  if (!levels.length) throw new FormatError(`팀컬러 ${id}: 단계가 없습니다.`);
+  // 단계 블록이 하나도 없으면 효과 없는 팀컬러로 보고 빈 배열. 적용조건 영역조차 없으면 형식 변경.
+  if (!levels.length && !top.includes('class="content_header"')) throw new FormatError(`팀컬러 ${id}: 적용조건 영역이 없습니다.`);
   const description = head[2].trim();
   const grade = description.match(/(\d+)강 이상/);
   return { id, name: head[1].trim(), description, minGrade: grade ? Number(grade[1]) : null, levels };
