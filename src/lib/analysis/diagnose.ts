@@ -155,6 +155,21 @@ export function formationOf(players: { position: number }[]): string | null {
   return lines.reduce((a, b) => a + b, 0) === 10 ? lines.filter((x) => x > 0).join("-") : null;
 }
 
+/** 포메이션별 전적(선발 포지션으로 센 추정). 판 많은 순. 포메이션을 모르는 경기는 뺀다. */
+export function formationRecord(list: Played[]): { name: string; games: number; win: number; draw: number; lose: number; winRate: number }[] {
+  const m = new Map<string, { games: number; win: number; draw: number }>();
+  for (const p of list) {
+    const f = formationOf(p.me.players);
+    if (!f) continue;
+    const r = m.get(f) ?? { games: 0, win: 0, draw: 0 };
+    r.games++;
+    if (p.me.result === "승") r.win++;
+    else if (p.me.result === "무") r.draw++;
+    m.set(f, r);
+  }
+  return [...m].map(([name, r]) => ({ name, ...r, lose: r.games - r.win - r.draw, winRate: Math.round((r.win / r.games) * 100) })).sort((a, b) => b.games - a.games);
+}
+
 /** 응답의 controller 값 → 화면 이름. 값은 "keyboard" | "gamepad" | "etc"(record.ts에서 확인). */
 export const controllerLabel = (c: string) => (c === "keyboard" ? "키보드" : c === "gamepad" ? "패드" : "그 밖(알 수 없음)");
 

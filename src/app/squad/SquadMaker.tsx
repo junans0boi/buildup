@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { LOADING, priceKey, PriceSource, usePrices } from "@/components/Price";
+import { LOADING, priceKey, priceLabel, PriceSource, usePrices } from "@/components/Price";
 import { PlayerCard } from "@/components/PlayerCard";
 import { bigNum } from "@/lib/format";
 import type { OvrPosition } from "@/lib/ovr";
@@ -39,9 +39,6 @@ const rowsOf = (key: string) => {
 };
 
 interface Props { formation: string; players: (Placed | null)[]; cards: Record<number, SquadCard> }
-
-/** 카드 이름 아래 시세 배지. 거래가 없는 카드는 "거래 없음", 그 밖에 못 받은 값은 "–". */
-const priceLabel = (v: PriceView) => (v.price !== null ? bigNum(v.price) : v.wait ? "…" : /거래 없음|거래된 시세가 없/.test(v.reason) ? "거래 없음" : "–");
 
 const Loading = () => <div className="sqm min-h-[70vh]"><p className="max-w-page mx-auto px-5 py-10 text-mute">불러오는 중이에요.</p></div>;
 

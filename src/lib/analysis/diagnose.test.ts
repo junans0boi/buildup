@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlayerLine, Shot, Side } from "../nexon/record";
 import type { RankerStats } from "../nexon/ranker";
 import { pickSides, type Played } from "../record/stats";
-import { diagnose, formationOf, gamesToTarget, groupBy, rankerKey, rankerMetrics, teamMetrics, weaknessText, type Metric } from "./diagnose";
+import { diagnose, formationOf, formationRecord, gamesToTarget, groupBy, rankerKey, rankerMetrics, teamMetrics, weaknessText, type Metric } from "./diagnose";
 
 const HALF2 = 2 ** 24;
 const goalAt = (min: number): Shot => ({ time: min >= 45 ? HALF2 + (min - 45) * 60 : min * 60, x: 0.9, y: 0.5, type: 1, result: 3, assist: false, inPenalty: true });
@@ -162,5 +162,18 @@ describe("formationOf", () => {
   it("필드 선수가 10명이 아니면 null", () => {
     expect(formationOf([])).toBeNull();
     expect(formationOf(ps(0, 7, 6, 4))).toBeNull();
+  });
+});
+
+describe("formationRecord", () => {
+  const pl = (...pos: number[]) => pos.map((position) => ({ position })) as Side["players"];
+  const g = (result: Side["result"], players: Side["players"]) => ({ me: { result, players } }) as unknown as Played;
+  const f4231 = pl(0, 7, 6, 4, 3, 11, 9, 19, 18, 17, 25);
+  const f442 = pl(0, 7, 6, 4, 3, 16, 15, 13, 12, 26, 24);
+  it("포메이션별로 승무패와 승률을 세고, 판 많은 순, 모르는 포메이션은 뺀다", () => {
+    expect(formationRecord([g("승", f4231), g("패", f4231), g("무", f4231), g("승", f442), g("승", [])])).toEqual([
+      { name: "4-2-3-1", games: 3, win: 1, draw: 1, lose: 1, winRate: 33 },
+      { name: "4-4-2", games: 1, win: 1, draw: 0, lose: 0, winRate: 100 },
+    ]);
   });
 });

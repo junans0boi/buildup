@@ -179,3 +179,18 @@ export function playerStats(list: Played[]): PlayerStat[] {
     }))
     .sort((a, b) => b.apps - a.apps || b.rating - a.rating);
 }
+
+/** 슛 종류별 시도·유효(골 포함)·골. 시도 많은 순. 비중(share)은 전체 시도 대비 %. */
+export function shotTypeShare(shots: Shot[]): { label: string; tries: number; on: number; goals: number; share: number; rate: number }[] {
+  const m = new Map<string, { tries: number; on: number; goals: number }>();
+  for (const s of shots) {
+    const r = m.get(shotTypeLabel(s.type)) ?? { tries: 0, on: 0, goals: 0 };
+    r.tries++;
+    if (s.result === SHOT.goal || s.result === SHOT.onTarget) r.on++;
+    if (s.result === SHOT.goal) r.goals++;
+    m.set(shotTypeLabel(s.type), r);
+  }
+  return [...m]
+    .map(([label, r]) => ({ label, ...r, share: Math.round((r.tries / shots.length) * 1000) / 10, rate: Math.round((r.goals / r.tries) * 1000) / 10 }))
+    .sort((a, b) => b.tries - a.tries);
+}

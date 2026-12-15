@@ -140,11 +140,68 @@
 .rc-noovr .pc-ovr { visibility: hidden; }
 
 /* 등급 정보 카드(레퍼런스 #2 구성: 큰 엠블럼·등급·모드 칩, 아래 칸에 역대 최고·달성일, 다른 모드 한 줄) */
-.rc-div { max-width: 560px; }
-.rc-div > h2 { padding: 14px 18px; border-bottom: 1px solid var(--rule); font-weight: 800; }
 .rc-div-main { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
 .rc-div-main b { font-size: 20px; font-weight: 800; }
 .rc-div-main .chip { margin-left: auto; min-height: 32px; cursor: default; }
 .rc-div-row { display: flex; align-items: center; gap: 10px; margin: 0 18px 12px; padding: 10px 14px; border-radius: 8px; background: var(--night); }
 .rc-div-row > span:first-child { color: var(--mute); min-width: 64px; }
 .rc-div-row .num { margin-left: auto; color: var(--mute); }
+
+/* 전적 카드 격자(레퍼런스 3곳 공통: 프로필 → 모드 탭 → 승률 | 스쿼드 2단 → 나머지 카드) */
+.rc-card { min-width: 0; }
+.rc-card > h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 12px 16px; border-bottom: 1px solid var(--rule); font-size: 17px; font-weight: 800; }
+.rc-card > h2 small { font-size: 14px; font-weight: 500; color: var(--mute); }
+.rc-note { padding: 8px 16px 14px; font-size: 14px; color: var(--mute); }
+.rc-grid { display: grid; gap: 16px; align-items: start; }
+.rc-col { display: grid; gap: 16px; min-width: 0; }
+@media (min-width: 1024px) { .rc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
+
+/* 프로필 카드: 엠블럼 | 이름·레벨 | 모드별 최고 등급 | 바로가기 */
+.rc-prof { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; padding: 16px; }
+.rc-prof h1 { font-size: 24px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.rc-prof-none { width: 72px; height: 72px; border-radius: 12px; background: var(--stand2); }
+.rc-prof-div { display: flex; gap: 8px; }
+.rc-prof-div > div { padding: 8px 12px; border-radius: 8px; background: var(--night); }
+.rc-prof-div dt { font-size: 13px; color: var(--mute); }
+.rc-prof-div dd { display: flex; align-items: center; gap: 6px; font-weight: 800; white-space: nowrap; }
+.rc-prof-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 719px) { .rc-prof { grid-template-columns: auto minmax(0, 1fr); } .rc-prof > .dicon, .rc-prof-none { width: 56px; height: 56px; } .rc-prof-div { grid-column: 1 / -1; } .rc-prof-div > div { flex: 1; min-width: 0; } }
+
+/* 모드 탭: 한 줄 막대, 좁으면 가로로 민다 */
+.rc-tabs { display: flex; overflow-x: auto; background: var(--stand); border: 1px solid var(--rule); border-radius: 10px; padding: 4px; gap: 4px; }
+.rc-tabs a { flex: 1 0 auto; display: grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 7px; font-weight: 700; color: var(--mute); white-space: nowrap; }
+.rc-tabs a:hover { color: var(--chalk); }
+.rc-tabs a[aria-current="page"] { background: var(--amber); color: #1A1204; }
+
+/* 승률 도넛 + 4칸 */
+.rc-sumcard { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 16px; }
+.rc-donut { --w: 0%; --d: 0%; width: 120px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(closest-side, var(--stand) 72%, transparent 73%), conic-gradient(var(--amber) 0 var(--w), #4A5A70 0 var(--d), var(--warn) 0); }
+.rc-donut b { font: 800 30px/1 var(--cond); }
+.rc-donut small { font-size: 15px; margin-left: 1px; }
+.rc-kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rc-kpi > div { padding: 8px 10px; border-radius: 8px; background: var(--night); min-width: 0; }
+.rc-kpi dt { font-size: 13px; color: var(--mute); }
+.rc-kpi dd { font: 800 20px/1.2 var(--cond); }
+@media (max-width: 400px) { .rc-sumcard { grid-template-columns: 1fr; justify-items: center; } .rc-kpi { width: 100%; } }
+
+/* 목록 줄(TOP5, 포메이션, 슛 타입) */
+.rc-top, .rc-rows { padding: 6px 16px 12px; }
+.rc-top li { display: grid; grid-template-columns: 22px auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--rule); }
+.rc-top li:last-child, .rc-rows li:last-child { border-bottom: 0; }
+.rc-top-n { color: var(--mute); font-weight: 800; }
+.rc-top-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 44px; display: flex; align-items: center; }
+.rc-top-name:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 479px) { .rc-top li { grid-template-columns: 22px auto minmax(0, 1fr) auto auto; } .rc-top li > :nth-child(4) { display: none; } .rc-top li > :nth-child(5) { font-size: 14px; } }
+.rc-rows li { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--rule); }
+.rc-rows li > :last-child { margin-left: auto; }
+.rc-rows li.rc-shotrow { display: grid; grid-template-columns: 72px minmax(0, 1fr) 52px 76px; }
+.rc-rows .rc-shotrow > :last-child { margin-left: 0; text-align: right; }
+.rc-shotrow > .num:nth-child(3) { text-align: right; }
+.rc-tag { min-height: 24px; padding: 0 8px; font-size: 12px; cursor: default; }
+
+/* 스쿼드: 구단 가치 줄과 카드 아래 시세 배지 */
+.rc-value { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 10px; }
+.rc-value b { font: 800 22px/1.2 var(--cond); }
+.rc-price { padding: 0 .7em; border-radius: 999px; font: 700 max(11px, 1.7cqw)/1.6 var(--cond); color: var(--amber); background: rgba(9,14,22,.88); border: 1px solid rgba(255,178,63,.45); white-space: nowrap; }
+.rc-price.no { color: var(--mute); border-color: transparent; font-family: inherit; font-weight: 500; }

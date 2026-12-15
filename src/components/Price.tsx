@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { pricesOf, type PriceView } from "@/lib/price/actions";
+import { bigNum } from "@/lib/format";
 import { PRICE_SOURCE } from "@/lib/price/parse";
 
 /** 없는 키는 받는 중. */
 export type PriceMap = Record<string, PriceView>;
 export const priceKey = (spid: number, grade: number) => `${spid}.${grade}`;
 export const LOADING: PriceView = { price: null, reason: "받는 중", wait: true };
+/** 카드 이름 아래 시세 배지. 거래가 없는 카드는 "거래 없음", 그 밖에 못 받은 값은 "–". */
+export const priceLabel = (v: PriceView) => (v.price !== null ? bigNum(v.price) : v.wait ? "…" : /거래 없음|거래된 시세가 없/.test(v.reason) ? "거래 없음" : "–");
 const AGAIN_MS = 2500;
 const MAX_ROUNDS = 40;
 
