@@ -51,8 +51,9 @@
 .sqm .sq-chips { display: flex; justify-content: center; gap: 2px; }
 .sqm .sq-chips span { padding: 0 .4em; border-radius: 3px; font: 700 max(10px, 1.5cqw)/1.6 var(--cond); background: rgba(9,14,22,.88); white-space: nowrap; }
 .sqm .sq-chips .tr { background: var(--amber); color: #1A1204; }
-.sqm .sq-chips .pr { color: var(--amber); }
-.sqm .sq-chips .pr.no { color: var(--mute); font-family: inherit; font-weight: 500; }
+/* 시세 배지: 레퍼런스처럼 이름 바로 아래 둥근 칸 */
+.sqm .sq-price { padding: 0 .7em; border-radius: 999px; font: 700 max(11px, 1.7cqw)/1.6 var(--cond); color: var(--amber); background: rgba(9,14,22,.88); border: 1px solid rgba(255,178,63,.45); white-space: nowrap; }
+.sqm .sq-price.no { color: var(--mute); border-color: transparent; font-family: inherit; font-weight: 500; }
 .sqm .sq-slot[aria-pressed="true"] .pc { filter: drop-shadow(0 0 1.4cqw rgba(255,178,63,.95)); }
 .sqm .sq-slot[aria-pressed="true"] .sq-name { background: var(--amber); color: #1A1204; }
 .sqm .sq-slot:hover .pc { filter: brightness(1.12); }
@@ -173,5 +174,4 @@
   .sqm .srow { grid-template-columns: 44px minmax(0,1fr) 54px 40px; gap: 8px; }
   .sqm .srow .hide-sm { display: none; }
   .sqm .slotchip { flex: 0 0 104px; }
-  .sqm .sq-chips .pr { display: none; }
 }

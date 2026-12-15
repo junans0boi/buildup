@@ -23,7 +23,7 @@ const SETUPS_KEY = "buildup.squad.setups";
 const BENCH_KEY = "buildup.squad.bench";
 /** 주소에 스쿼드가 없을 때(다른 메뉴에서 돌아올 때) 되살릴 마지막 스쿼드. 주소와 같은 꼴(f, p)로 둔다. */
 const SQUAD_KEY = "buildup.squad.last";
-const SHOW0 = { lv: true, pay: true, price: true, set: true, tr: true };
+const SHOW0 = { lv: true, pay: true, set: true, tr: true };
 const isShow = (v: unknown): v is typeof SHOW0 => !!v && typeof v === "object" && Object.keys(SHOW0).every((k) => typeof (v as Record<string, unknown>)[k] === "boolean");
 const isSel = (v: unknown): v is number | null => v === null || (Number.isInteger(v) && (v as number) >= 0);
 const BENCH = 7;
@@ -39,6 +39,9 @@ const rowsOf = (key: string) => {
 };
 
 interface Props { formation: string; players: (Placed | null)[]; cards: Record<number, SquadCard> }
+
+/** 카드 이름 아래 시세 배지. 거래가 없는 카드는 "거래 없음", 그 밖에 못 받은 값은 "–". */
+const priceLabel = (v: PriceView) => (v.price !== null ? bigNum(v.price) : v.wait ? "…" : /거래 없음|거래된 시세가 없/.test(v.reason) ? "거래 없음" : "–");
 
 const Loading = () => <div className="sqm min-h-[70vh]"><p className="max-w-page mx-auto px-5 py-10 text-mute">불러오는 중이에요.</p></div>;
 
@@ -136,6 +139,7 @@ function Maker(props: Props) {
   const priced = placed.map(priceOf);
   const value = priced.reduce((a, v) => a + (v.price ?? 0), 0);
   const noPrice = placed.filter((m) => priceOf(m).price === null);
+  const waiting = priced.filter((v) => v.price === null && v.wait).length;
   const trained = players.filter((m) => m && usedSlots(m.train)).length;
   const noTrain = filled.filter((x) => !usedSlots(players[x.i]!.train));
 
@@ -191,7 +195,7 @@ function Maker(props: Props) {
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="font-bold text-mute max-sm:w-full" id="show-label">카드에 보기</span>
           <span className="flex flex-wrap gap-2 max-sm:flex-nowrap max-sm:w-full max-sm:overflow-x-auto max-sm:pb-1" role="group" aria-labelledby="show-label">
-            {([["lv", "강화"], ["pay", "급여"], ["price", "시세"], ["set", "세팅"], ["tr", "집중훈련 반영 OVR"]] as const).map(([k, l]) => (
+            {([["lv", "강화"], ["pay", "급여"], ["set", "세팅"], ["tr", "집중훈련 반영 OVR"]] as const).map(([k, l]) => (
               <button type="button" key={k} className="chip" aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{l}</button>
             ))}
           </span>
@@ -226,6 +230,8 @@ function Maker(props: Props) {
               <div className="sq-lamps l" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>
               <div className="sq-lamps r" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>
               <div className="sq-board" role="group" aria-label="스쿼드 요약">
+                <div title={`선발 ${placed.length}명의 강화 단계 시세 합계${noPrice.length ? `, 시세 없는 ${noPrice.length}명 제외` : ""}`}><small>스쿼드 가치</small><b>{placed.length - noPrice.length > 0 ? bigNum(value) : "–"}</b>
+                  {noPrice.length > 0 && <small>{waiting ? `받는 중 ${waiting}명` : `${noPrice.length}명 빠짐`}</small>}</div>
                 <div><small>평균 OVR</small><b>{avg}</b></div>
                 <div><small>급여</small><b className={left < 0 ? "x" : "w"}>{payUsed}<span>/{PAY_CAP}</span></b></div>
                 <div><small>놓은 선수</small><b className="w">{placed.length}<span>/{slots.length}</span></b></div>
@@ -246,11 +252,11 @@ function Maker(props: Props) {
                       onClick={() => select(sel === i && pop ? null : i)}>
                       <PlayerCard decorative spid={m.face ?? m.spid} name={c?.name ?? ""} pos={s.pos} ovr={o ?? 0} lv={m.lv} pay={show.pay ? c?.ability?.pay ?? null : null} season={season(c)} />
                       <span className="sq-name">{short(c?.name ?? "")}</span>
-                      {(show.set && setCount(m) > 0) || n > 0 || show.price ? (
+                      <span className={`sq-price ${v.price === null ? "no" : ""}`} title={v.price === null ? `${m.lv}강 시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{priceLabel(v)}</span>
+                      {(show.set && setCount(m) > 0) || n > 0 ? (
                         <span className="sq-chips">
                           {show.set && setCount(m) > 0 && <span title={`세팅 ${setCount(m)}/${setMax(m.lv)}`}>세팅 {setCount(m)}/{setMax(m.lv)}</span>}
                           {n > 0 && <span className="tr" title={`집중훈련 ${n}칸`}>집{n}</span>}
-                          {show.price && <span className={`pr ${v.price === null ? "no" : ""}`} title={v.price === null ? `시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{v.price === null ? (v.wait ? "…" : "시세 없음") : bigNum(v.price)}</span>}
                         </span>
                       ) : null}
                     </button>
@@ -324,7 +330,7 @@ function Maker(props: Props) {
               </p>
               <div className="sq-kv">
                 <div>
-                  <small>구단가치 <span className="text-[12px]">선발 {placed.length}명</span></small>
+                  <small>스쿼드 가치 <span className="text-[12px]">선발 {placed.length}명</span></small>
                   <b>{placed.length - noPrice.length > 0 ? bigNum(value) : "-"} <span className="text-mute text-[15px]">BP</span></b>
                 </div>
               </div>
