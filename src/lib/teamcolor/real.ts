@@ -13,6 +13,8 @@ export interface ColorRow { id: number; name: string; category: Category | null;
 export interface Effect { id: number; name: string; level: number; ovr: number; stats: Level["stats"] }
 
 export const MAX_ADAPT = 5;
+/** 이미 쓰고 있는 선수의 적응도 기본값. 오래 쓴 선수는 보통 5단계다(새로 산 카드는 1). 화면에서 바꿀 수 있다. */
+export const OWN_ADAPT = 5;
 /** 적응도 n단계 = 1단계 대비 +(n−1), 최대 +4. 데이터센터 n1Grow 4(적응도 5)에서 전체 +4로 확인. */
 export const adaptBonus = (adapt: number) => Math.min(Math.max(adapt, 1), MAX_ADAPT) - 1;
 
@@ -40,10 +42,10 @@ export function realStats(base: Stats, s: Setting): Stats {
 export const realOvr = (base: Stats, pos: OvrPosition, s: Setting) => calcOvr(realStats(base, s), pos);
 
 /** 팀컬러 효과가 그 자리 OVR을 얼마나 올리나(세부 보너스는 가중치에 따라 다르다). 계산할 수 없으면 0. */
-export function colorDelta(base: Stats, pos: OvrPosition, lv: number, effects: Effect[]): number {
+export function colorDelta(base: Stats, pos: OvrPosition, lv: number, effects: Effect[], adapt = 1): number {
   if (!effects.length) return 0;
-  const a = realOvr(base, pos, { lv, adapt: 1, effects });
-  const b = realOvr(base, pos, { lv, adapt: 1, effects: [] });
+  const a = realOvr(base, pos, { lv, adapt, effects });
+  const b = realOvr(base, pos, { lv, adapt, effects: [] });
   return a === null || b === null ? 0 : a - b;
 }
 

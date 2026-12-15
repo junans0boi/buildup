@@ -2,18 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { PlayerCard } from "@/components/PlayerCard";
 import { Term } from "@/components/Term";
 import { createPool } from "@/db/pool";
 import { concededPatterns, concededTip } from "@/lib/analysis/conceded";
 import { controllerLabel, diagnose, formationOf, GAP, groupBy, MIN_CONCEDED, MIN_GAMES, MIN_RANKER_APPEARANCES, MIN_SAMPLE, rankerKey, rankerMetrics, strengthText, teamMetrics, weaknessText, type Metric, type RankerMap } from "@/lib/analysis/diagnose";
-import { alternatives, candidatesFor, lastLineup, MAX_REPLACE, metricValue, MIN_PLAYER_GAMES, pickReplacements, playerChecks, reasonText, type ColorMap, type RankerRow } from "@/lib/analysis/improve";
+import { alternatives, candidatesFor, lastLineup, lastSquad, MAX_REPLACE, metricValue, MIN_PLAYER_GAMES, pickReplacements, playerChecks, reasonText, type ColorMap, type RankerRow } from "@/lib/analysis/improve";
 import type { TeamColor } from "@/lib/datacenter/parse";
 import { DailyLimitError } from "@/lib/nexon/client";
 import type { RankerStats } from "@/lib/nexon/ranker";
 import { MATCH_COUNTS, NicknameNotFoundError, createRecordApi } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
-import { enhanceBonus } from "@/lib/player/ability";
 import { ovrPos } from "@/lib/record/lineup";
 import { MATCH_TYPES, pickSides, playerStats, summarize, type Played } from "@/lib/record/stats";
 import { squadCards, type SquadCard } from "@/lib/squad/queries";
@@ -21,7 +19,7 @@ import { colorRows } from "@/lib/teamcolor/queries";
 import { choose, colorIdsOf, judge, parsePick } from "@/lib/teamcolor/active";
 import { FULL_SAMPLE } from "@/lib/tier/tier";
 import { TeamColorPicker } from "@/components/TeamColorPicker";
-import { SwapCandidates } from "./SwapCandidates";
+import { NowCard, SwapCandidates } from "./SwapCandidates";
 import { LOAD_NOTE, LookupHelp, loadSeconds } from "../../record/LookupHelp";
 import { PlayerTable } from "../../record/PlayerTable";
 import { SearchForm } from "../../record/SearchForm";
@@ -77,7 +75,7 @@ async function load(nickname: string, count: number, type: number, pick: TcPick)
     // 후보 풀의 팀컬러(데이터센터에서 받은 카드만)
     const poolColors = rkRows.length === 0 ? [] : (await pool.query("select spid, team_colors from datacenter_player where spid = any($1::int[])", [rkRows.map((r) => r.spid)])).rows;
     const colors: ColorMap = new Map(poolColors.map((r) => [r.spid as number, r.team_colors as TeamColor[] | null]));
-    const swaps = replace.map((check) => ({ check, ...candidatesFor(check, rkRows, lineup.map((x) => x.spId), colors, choice.affiliation) }));
+    const swaps = replace.map((check) => ({ check, ...candidatesFor(check, rkRows, lastSquad(official).map((x) => x.spId), colors, choice.affiliation) }));
     const [playerRows, posRows, swapCards] = await Promise.all([
       pool.query("select spid, name from meta_player where spid = any($1::int[])", [spIds]),
       pool.query("select id, name from meta_position"),
@@ -399,7 +397,11 @@ function Improve({ label, storageKey, data, name, positionNames }: { label: stri
             return (
               <li key={c.spId} className="px-5 py-6 grid md:grid-cols-[44px_auto_1fr] gap-x-6 gap-y-4">
                 <span className="rc-rank bg-warn text-[#1A0708]" aria-label={`${i + 1}순위`}>{i + 1}</span>
-                <div className="pt-4"><Card spid={c.spId} grade={c.grade} card={cards.get(c.spId)} name={nm} posName={posName(c.position)} /></div>
+                <div className="pt-4">
+                  <NowCard player={{ spid: c.spId, grade: c.grade, name: nm, stats: cards.get(c.spId)?.ability?.stats ?? null, ovr1: ovr1(cards.get(c.spId), posName(c.position)), teamColors: cards.get(c.spId)?.teamColors ?? null }}
+                    pos={ovrPos(posName(c.position))} posName={posName(c.position)} choice={color.choice} pay={cards.get(c.spId)?.ability?.pay ?? null}
+                    season={cards.get(c.spId) ? { name: cards.get(c.spId)!.className, img: cards.get(c.spId)!.classImg } : undefined} />
+                </div>
                 <div>
                   <p className="text-lg font-extrabold">{reasonText(nm, c.worst!)}</p>
                   {others.map((m) => <p key={m.key} className="text-mute">{reasonText(nm, m)}</p>)}
@@ -446,15 +448,6 @@ function Improve({ label, storageKey, data, name, positionNames }: { label: stri
 
 const ovr1 = (card: SquadCard | undefined, posName: string) => { const at = ovrPos(posName); return (at && card?.ability?.positionOvr[at]) ?? null; };
 
-/** 그 자리 1강 OVR + 강화 보정(Pitch와 같은 방식). 데이터센터에 없는 카드는 OVR을 비운다. */
-function Card({ spid, grade, card, name, posName }: { spid: number; grade: number; card?: SquadCard; name: string; posName: string }) {
-  const at = ovrPos(posName);
-  const base = at ? card?.ability?.positionOvr[at] : undefined;
-  return (
-    <PlayerCard size="sm" spid={spid} name={name} pos={at ?? posName} ovr={base === undefined ? 0 : base + enhanceBonus(grade)} lv={grade} pay={card?.ability?.pay ?? null}
-      season={card ? { name: card.className, img: card.classImg } : undefined} href={`/player/${spid}`} className={base === undefined ? "rc-noovr" : ""} />
-  );
-}
 
 const fmt = (m: Metric, v: number) => (m.unit === "%" ? `${v}%` : `${v}개`);
 
