@@ -1,7 +1,8 @@
 import { adaptBonus, MAX_ADAPT } from "../teamcolor/real";
 import { enhanceBonus, isPosition, MAX_LV, type Position } from "./ability";
 
-export const PAGE_SIZE = 30;
+// 결과 카드마다 능력치 34개·팀컬러를 실어 실제 OVR을 화면에서 계산하므로 30에서 줄였다
+export const PAGE_SIZE = 20;
 
 /** 데이터센터 수집 카드에만 걸리는 필터. 하나라도 있으면 수집 안 된 카드는 빠진다. */
 export interface AbilityFilter {
@@ -94,7 +95,7 @@ export function buildSearchQuery(params: SearchParams) {
   const exact = `$${values.length}`;
   values.push(PAGE_SIZE, (page - 1) * PAGE_SIZE);
   const sql = `select p.spid, p.name, p.class_id, p.pid, c.name as class_name, c.img as class_img, count(*) over()::int as total,
-      d.position, ${ovr} as ovr, d.pay
+      d.position, ${ovr} as ovr, d.pay, d.stats, d.position_ovr, d.team_colors, d.height, d.weight, d.foot_left, d.foot_right
     from meta_player p left join meta_class c on c.id = p.class_id left join datacenter_player d on d.spid = p.spid ${cond}
     order by (p.name = ${exact}) desc, ${filtering ? "ovr desc nulls last, " : ""}p.name, p.spid limit $${values.length - 1} offset $${values.length}`;
   return { sql, values };
