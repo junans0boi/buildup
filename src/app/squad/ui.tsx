@@ -3,6 +3,7 @@
 /* 스쿼드메이커 화면 조각들이 같이 쓰는 작은 것들 */
 import { useEffect, useState } from "react";
 import type { OvrPosition } from "@/lib/ovr";
+import { colorDelta, type Effect } from "@/lib/teamcolor/real";
 import { enhanceBonus, gbClass, posKind } from "@/lib/player/ability";
 import type { SquadCard } from "@/lib/squad/queries";
 import { canonTrait, trainDelta, traitIcon, type Setup } from "@/lib/squad/setup";
@@ -16,12 +17,12 @@ export type Member = { spid: number; lv: number } & Setup;
 export const lcls = (pos: string) => posKind(pos);
 export const short = (n: string) => (n.length > 6 ? n.split(" ").slice(-1)[0] : n);
 
-/** 그 자리 OVR. 넥슨 1강 포지션 OVR + 강화 보정 + (켜져 있으면) 집중훈련. */
-export function ovrOf(card: SquadCard | undefined, m: Member, pos: OvrPosition, withTrain: boolean) {
+/** 그 자리 OVR. 넥슨 1강 포지션 OVR + 강화 보정 + (켜져 있으면) 집중훈련 + 팀컬러(전체·세부, src/lib/teamcolor). 적응도는 넣지 않는다. */
+export function ovrOf(card: SquadCard | undefined, m: Member, pos: OvrPosition, withTrain: boolean, effects: Effect[] = []) {
   const a = card?.ability;
   const base = a?.positionOvr[pos];
   if (!a || base === undefined) return null;
-  return base + enhanceBonus(m.lv) + (withTrain ? trainDelta(a.stats, pos, m.lv, m.train) : 0);
+  return base + enhanceBonus(m.lv) + (withTrain ? trainDelta(a.stats, pos, m.lv, m.train) : 0) + colorDelta(a.stats, pos, m.lv, effects);
 }
 
 const ACTION = (spid: number) => `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${spid}.png`;

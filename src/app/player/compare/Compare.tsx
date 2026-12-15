@@ -10,10 +10,12 @@ import { Term } from "@/components/Term";
 import { bp } from "@/lib/format";
 import type { StatName } from "@/lib/ovr";
 import { isPosition, MAX_LV, POSITIONS, STAT_GROUPS, statTone, type Position } from "@/lib/player/ability";
-import { byWeight, compareHref, MAX_ADAPT, MAX_TEAM_COLOR, rowOf, statAt, totalBonus, type CompareSlot } from "@/lib/player/compare";
+import { byWeight, compareHref, MAX_ADAPT, rowOf, settingOf, slotOvr, slotStat, type ColorPick, type CompareSlot } from "@/lib/player/compare";
 import type { Ability, PlayerRow } from "@/lib/player/queries";
+import type { TeamColor } from "@/lib/datacenter/parse";
+import { breakdown, flatBonus, type ColorRow } from "@/lib/teamcolor/real";
 
-type Card = { player: PlayerRow; ability: Ability | null };
+type Card = { player: PlayerRow; ability: Ability | null; teamColors: TeamColor[] | null };
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
 const signed = (d: number) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0");
 const footName = (f: Ability["foot"]) => (f === "L" ? "왼발" : f === "R" ? "오른발" : "–");
@@ -52,7 +54,24 @@ function TextRow({ label, values }: { label: React.ReactNode; values: React.Reac
 
 const SEL = "min-h-[36px] w-full rounded-md bg-stand2 border border-[#33445C] px-1.5 text-[15px]";
 
-export function Compare({ initial, cards, missing }: { initial: CompareSlot[]; cards: Card[]; missing: number }) {
+/** 팀컬러 고르기 한 칸: 팀컬러마다 단계별 옵션("id.단계"). */
+function ColorSelect({ label, value, rows, onChange, note }: { label: React.ReactNode; value: ColorPick; rows: ColorRow[]; onChange: (v: ColorPick) => void; note?: (r: ColorRow) => string }) {
+  if (rows.length === 0) return null;
+  return (
+    <label>{label}
+      <select className={SEL} value={value.join(".")} onChange={(e) => onChange(e.target.value.split(".").map(Number) as ColorPick)}>
+        <option value="0.0">없음</option>
+        {rows.flatMap((r) => r.levels.map((l, i) => (
+          <option key={`${r.id}.${i + 1}`} value={`${r.id}.${i + 1}`}>{r.name} {i + 1}단계({l.need}명{l.ovr ? `, 전체 +${l.ovr}` : ""}){note?.(r) ?? ""}</option>
+        )))}
+      </select>
+    </label>
+  );
+}
+
+export function Compare({ initial, cards, colors, missing }: { initial: CompareSlot[]; cards: Card[]; colors: ColorRow[]; missing: number }) {
+  const rowsById = new Map(colors.map((r) => [r.id, r]));
+  const enhanceRows = colors.filter((r) => r.category === "enhance" && r.minGrade !== null);
   const router = useRouter();
   const basket = useBasket();
   const [slots, setSlots] = useState<CompareSlot[]>(() =>
@@ -88,7 +107,10 @@ export function Compare({ initial, cards, missing }: { initial: CompareSlot[]; c
     );
   }
 
-  const stat = (r: (typeof rows)[number], n: StatName) => (r.ability ? statAt(r.ability.stats[n], r.slot) : null);
+  const setting = (x: CompareSlot) => settingOf(x, rowsById);
+  const ovrOf = ({ slot: x, ability: a }: (typeof rows)[number]) => (a ? slotOvr(a.stats, a.positionOvr, x.pos, setting(x)) : null);
+  const stat = (r: (typeof rows)[number], n: StatName) => (r.ability ? slotStat(r.ability.stats, n, setting(r.slot)) : null);
+  const own = (r: (typeof rows)[number], category: ColorRow["category"]) => (r.teamColors ?? []).flatMap((t) => { const c = rowsById.get(t.id); return c && c.category === category ? [c] : []; });
   const statRow = (n: StatName, label: React.ReactNode = n) => <Row key={n} label={label} values={rows.map((r) => stat(r, n))} tone />;
   const firstPos = rows[0].slot.pos;
   const ordered = byWeight(STAT_GROUPS.flatMap((g) => g.stats), firstPos);
@@ -117,9 +139,10 @@ export function Compare({ initial, cards, missing }: { initial: CompareSlot[]; c
           <thead>
             <tr className="align-top">
               <th scope="col" className="w-[6.5em] text-left mute font-medium pt-2"><span className="sr-only">항목</span></th>
-              {rows.map(({ slot: x, player: p, ability: a }, i) => {
+              {rows.map((r, i) => {
+                const { slot: x, player: p, ability: a } = r;
                 const posKeys = a ? POSITIONS.filter((k) => typeof a.positionOvr[k] === "number") : [];
-                const ovr = a && x.pos && a.positionOvr[x.pos] !== undefined ? statAt(a.positionOvr[x.pos], x) : null;
+                const ovr = ovrOf(r);
                 return (
                   <th key={p.spid} scope="col" className="font-normal px-1 pb-2 min-w-[7.5em]">
                     <div className="pt-5 flex justify-center">
@@ -131,8 +154,9 @@ export function Compare({ initial, cards, missing }: { initial: CompareSlot[]; c
                       {posKeys.length > 0 && (
                         <label>포지션<select className={SEL} value={x.pos ?? ""} onChange={(e) => set(i, { pos: e.target.value as Position })}>{posKeys.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
                       )}
-                      {/* shortcut: 팀컬러는 "전체 +N" 수동 입력만, 17단계 적용 팀컬러 판정·세부 보너스가 병합되면 자동 계산으로 바꾼다 */}
-                      <label><Term name="팀컬러" /> 전체<select className={SEL} value={x.tc} onChange={(e) => set(i, { tc: Number(e.target.value) })}>{range(0, MAX_TEAM_COLOR).map((n) => <option key={n} value={n}>+{n}</option>)}</select></label>
+                      <ColorSelect label={<>소속 <Term name="팀컬러" /></>} value={x.tc.aff} rows={own(r, "affiliation")} onChange={(v) => set(i, { tc: { ...x.tc, aff: v } })} />
+                      <ColorSelect label="특성 팀컬러" value={x.tc.feat} rows={own(r, "feature")} onChange={(v) => set(i, { tc: { ...x.tc, feat: v } })} />
+                      <ColorSelect label="강화 팀컬러" value={x.tc.enh} rows={enhanceRows} onChange={(v) => set(i, { tc: { ...x.tc, enh: v } })} note={(c) => (c.minGrade! > x.lv ? ` · ${c.minGrade}강부터` : "")} />
                       <button type="button" className="min-h-[36px] underline underline-offset-4 mute" onClick={() => remove(i)} aria-label={`${p.name} 비교에서 빼기`}>빼기</button>
                     </div>
                   </th>
@@ -142,8 +166,8 @@ export function Compare({ initial, cards, missing }: { initial: CompareSlot[]; c
           </thead>
           <tbody>
             {head("기본")}
-            <Row label={<><Term name="OVR" /> (고른 포지션)</>} values={rows.map(({ slot: x, ability: a }) => (a && x.pos && a.positionOvr[x.pos] !== undefined ? statAt(a.positionOvr[x.pos], x) : null))} tone />
-            <TextRow label="더한 값" values={rows.map(({ slot: x }) => `+${totalBonus(x)}`)} />
+            <Row label={<><Term name="OVR" /> (고른 포지션)</>} values={rows.map(ovrOf)} tone />
+            <TextRow label="더한 값" values={rows.map(({ slot: x, ability: a }) => <span key={x.spid} title={breakdown(a && x.pos ? a.positionOvr[x.pos] ?? null : null, setting(x))}>모든 능력치 +{flatBonus(setting(x))}{setting(x).effects.some((e) => Object.keys(e.stats).length) ? " · 세부 보너스" : ""}</span>)} />
             <Row label={<Term name="급여" />} values={rows.map((r) => r.ability?.pay ?? null)} best={false} />
             <Row label="키(cm)" values={rows.map((r) => r.ability?.height ?? null)} />
             <Row label="몸무게(kg)" values={rows.map((r) => r.ability?.weight ?? null)} best={false} />
@@ -174,7 +198,7 @@ export function Compare({ initial, cards, missing }: { initial: CompareSlot[]; c
         {!weighted && !anyGk && <p className="mute text-[14px] mt-2">GK 능력치는 GK 포지션을 고른 카드가 있을 때만 보여 드려요.</p>}
       </div>
       <p className="mute text-[15px]">
-        넥슨 데이터센터의 1강·팀컬러 없음 능력치에 강화(누적 보정)·적응도(단계당 +1)·팀컬러(직접 넣은 전체 +N)를 모든 능력치에 똑같이 더했어요. 팀컬러 세부 능력치 보너스는 아직 반영하지 않아요.
+        넥슨 데이터센터의 1강·팀컬러 없음 능력치에 강화(누적 보정)·적응도(단계당 +1)·고른 팀컬러 단계의 전체·세부 보너스를 더하고, 포지션 가중치로 OVR을 다시 계산했어요(데이터센터 계산과 같은 방식). 강화 팀컬러는 카드 강화가 조건 이상일 때만 더해요. &ldquo;더한 값&rdquo;에 마우스를 올리면 내역이 보여요.
       </p>
       {priceOn && <PriceSource views={rows.map(({ slot: x }) => prices[priceKey(x.spid, x.lv)]).filter(Boolean)} className="mute text-[15px]" />}
     </div>

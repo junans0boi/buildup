@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { compareHref, MAX_COMPARE, type CompareSlot } from "@/lib/player/compare";
+import { compareHref, MAX_COMPARE, noColors, type CompareSlot } from "@/lib/player/compare";
 
 /** 비교함: 담은 카드(spid·강화)를 브라우저에 기억한다. 넘치면 오래된 카드부터 뺀다. */
 const KEY = "buildup.compare";
@@ -32,7 +32,7 @@ export function useBasket(): Item[] {
   return parse(useSyncExternalStore(subscribe, read, () => "[]"));
 }
 export const basketHref = (items: Item[]) =>
-  compareHref(items.map((x): CompareSlot => ({ spid: x.spid, lv: x.lv, adapt: 1, pos: null, tc: 0 })));
+  compareHref(items.map((x): CompareSlot => ({ spid: x.spid, lv: x.lv, adapt: 1, pos: null, tc: noColors() })));
 export const setBasket = (items: Item[]) => write(items);
 
 /** 담기/빼기 토글. */

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { colorIdsOf } from "@/lib/teamcolor/active";
+import { colorRows } from "@/lib/teamcolor/queries";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -50,6 +52,7 @@ async function load(nickname: string, type: number) {
       played,
       skipped: ids.length - played.length,
       nowCards,
+      nowColors: await colorRows(colorIdsOf(nowCards.values())),
       cardName: new Map<number, string>(playerRows.rows.map((r) => [r.spid, `${r.name} ${cls.get(r.class_id) ?? ""}`.trim()])),
       positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
     };
@@ -152,7 +155,7 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
             <p className="text-mute">가장 최근 경기({formatMatchDate(periods[0].to)})의 선발이에요. 위가 공격, 아래가 골키퍼예요.</p>
             <div className="mt-5 grid md:grid-cols-[minmax(0,1fr)_280px] gap-8">
               <div className="min-w-0">
-                <Pitch starters={periods[0].starters} name={name} positionNames={positionNames} cards={data.nowCards} formation={periods[0].formations[0]?.name} />
+                <Pitch starters={periods[0].starters} name={name} positionNames={positionNames} cards={data.nowCards} colorRows={data.nowColors} formation={periods[0].formations[0]?.name} />
                 <LineupLinks now={periods[0]} positionNames={positionNames} />
               </div>
               <div>

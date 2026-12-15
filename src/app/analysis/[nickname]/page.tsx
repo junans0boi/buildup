@@ -17,7 +17,10 @@ import { enhanceBonus } from "@/lib/player/ability";
 import { ovrPos } from "@/lib/record/lineup";
 import { MATCH_TYPES, pickSides, playerStats, summarize, type Played } from "@/lib/record/stats";
 import { squadCards, type SquadCard } from "@/lib/squad/queries";
+import { colorRows } from "@/lib/teamcolor/queries";
+import { choose, colorIdsOf, judge, parsePick } from "@/lib/teamcolor/active";
 import { FULL_SAMPLE } from "@/lib/tier/tier";
+import { TeamColorPicker } from "@/components/TeamColorPicker";
 import { SwapCandidates } from "./SwapCandidates";
 import { LOAD_NOTE, LookupHelp, loadSeconds } from "../../record/LookupHelp";
 import { PlayerTable } from "../../record/PlayerTable";
@@ -30,6 +33,7 @@ export const metadata: Metadata = { title: "플레이 분석 - 빌드업" };
 // 분석할 경기 종류(?mode=manager면 감독모드). 고른 종류는 전적 화면과 같은 20·50·100판(캐시 공유), 다른 종류는 성적 표만 그려서 10판으로 호출을 아낀다.
 const MODES = { official: { id: 50, label: "공식경기" }, manager: { id: 52, label: "감독모드" } } as const;
 type Mode = keyof typeof MODES;
+type TcPick = ReturnType<typeof parsePick>;
 const OTHER_COUNT = 10;
 
 const decode = (s: string) => {
@@ -40,7 +44,7 @@ const decode = (s: string) => {
   }
 };
 
-async function load(nickname: string, count: number, type: number) {
+async function load(nickname: string, count: number, type: number, pick: TcPick) {
   const pool = createPool();
   try {
     const api = createRecordApi(nexon(), pool);
@@ -65,22 +69,29 @@ async function load(nickname: string, count: number, type: number) {
       "select spid, position, match_count, stats from ranker_stat where match_type = $1 and position = any($2::int[]) and match_count >= $3",
       [type, [...new Set(replace.map((c) => c.position))], FULL_SAMPLE],
     )).rows.map((r) => ({ spid: r.spid as number, position: r.position as number, matchCount: r.match_count as number, stats: r.stats as RankerStats }));
-    // 팀컬러(데이터센터에서 받은 카드만): 선발과 후보 풀
-    const colorRows = replace.length === 0 ? [] : (await pool.query("select spid, team_colors from datacenter_player where spid = any($1::int[])", [[...lineup.map((x) => x.spId), ...rkRows.map((r) => r.spid)]])).rows;
-    const colors: ColorMap = new Map(colorRows.map((r) => [r.spid as number, r.team_colors as TeamColor[] | null]));
-    const swaps = replace.map((check) => ({ check, ...candidatesFor(check, rkRows, lineup.map((x) => x.spId), colors) }));
-    const [playerRows, posRows, cards] = await Promise.all([
+    // 적용 팀컬러(17단계 3): 선발 11명의 소속 팀컬러와 team_color 표로 켜지는 단계를 센다.
+    const lineupCards = await squadCards(lineup.map((x) => x.spId));
+    const rows = await colorRows(colorIdsOf(lineupCards.values()));
+    const judged = judge(lineup.map((x) => ({ spid: x.spId, grade: x.grade, teamColors: lineupCards.get(x.spId)?.teamColors ?? null })), rows);
+    const choice = choose(judged, pick.pick);
+    // 후보 풀의 팀컬러(데이터센터에서 받은 카드만)
+    const poolColors = rkRows.length === 0 ? [] : (await pool.query("select spid, team_colors from datacenter_player where spid = any($1::int[])", [rkRows.map((r) => r.spid)])).rows;
+    const colors: ColorMap = new Map(poolColors.map((r) => [r.spid as number, r.team_colors as TeamColor[] | null]));
+    const swaps = replace.map((check) => ({ check, ...candidatesFor(check, rkRows, lineup.map((x) => x.spId), colors, choice.affiliation) }));
+    const [playerRows, posRows, swapCards] = await Promise.all([
       pool.query("select spid, name from meta_player where spid = any($1::int[])", [spIds]),
       pool.query("select id, name from meta_position"),
-      squadCards([...replace.map((c) => c.spId), ...swaps.flatMap((s) => s.list.map((x) => x.spid))]),
+      squadCards(swaps.flatMap((s) => s.list.map((x) => x.spid))),
     ]);
+    const cards = new Map([...lineupCards, ...swapCards]);
+    const color = { judged, choice, row: choice.affiliation ? rows.get(choice.affiliation.id) ?? null : null, inUrl: pick.inUrl };
     return {
       profile,
       byType,
       official,
       skipped,
       ranker,
-      improve: { lineup, swaps, held, cards },
+      improve: { lineup, swaps, held, cards, color },
       playerNames: new Map<number, string>(playerRows.rows.map((r) => [r.spid, r.name])),
       positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
     };
@@ -106,10 +117,11 @@ async function Result({ params, searchParams }: Pick<PageProps<"/analysis/[nickn
   const rawN = Number((await searchParams).n);
   const count = MATCH_COUNTS.find((n) => n === rawN) ?? MATCH_COUNTS[0];
   const mode: Mode = (await searchParams).mode === "manager" ? "manager" : "official";
+  const pick = parsePick(await searchParams);
   const self = `/analysis/${encodeURIComponent(nickname)}${query(count, mode)}`;
   let data: Loaded;
   try {
-    data = await load(nickname, count, MODES[mode].id);
+    data = await load(nickname, count, MODES[mode].id, pick);
   } catch (e) {
     if (e instanceof NicknameNotFoundError) return <Shell nickname={nickname} note="닉네임을 찾을 수 없어요. 위 칸에서 고쳐 다시 검색해 주세요." help={{ notFound: true, retryHref: self }} />;
     if (e instanceof DailyLimitError) return <Shell nickname={nickname} note="오늘 조회할 수 있는 횟수를 모두 썼어요. 내일 다시 이용해 주세요." help={{ notFound: false, retryHref: self }} />;
@@ -261,7 +273,7 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
           </>
         )}
 
-        {enough && <Improve label={label} data={improve} name={(id) => playerNames.get(id) ?? improve.cards.get(id)?.name ?? `선수 ${id}`} positionNames={positionNames} />}
+        {enough && <Improve label={label} storageKey={`buildup.tc.${mode}.${nickname}`} data={improve} name={(id) => playerNames.get(id) ?? improve.cards.get(id)?.name ?? `선수 ${id}`} positionNames={positionNames} />}
 
         <section className="rc-panel" aria-labelledby="g-h">
             <header><h2 id="g-h">먼저 막아야 할 실점{conceded.top.length > 0 && ` ${conceded.top.length}가지`}</h2></header>
@@ -366,21 +378,22 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
 }
 
 /** 교체 추천: 교체할 선수 1~3명과 근거, 대체 후보 3명(시세는 누른 카드만), 교체 말고 해 볼 것. */
-function Improve({ label, data, name, positionNames }: { label: string; data: Loaded["improve"]; name: (spId: number) => string; positionNames: Map<number, string> }) {
-  const { lineup, swaps, held, cards } = data;
+function Improve({ label, storageKey, data, name, positionNames }: { label: string; storageKey: string; data: Loaded["improve"]; name: (spId: number) => string; positionNames: Map<number, string> }) {
+  const { lineup, swaps, held, cards, color } = data;
   const posName = (p: number) => positionNames.get(p) ?? String(p);
   const formation = formationOf(lineup) ?? undefined;
   return (
     <section className="rc-panel" aria-labelledby="x-h">
       <header className={swaps.length > 0 ? "warn" : ""}><h2 id="x-h">교체 추천{swaps.length > 0 && ` ${swaps.length}명`}</h2></header>
       <div className="px-5 pt-4">
-        <p className="text-mute">마지막 {label} 선발(골키퍼 제외)을 최근 경기 기록으로 봤어요. 같은 카드를 같은 포지션에 쓴 <Term name="랭커" /> 기록이 있는 출전이 {MIN_PLAYER_GAMES}경기 이상이면 랭커 평균과, 아니면 우리 팀 같은 줄(공격·미드·수비) 다른 선수 평균과 비교해요. 평점은 랭커 기록에 없어 늘 팀 평균과 비교해요. 기준보다 {GAP * 100}% 넘게 밀리는 선수만 차이가 큰 순서로 {MAX_REPLACE}명까지 보여 드려요.</p>
+        {lineup.length > 0 && <TeamColorPicker storageKey={storageKey} judged={color.judged} chosen={{ affiliation: color.choice.affiliation?.id ?? null, feature: color.choice.feature?.id ?? null }} inUrl={color.inUrl} />}
+        <p className="mt-3 text-mute">마지막 {label} 선발(골키퍼 제외)을 최근 경기 기록으로 봤어요. 같은 카드를 같은 포지션에 쓴 <Term name="랭커" /> 기록이 있는 출전이 {MIN_PLAYER_GAMES}경기 이상이면 랭커 평균과, 아니면 우리 팀 같은 줄(공격·미드·수비) 다른 선수 평균과 비교해요. 평점은 랭커 기록에 없어 늘 팀 평균과 비교해요. 기준보다 {GAP * 100}% 넘게 밀리는 선수만 차이가 큰 순서로 {MAX_REPLACE}명까지 보여 드려요.</p>
       </div>
       {swaps.length === 0 ? (
         <p className="px-5 py-4 text-mute">기준보다 뚜렷하게 밀리는 선발 선수가 없어요.</p>
       ) : (
         <ol className="mt-4 divide-y divide-rule border-t border-rule">
-          {swaps.map(({ check: c, by, color, list }, i) => {
+          {swaps.map(({ check: c, by, list }, i) => {
             const nm = name(c.spId);
             const others = c.metrics.filter((m) => m.gap < 0 && m !== c.worst).sort((a, b) => a.gap - b.gap).slice(0, 2);
             return (
@@ -394,18 +407,18 @@ function Improve({ label, data, name, positionNames }: { label: string; data: Lo
 
                   <h3 className="mt-5 font-bold">대체 후보{by.label && ` (${by.label} 높은 순)`}</h3>
                   {list.length === 0 ? (
-                    <p className="mt-2 text-mute">같은 포지션({posName(c.position)})에서 랭커가 {FULL_SAMPLE}경기를 채워 쓴 카드 중 {by.me !== null ? `${by.label}이 ${metricValue(by, by.me)}보다 높은 ` : ""}카드를 아직 찾지 못했어요.</p>
+                    <p className="mt-2 text-mute">같은 포지션({posName(c.position)}){color.choice.affiliation && `·${color.choice.affiliation.name} 소속`}에서 랭커가 {FULL_SAMPLE}경기를 채워 쓴 카드 중 {by.me !== null ? `${by.label}이 ${metricValue(by, by.me)}보다 높은 ` : ""}카드를 아직 찾지 못했어요.</p>
                   ) : (
                     <SwapCandidates
-                      player={{ spid: c.spId, grade: c.grade, name: nm }}
-                      pos={ovrPos(posName(c.position)) ?? posName(c.position)}
-                      color={color}
+                      player={{ spid: c.spId, grade: c.grade, name: nm, stats: cards.get(c.spId)?.ability?.stats ?? null, ovr1: ovr1(cards.get(c.spId), posName(c.position)), teamColors: cards.get(c.spId)?.teamColors ?? null }}
+                      pos={ovrPos(posName(c.position))}
+                      choice={color.choice}
+                      colorRow={color.row}
                       cards={list.map((x) => {
                         const card = cards.get(x.spid);
-                        const at = ovrPos(posName(x.position));
                         return {
-                          spid: x.spid, name: card?.name ?? `선수 ${x.spid}`, ovr1: (at && card?.ability?.positionOvr[at]) ?? null, pay: card?.ability?.pay ?? null,
-                          season: card ? { name: card.className, img: card.classImg } : undefined, keepsColor: x.keepsColor,
+                          spid: x.spid, name: card?.name ?? `선수 ${x.spid}`, stats: card?.ability?.stats ?? null, ovr1: ovr1(card, posName(x.position)), pay: card?.ability?.pay ?? null,
+                          teamColors: card?.teamColors ?? null, season: card ? { name: card.className, img: card.classImg } : undefined,
                           note: `${by.label} ${metricValue(by, x.value)} (랭커 ${x.matchCount}경기 평균${by.me !== null ? `, ${nm} ${metricValue(by, by.me)}·${by.games}경기` : ""})`,
                         };
                       })}
@@ -425,11 +438,13 @@ function Improve({ label, data, name, positionNames }: { label: string; data: Lo
       )}
       <div className="px-5 py-4 border-t border-rule text-mute space-y-1">
         {held.length > 0 && <p>판단 보류: {held.map((c) => `${name(c.spId)}(선발 ${c.games}경기)`).join(", ")}. 선발 {MIN_PLAYER_GAMES}경기보다 적어 아직 판단하지 않았어요.</p>}
-        <p>랭커 사용률은 Open API에 없어서 랭커가 {FULL_SAMPLE}경기를 채워 쓴 카드를 후보로 봐요. 선발이 가장 많이 겹치는 소속 팀컬러를 지키는 후보를 먼저 보여 드려요(팀컬러 발동 인원은 따지지 않아요). 강화는 &ldquo;이 선수 바꾸기&rdquo;를 누르면 바꿀 선수의 지금 시세에 가장 가까운 강화로 찾아요. 기준·처방은 비공식이에요.</p>
+        <p>랭커 사용률은 Open API에 없어서 랭커가 {FULL_SAMPLE}경기를 채워 쓴 카드를 후보로 봐요. 적용 소속 팀컬러가 있으면 그 소속 카드만 후보로 봐요(단일팀·단일국가는 클럽·국가가 달라도 같은 이름이라 세지 않아요). 실제 OVR은 데이터센터 계산과 같은 방식(1강 능력치 + 강화 + 적응도 + 소속·특성·강화 팀컬러)이에요. 기준·처방은 비공식이에요.</p>
       </div>
     </section>
   );
 }
+
+const ovr1 = (card: SquadCard | undefined, posName: string) => { const at = ovrPos(posName); return (at && card?.ability?.positionOvr[at]) ?? null; };
 
 /** 그 자리 1강 OVR + 강화 보정(Pitch와 같은 방식). 데이터센터에 없는 카드는 OVR을 비운다. */
 function Card({ spid, grade, card, name, posName }: { spid: number; grade: number; card?: SquadCard; name: string; posName: string }) {

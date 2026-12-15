@@ -5,6 +5,8 @@ import { listRankerCards, searchPlayers } from "@/lib/player/queries";
 import { parseSearchParams } from "@/lib/player/search";
 import { facesOf, positionTraits, rankerSpidsAt, squadCards, type SquadCard } from "@/lib/squad/queries";
 import { nexonPositions } from "@/lib/squad/squad";
+import { colorRows } from "@/lib/teamcolor/queries";
+import type { ColorRow } from "@/lib/teamcolor/real";
 
 const isPos = (v: unknown): v is OvrPosition => typeof v === "string" && Object.hasOwn(OVR_WEIGHTS, v);
 const isSpid = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) < 1e10;
@@ -30,4 +32,10 @@ export async function cardFaces(spid: number) {
 /** mode: pub = 공식경기(50), mgr = 감독모드(52). */
 export async function rankerTraits(pos: string, mode: string) {
   return isPos(pos) && (mode === "pub" || mode === "mgr") ? positionTraits(nexonPositions(pos), mode === "pub" ? 50 : 52) : { total: 0, traits: [] };
+}
+
+/** 선발이 가진 팀컬러의 효과 표(강화 팀컬러는 늘 함께). */
+export async function teamColorRows(ids: number[]): Promise<ColorRow[]> {
+  const ok = Array.isArray(ids) ? ids.filter((v) => Number.isInteger(v) && v > 0 && v < 1e9).slice(0, 300) : [];
+  return [...(await colorRows(ok)).values()];
 }

@@ -1,24 +1,41 @@
 import { OVR_WEIGHTS, type OvrPosition, type StatName } from "../ovr";
-import { enhanceBonus, isPosition, MAX_LV, type Position } from "./ability";
+import { MAX_ADAPT, realOvr, realStats, flatBonus, type ColorRow, type Effect, type Setting } from "../teamcolor/real";
+import { isPosition, MAX_LV, type Position } from "./ability";
+
+export { adaptBonus, MAX_ADAPT } from "../teamcolor/real";
 
 /** 선수 비교(PLAN 10단계). URL 하나에 카드별 강화·적응도·포지션·팀컬러를 담는다. */
 export const MAX_COMPARE = 3;
-export const MAX_ADAPT = 5;
-export const MAX_TEAM_COLOR = 10;
 
-export interface CompareSlot { spid: number; lv: number; adapt: number; pos: Position | null; tc: number }
+/** 고른 팀컬러 하나: [팀컬러 id, 단계]. [0, 0]이면 없음. */
+export type ColorPick = [number, number];
+export const NONE: ColorPick = [0, 0];
+/** 카드에 켤 팀컬러: 소속·특성(관계)·강화. 비교 화면에는 선발이 없어 인원 대신 단계를 직접 고른다. */
+export interface SlotColors { aff: ColorPick; feat: ColorPick; enh: ColorPick }
+export const noColors = (): SlotColors => ({ aff: NONE, feat: NONE, enh: NONE });
 
-/** 적응도 n단계 = 1단계 대비 +(n−1). 최대 +4(PLAN 17단계: 공식 안내 기준, 게임에서 확인 중). */
-export const adaptBonus = (adapt: number) => Math.min(Math.max(adapt, 1), MAX_ADAPT) - 1;
+export interface CompareSlot { spid: number; lv: number; adapt: number; pos: Position | null; tc: SlotColors }
 
-/**
- * 1강 능력치에 더할 값 = 강화 + 적응도 + 팀컬러.
- * shortcut: 팀컬러는 사용자가 넣은 "전체 +N"만 더한다(세부 능력치 보너스·발동 판정 없음), 17단계 실제 능력치 계산이 병합되면 그 함수로 바꾼다.
- */
-export const totalBonus = (s: Pick<CompareSlot, "lv" | "adapt" | "tc">) => enhanceBonus(s.lv) + adaptBonus(s.adapt) + s.tc;
+const effectOf = (rows: Map<number, ColorRow>, [id, level]: ColorPick): Effect | null => {
+  const r = rows.get(id);
+  const l = r?.levels[level - 1];
+  return r && l ? { id, name: r.name, level, ovr: l.ovr, stats: l.stats } : null;
+};
 
-/** 모든 능력치에 같은 값을 더하므로 포지션 OVR도 같은 값만큼 오른다(가중 평균 + b = 가중 평균에 b). */
-export const statAt = (base: number, s: Pick<CompareSlot, "lv" | "adapt" | "tc">) => base + totalBonus(s);
+/** 칸의 강화·적응도·팀컬러 → 실제 능력치 설정(src/lib/teamcolor/real.ts). 강화 팀컬러는 카드 강화가 조건 이상일 때만. */
+export function settingOf(s: Pick<CompareSlot, "lv" | "adapt" | "tc">, rows: Map<number, ColorRow>): Setting {
+  const enhOk = (rows.get(s.tc.enh[0])?.minGrade ?? Infinity) <= s.lv;
+  const effects = [effectOf(rows, s.tc.aff), effectOf(rows, s.tc.feat), enhOk ? effectOf(rows, s.tc.enh) : null].filter((e): e is Effect => e !== null);
+  return { lv: s.lv, adapt: s.adapt, effects };
+}
+
+/** 고른 포지션 OVR. 가중치 표가 없는 SW는 넥슨 1강 값에 전체 보너스만 더한다. */
+export function slotOvr(stats: Record<StatName, number>, positionOvr: Record<string, number>, pos: Position | null, set: Setting): number | null {
+  if (!pos) return null;
+  if (pos in OVR_WEIGHTS) return realOvr(stats, pos as OvrPosition, set);
+  return positionOvr[pos] === undefined ? null : positionOvr[pos] + flatBonus(set);
+}
+export const slotStat = (stats: Record<StatName, number>, n: StatName, set: Setting) => realStats({ [n]: stats[n] }, set)[n] ?? null;
 
 /** 한 줄 값들 → 가장 높은 값과 첫 카드 대비 차이. 값이 없는 카드(null)는 비교에서 빠진다. */
 export function rowOf(values: (number | null)[]): { best: number | null; diff: (number | null)[] } {
@@ -40,7 +57,18 @@ const int = (v: string | undefined, lo: number, hi: number, dflt: number) => {
   return v !== undefined && v !== "" && Number.isInteger(n) && n >= lo && n <= hi ? n : dflt;
 };
 
-/** ?ids=spid,spid&g=강화&a=적응도&p=포지션&t=팀컬러 → 카드 칸. 잘못된 값은 기본값(1강·적응도 1·대표 포지션·팀컬러 0), 중복 spid는 버린다. */
+const pickOf = (v: string | undefined): ColorPick => {
+  const [id, lv] = (v ?? "").split(".").map(Number);
+  return Number.isInteger(id) && id > 0 && Number.isInteger(lv) && lv >= 1 && lv <= 4 ? [id, lv] : NONE;
+};
+/** "소속.단계_특성.단계_강화.단계"(예 1023.3_0.0_10001.2). 옛 주소의 숫자 하나(전체 +N)는 없음으로 본다. */
+const colorsOf = (v: string | undefined): SlotColors => {
+  const [aff, feat, enh] = (v ?? "").split("_");
+  return v?.includes("_") ? { aff: pickOf(aff), feat: pickOf(feat), enh: pickOf(enh) } : noColors();
+};
+const colorsParam = (c: SlotColors) => [c.aff, c.feat, c.enh].map((p) => p.join(".")).join("_");
+
+/** ?ids=spid,spid&g=강화&a=적응도&p=포지션&t=팀컬러 → 카드 칸. 잘못된 값은 기본값(1강·적응도 1·대표 포지션·팀컬러 없음), 중복 spid는 버린다. */
 export function parseCompare(q: Record<string, unknown>): CompareSlot[] {
   const [g, a, p, t] = ["g", "a", "p", "t"].map((k) => list(q[k]));
   const seen = new Set<number>();
@@ -49,7 +77,7 @@ export function parseCompare(q: Record<string, unknown>): CompareSlot[] {
     const spid = Number(raw);
     if (!Number.isInteger(spid) || spid <= 0 || seen.has(spid) || out.length >= MAX_COMPARE) return;
     seen.add(spid);
-    out.push({ spid, lv: int(g[i], 1, MAX_LV, 1), adapt: int(a[i], 1, MAX_ADAPT, 1), pos: isPosition(p[i]) ? p[i] : null, tc: int(t[i], 0, MAX_TEAM_COLOR, 0) });
+    out.push({ spid, lv: int(g[i], 1, MAX_LV, 1), adapt: int(a[i], 1, MAX_ADAPT, 1), pos: isPosition(p[i]) ? p[i] : null, tc: colorsOf(t[i]) });
   });
   return out;
 }
@@ -64,6 +92,6 @@ export function compareHref(slots: CompareSlot[]): string {
   add("g", slots.map((s) => s.lv), "1");
   add("a", slots.map((s) => s.adapt), "1");
   add("p", slots.map((s) => s.pos ?? ""), "");
-  add("t", slots.map((s) => s.tc), "0");
+  add("t", slots.map((s) => colorsParam(s.tc)), colorsParam(noColors()));
   return `/player/compare?${q.join("&")}`;
 }
