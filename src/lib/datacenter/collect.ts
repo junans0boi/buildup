@@ -32,7 +32,7 @@ export const realDeps: Deps = {
 export interface Reply { status: number; body: string; ms: number }
 
 export interface Requester {
-  get(path: string): Promise<Reply>;
+  get(path: string, headers?: Record<string, string>): Promise<Reply>;
   postAbility(spid: number): Promise<Reply>;
   readonly count: number;
 }
@@ -60,7 +60,7 @@ export function createRequester(deps: Deps, opts: { gapMs?: number; maxRequests?
     return { status: res.status, body, ms: deps.now() - last };
   }
   return {
-    get: (path) => send(path, { method: "GET" }),
+    get: (path, headers) => send(path, { method: "GET", headers }),
     // 본문은 datacenter.js의 DataCenter.GetPlayerAbility(spid, 1, 0, 0, 0, 0, 0, 0, 0)와 같다(1강, 팀컬러 없음).
     postAbility: (spid) =>
       send("/datacenter/PlayerAbility", {
