@@ -2,7 +2,7 @@ import { createPool } from "@/db/pool";
 import type { TeamColor } from "../datacenter/parse";
 import type { RankerStats } from "@/lib/nexon/ranker";
 import type { StatName } from "@/lib/ovr";
-import { buildSearchQuery, type SearchParams } from "./search";
+import { buildSearchQuery, sortTraits, type SearchParams } from "./search";
 import { byRelease } from "./season";
 
 export interface PlayerRow { spid: number; name: string; classId: number; pid: number; className: string | null; classImg: string | null }
@@ -118,8 +118,14 @@ export const abilityFilterMeta = () =>
       query("select count(*)::int as n from datacenter_player"),
       query("select distinct unnest(traits) as t from datacenter_player order by 1"),
     ]);
-    return { collected: count.rows[0].n as number, traits: traits.rows.map((r) => r.t as string) };
+    return { collected: count.rows[0].n as number, traits: sortTraits(traits.rows.map((r) => r.t as string)) };
   });
+
+/** 필터 화면용: 소속·특성 팀컬러 전체(강화 팀컬러는 카드에 붙지 않아 뺀다). 이름순. */
+export const listTeamColors = () =>
+  withPool(async (query) =>
+    (await query("select id, name, category from team_color where category in ('affiliation', 'feature') order by name, id")).rows as
+      { id: number; name: string; category: "affiliation" | "feature" }[]);
 
 /** 검색 전 첫 화면. 랭커 경기 기록이 있는 카드를 기록 경기 수가 많은 순으로. 공식경기(50)만. */
 export const listRankerCards = (limit = 30) =>
