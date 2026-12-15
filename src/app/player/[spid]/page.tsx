@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ClassBadge } from "@/components/ClassBadge";
+import { AddToCompare, CompareTray } from "@/components/CompareBasket";
 import { Term } from "@/components/Term";
 import { enhanceBonus, gbClass, MAX_LV, ovrByLevel, parseLv, positionOvrAt, posKind, STAT_GROUPS, STAT_TONES, statTone } from "@/lib/player/ability";
 import { getPlayer, type Ability } from "@/lib/player/queries";
@@ -133,6 +134,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
               </div>
             )}
             <h1 id="p-name"><ClassBadge name={player.className} img={player.classImg} />{player.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3"><AddToCompare spid={player.spid} lv={lv} /><CompareTray className="text-[15px] mute" /></div>
             <div className={s.meta}>
               <span>{player.className ?? "시즌 모름"}</span>
               {a && (

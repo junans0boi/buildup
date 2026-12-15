@@ -70,6 +70,7 @@ export function SwapCandidates({ player, pos, color, cards, lineup, formation, p
             <li key={c.spid} className="pt-4 space-y-2">
               <PlayerCard size="sm" spid={c.spid} name={c.name} pos={pos} ovr={c.ovr1 === null ? 0 : c.ovr1 + enhanceBonus(lv)} lv={lv} pay={c.pay} season={c.season} href={`/player/${c.spid}`} className={c.ovr1 === null ? "rc-noovr" : ""} />
               <p>{c.note}</p>
+              <Link href={`/player/compare?ids=${player.spid},${c.spid}&g=${player.grade},${lv}&p=${pos},${pos}`} className="underline underline-offset-4 text-amber">지금 선수와 비교</Link>
               {color && <p className={c.keepsColor === false ? "text-warn font-bold" : "text-mute"}>{c.keepsColor === true ? `팀컬러 유지: ${color.name}` : c.keepsColor === false ? `팀컬러 깨짐: ${color.name} 소속이 아니에요` : `팀컬러(${color.name}) 정보 없음`}</p>}
               {on && (
                 <p role="status">
