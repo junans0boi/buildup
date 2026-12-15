@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { ClassBadge } from "@/components/ClassBadge";
 import { AddToCompare, CompareTray } from "@/components/CompareBasket";
 import { Term } from "@/components/Term";
+import { TraitIcon } from "@/components/TraitIcon";
 import { gbClass, MAX_LV, parseLv, POSITIONS, posKind, STAT_GROUPS, STAT_TONES, statTone } from "@/lib/player/ability";
 import { colorsOf, MAX_ADAPT, settingOf, slotOvr, type SlotColors } from "@/lib/player/compare";
 import { colorIdsOf } from "@/lib/teamcolor/active";
@@ -162,7 +163,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
               <AddToCompare spid={player.spid} lv={lv} className="btn ghost min-h-[36px] text-[14px]" /><CompareTray className="mute" />
               {a && a.traits.length > 0 && (
                 <span className="flex flex-wrap items-center gap-1.5"><span className="mute"><Term name="특성" /></span>
-                  {a.traits.map((t) => <Link key={t} href={`/player?trait=${encodeURIComponent(t)}`} className={s.trait}>{t}</Link>)}
+                  {a.traits.map((t) => <Link key={t} href={`/player?trait=${encodeURIComponent(t)}`} className={s.trait} title={`${t} 특성이 있는 선수 찾기`}><TraitIcon name={t} px={26} tile={false} /><span>{t}</span></Link>)}
                 </span>
               )}
             </div>

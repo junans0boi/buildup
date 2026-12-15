@@ -121,8 +121,6 @@
 .sqm .basis.agg { background: rgba(90,169,255,.16); color: var(--df); }
 .sqm .basis.un { background: rgba(255,178,63,.16); color: var(--amber); }
 .sqm .basis.none { background: var(--stand2); color: var(--mute); }
-.sqm .ticon { flex: none; object-fit: contain; }
-.sqm .ticon.tnone { display: inline-grid; place-items: center; background: var(--rule); color: var(--chalk); font-weight: 700; font-size: 13px; border-radius: 50%; }
 .sqm .picon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 6px; background: var(--night); border: 1px solid var(--rule); }
 .sqm .picon.on { border-color: var(--amber); }
 .sqm .picon.empty { border-style: dashed; color: var(--mute); font: 700 12px/1 var(--cond); }

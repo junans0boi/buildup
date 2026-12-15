@@ -63,7 +63,7 @@
 .sec { padding: 0 22px 22px; }
 .sec h2 { font-size: 16px; font-weight: 700; padding-bottom: 10px; }
 @media (max-width: 560px) { .sec { padding: 0 16px 16px; } }
-.trait { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 6px; background: var(--stand2); font-size: 14px; font-weight: 600; }
+.trait { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px 0 4px; border-radius: 6px; background: var(--stand2); font-size: 13px; font-weight: 600; }
 .trait:hover { background: #24334A; }
 
 .panel { padding: 20px 22px; }

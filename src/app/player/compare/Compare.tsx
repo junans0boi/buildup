@@ -7,6 +7,7 @@ import { basketHref, CompareTray, useBasket } from "@/components/CompareBasket";
 import { PlayerCard } from "@/components/PlayerCard";
 import { PriceSource, priceKey, usePrices } from "@/components/Price";
 import { Term } from "@/components/Term";
+import { TraitIcon } from "@/components/TraitIcon";
 import { bp } from "@/lib/format";
 import type { StatName } from "@/lib/ovr";
 import { isPosition, MAX_LV, POSITIONS, STAT_GROUPS, statTone, type Position } from "@/lib/player/ability";
@@ -173,7 +174,7 @@ export function Compare({ initial, cards, colors, missing }: { initial: CompareS
             <Row label="몸무게(kg)" values={rows.map((r) => r.ability?.weight ?? null)} best={false} />
             <TextRow label="주발" values={rows.map((r) => footName(r.ability?.foot ?? null))} />
             <Row label="약발(1~5)" values={rows.map(({ ability: a }) => (a?.foot === "L" ? a.footRight : a?.foot === "R" ? a.footLeft : null))} />
-            <TextRow label={<Term name="특성" />} values={rows.map((r) => (r.ability ? (r.ability.traits.length ? <span className="text-[13px] leading-snug block">{r.ability.traits.join(", ")}</span> : <span className="mute">없음</span>) : "–"))} />
+            <TextRow label={<Term name="특성" />} values={rows.map((r) => (r.ability ? (r.ability.traits.length ? <span className="text-[13px] leading-snug flex flex-col gap-0.5">{r.ability.traits.map((t) => <span key={t} className="inline-flex items-center gap-1"><TraitIcon name={t} px={20} tile={false} />{t}</span>)}</span> : <span className="mute">없음</span>) : "–"))} />
             {priceOn && (
               <TextRow label={<Term name="BP" />} values={rows.map(({ slot: x }) => {
                 const v = prices[priceKey(x.spid, x.lv)];

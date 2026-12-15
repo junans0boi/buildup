@@ -234,3 +234,7 @@ a.pc { cursor: pointer; }
 .tier-filter a[aria-current="page"] { background: var(--amber); border-color: var(--amber); color: #1A1204; }
 .tier-chip { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 6px; font: 800 22px/1 var(--cond); }
 .tier-chip.S { background: var(--amber); color: #1A1204; } .tier-chip.A { border: 2px solid var(--chalk); } .tier-chip.B { border: 2px solid #4A5A70; color: var(--mute); }
+
+/* 특성 아이콘(src/components/TraitIcon.tsx) */
+.ticon { flex: none; object-fit: contain; }
+.ticon.tnone { display: inline-grid; place-items: center; background: var(--rule); color: var(--chalk); font-weight: 700; font-size: 13px; border-radius: 50%; }
