@@ -68,6 +68,11 @@ describe("candidatesFor", () => {
   const st = playerChecks(list, new Map()).find((c) => c.spId === 125)!;
   const row = (spid: number, passSuccess: number, o: Partial<RankerRow> = {}): RankerRow => ({ spid, position: 25, matchCount: 20, stats: rk({ passSuccess }), ...o });
 
+  it("스쿼드에 있는 선수는 다른 시즌 카드도 빼고, 바꿀 선수 자신의 다른 시즌 카드는 남긴다", () => {
+    const squad = [...XI().map((x) => x.spId), 300];
+    const r = candidatesFor(st, [row(5_000_121, 30), row(5_000_125, 29), row(7_000_300, 28), row(125, 31), row(4, 27)], squad);
+    expect(r.list.map((c) => c.spid)).toEqual([5_000_125, 4]);
+  });
   it("같은 포지션·20경기 채운 카드 중 약한 지표가 내 값보다 높은 순으로 3명, 선발에 있는 카드는 뺀다", () => {
     const rows = [row(1, 20), row(2, 29), row(3, 27), row(4, 28), row(5, 30, { position: 21 }), row(6, 30, { matchCount: 12 }), row(121, 30), row(7, 10)];
     const r = candidatesFor(st, rows, XI().map((x) => x.spId));

@@ -8,6 +8,13 @@ describe("FORMATIONS", () => {
     expect(FORMATIONS[f].filter((s) => s.pos === "GK")).toHaveLength(1);
     expect(parseFormation(f)).toEqual({ ok: true, value: f });
   });
+  it.each(Object.keys(FORMATIONS))("%s 이름은 전적 추정(formationOf)의 줄 구분과 같다", (f) => {
+    const line = (p: string) => (["ST", "CF", "LF", "RF", "LW", "RW"].includes(p) ? 4 : p === "CAM" ? 3 : ["LM", "CM", "RM"].includes(p) ? 2 : p === "CDM" ? 1 : 0);
+    const n = [0, 0, 0, 0, 0];
+    for (const s of FORMATIONS[f]) if (s.pos !== "GK") n[line(s.pos)]++;
+    // 4-2-3-1은 넥슨 화면 이름(LW·RW 자리)이라 예외. 추정 4-2-3-1(LAM·CAM·RAM)도 squadLink가 남은 자리에 채운다.
+    if (f !== "4-2-3-1") expect(n.filter((x) => x > 0).join("-")).toBe(f);
+  });
 });
 
 describe("parseSquad / squadHref", () => {

@@ -35,6 +35,6 @@ describe("lineup", () => {
     // CAM 자리(2번)에는 가운데 CAM, LW·RW 자리에는 LAM·RAM
     const at = (pos: number) => XI.find((p) => p.position === pos)!.spId;
     expect([sq.players[1]?.spid, sq.players[2]?.spid, sq.players[3]?.spid]).toEqual([at(19), at(18), at(17)]);
-    expect(squadLink("5-3-2", XI, (p) => NAMES[p])).toBeNull();
+    expect(squadLink("3-3-3-1", XI, (p) => NAMES[p])).toBeNull();
   });
 });

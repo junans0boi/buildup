@@ -14,7 +14,7 @@ export type Tab = "stat" | "face" | "trait" | "gold" | "coach" | "train";
 const TABS: [Tab, string][] = [["stat", "능력치"], ["face", "미페"], ["trait", "특성"], ["gold", "신규특성"], ["coach", "훈련코치"], ["train", "집중훈련"]];
 
 interface Props {
-  pref: Pref; setPref: (v: Pref) => void; m: Member; card: SquadCard; pos: OvrPosition; tab: Tab; flash: string; lvOpen: boolean;
+  pref: Pref; setPref: (v: Pref) => void; m: Member; card: SquadCard; pos: OvrPosition; /** 적응도·팀컬러 보너스(SquadMaker extraOf) */ extra: number; tab: Tab; flash: string; lvOpen: boolean;
   setTab: (t: Tab) => void; toggleLv: () => void; setLv: (n: number) => void; patch: Patch; close: () => void;
 }
 
@@ -28,7 +28,7 @@ export function PlayerModal(p: Props) {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
   }, []);
-  const ovr = ovrOf(card, m, pos, true);
+  const ovr = ovrOf(card, m, pos, true, p.extra);
   return (
     <div className="modal-wrap open" role="dialog" aria-modal="true" aria-labelledby="mtitle" onClick={(e) => e.target === e.currentTarget && p.close()}>
       <div className="modal">
@@ -58,7 +58,7 @@ export function PlayerModal(p: Props) {
           {tab === "face" && <FaceTab m={m} patch={p.patch} />}
           {(tab === "trait" || tab === "gold") && <TraitTab kind={tab} m={m} card={card} pos={pos} patch={p.patch} pref={p.pref} setPref={p.setPref} />}
           {tab === "coach" && <CoachTab m={m} pos={pos} patch={p.patch} pref={p.pref} setPref={p.setPref} />}
-          {tab === "train" && <TrainTab m={m} card={card} pos={pos} patch={p.patch} />}
+          {tab === "train" && <TrainTab m={m} card={card} pos={pos} patch={p.patch} extra={p.extra} />}
         </div>
       </div>
     </div>
@@ -313,11 +313,11 @@ function CoachTab({ m, pos, patch, pref, setPref }: { m: Member; pos: OvrPositio
   );
 }
 
-function TrainTab({ m, card, pos, patch }: { m: Member; card: SquadCard; pos: OvrPosition; patch: Patch }) {
+function TrainTab({ m, card, pos, patch, extra }: { m: Member; card: SquadCard; pos: OvrPosition; patch: Patch; extra: number }) {
   const a = card.ability!, b = enhanceBonus(m.lv), n = usedSlots(m.train), max = trainingSlots(m.lv);
   const w = OVR_WEIGHTS[pos] as Partial<Record<StatName, number>>;
   const plans = Object.fromEntries((Object.keys(TRAIN_MODES) as TrainMode[]).map((k) => [k, planFor(pos, m.lv, k)])) as Record<TrainMode, Setup["train"]>;
-  const at = (train: Setup["train"]) => ovrOf(card, { ...m, train }, pos, true) ?? 0;
+  const at = (train: Setup["train"]) => ovrOf(card, { ...m, train }, pos, true, extra) ?? 0;
   const base = at({}), now = at(m.train);
   const matched = (Object.keys(plans) as TrainMode[]).find((k) => sameTrain(plans[k], m.train));
   const posStats = (Object.keys(w) as StatName[]).sort((x, y) => (w[y] ?? 0) - (w[x] ?? 0));

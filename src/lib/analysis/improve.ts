@@ -112,8 +112,11 @@ function metricOf(key: Key, mine: PlayerLine[], base: { lines: PlayerLine[] } | 
 
 /** 마지막으로 끝까지 한 경기의 선발 11명(포지션 순). 없으면 빈 배열. */
 export function lastLineup(list: Played[]): PlayerLine[] {
-  const last = real(list).filter((p) => startersOf(p.me.players).length === 11).sort((a, b) => b.match.date.localeCompare(a.match.date))[0];
-  return last ? startersOf(last.me.players) : [];
+  return startersOf(lastSquad(list));
+}
+/** 그 경기의 선발과 교체 명단 전부. */
+export function lastSquad(list: Played[]): PlayerLine[] {
+  return real(list).filter((p) => startersOf(p.me.players).length === 11).sort((a, b) => b.match.date.localeCompare(a.match.date))[0]?.me.players ?? [];
 }
 
 /**
@@ -178,24 +181,28 @@ export interface Candidate {
   value: number;
 }
 
+/** 선수 번호(시즌과 상관없이 같은 선수). spid = 시즌 번호 × 1,000,000 + pid. */
+const pidOf = (spid: number) => spid % 1_000_000;
+
 /** 팀컬러 데이터: 카드별 팀컬러(데이터센터에서 아직 못 받았으면 null·없음). */
 export type ColorMap = Map<number, TeamColor[] | null>;
 
 /**
  * 대체 후보: 같은 포지션에서 랭커가 20경기를 채워 쓴 카드 중, 약했던 지표가 높은 순으로 MAX_CANDIDATES명.
- * 지금 선발에 있는 카드는 뺀다. 약했던 지표가 랭커 통계에 없으면(평점) 랭커 기록이 있는 다른 약한 지표를,
+ * squad(마지막 경기의 선발·교체 spid)에 있는 선수는 다른 시즌 카드까지 뺀다(같은 선수 두 장은 못 쓴다). 바꿀 선수 자신의 다른 시즌 카드는 남긴다. 약했던 지표가 랭커 통계에 없으면(평점) 랭커 기록이 있는 다른 약한 지표를,
  * 그것도 없으면 선수 티어와 같은 포지션 점수(SCORE)를 쓴다.
  * color(적용 소속 팀컬러, src/lib/teamcolor/active.ts)가 있으면 그 팀컬러 소속 카드만 본다(팀컬러를 모르는 카드도 뺀다).
  * 강화·시세는 여기서 정하지 않는다: 화면에서 "지금 선수 실제 OVR 이상이 되는 최소 강화"(minGradeFor)의 시세만 받는다.
  * shortcut: 랭커 사용률은 Open API에 없어 "20경기를 채운 카드"를 "랭커가 쓰는 카드"로 본다(tier.ts와 같은 한계). 포지션은 번호가 같은 자리만 본다.
  */
-export function candidatesFor(check: PlayerCheck, rows: RankerRow[], lineup: number[], colors: ColorMap = new Map(), color: { id: number } | null = null): { by: { label: string; unit: Spec["unit"]; me: number | null; games: number }; list: Candidate[] } {
+export function candidatesFor(check: PlayerCheck, rows: RankerRow[], squad: number[], colors: ColorMap = new Map(), color: { id: number } | null = null): { by: { label: string; unit: Spec["unit"]; me: number | null; games: number }; list: Candidate[] } {
+  const taken = new Set(squad.map(pidOf).filter((p) => p !== pidOf(check.spId)));
   const weak = check.metrics.filter((m) => SPECS[m.key].rk && m.gap < 0).sort((a, b) => a.gap - b.gap)[0];
   const group = groupOf(check.position);
   const score = group ? SCORE[group] : null;
   const of = (r: RankerRow): number | null => (weak ? SPECS[weak.key].rk!([r.stats]) : score ? round1(score.of(r.stats)) : null);
   const list = rows
-    .filter((r) => r.position === check.position && r.matchCount >= FULL_SAMPLE && !lineup.includes(r.spid))
+    .filter((r) => r.position === check.position && r.matchCount >= FULL_SAMPLE && r.spid !== check.spId && !taken.has(pidOf(r.spid)))
     .filter((r) => !color || (colors.get(r.spid)?.some((t) => t.id === color.id) ?? false))
     // 슛이 경기당 1개도 안 되는 카드의 결정력은 우연이 커서 뺀다
     .filter((r) => !(weak?.key === "finishing" && r.stats.shoot < 1))

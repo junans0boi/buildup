@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { PlayerCard } from "@/components/PlayerCard";
 import { priceKey, PriceSource, usePrices } from "@/components/Price";
 import type { TeamColor } from "@/lib/datacenter/parse";
@@ -10,7 +10,8 @@ import type { OvrPosition, Stats } from "@/lib/ovr";
 import { compareHref, NONE, type ColorPick, type SlotColors } from "@/lib/player/compare";
 import { squadLink } from "@/lib/record/lineup";
 import { afterSwap, effectsFor, type Active, type Choice } from "@/lib/teamcolor/active";
-import { breakdown, MAX_ADAPT, minGradeFor, realOvr, type ColorRow, type Setting } from "@/lib/teamcolor/real";
+import { enhanceBonus } from "@/lib/player/ability";
+import { breakdown, MAX_ADAPT, minGradeFor, OWN_ADAPT, realOvr, type ColorRow, type Setting } from "@/lib/teamcolor/real";
 
 /** 켜진 효과 → 비교 화면 주소의 팀컬러. */
 const slotColors = (choice: Choice, s: Setting): SlotColors => {
@@ -20,6 +21,40 @@ const slotColors = (choice: Choice, s: Setting): SlotColors => {
   };
   return { aff: pick(choice.affiliation), feat: pick(choice.feature), enh: pick(choice.enhance) };
 };
+
+/** 지금 선수 적응도: 선수별로 이 브라우저에 기억한다. 같은 화면의 선수 카드와 교체 후보가 같은 값을 본다. 기본 OWN_ADAPT. */
+const adaptKey = (spid: number) => `buildup.adapt.${spid}`;
+const ADAPT_EVENT = "buildup-adapt";
+const subscribe = (cb: () => void) => {
+  window.addEventListener(ADAPT_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => { window.removeEventListener(ADAPT_EVENT, cb); window.removeEventListener("storage", cb); };
+};
+function useAdapt(spid: number): [number, (v: number) => void] {
+  const raw = useSyncExternalStore(subscribe, () => localStorage.getItem(adaptKey(spid)), () => null);
+  const n = Number(raw);
+  const v = raw !== null && Number.isInteger(n) && n >= 1 && n <= MAX_ADAPT ? n : OWN_ADAPT;
+  return [v, (x) => { localStorage.setItem(adaptKey(spid), String(x)); window.dispatchEvent(new Event(ADAPT_EVENT)); }];
+}
+
+/** 바꿀 선수 카드. 큰 숫자를 교체 후보와 같은 실제 OVR(강화 + 적응도 + 팀컬러)로 보여 준다. */
+export function NowCard({ player, pos, posName, choice, pay, season }: {
+  player: { spid: number; grade: number; name: string; stats: Stats | null; ovr1: number | null; teamColors: TeamColor[] | null };
+  pos: OvrPosition | null;
+  posName: string;
+  choice: Choice;
+  pay: number | null;
+  season?: { name: string | null; img: string | null };
+}) {
+  const [adapt] = useAdapt(player.spid);
+  const now: Setting = { lv: player.grade, adapt, effects: effectsFor(player, player.grade, choice) };
+  const ovr = (pos && player.stats ? realOvr(player.stats, pos, now) : null) ?? (player.ovr1 === null ? null : player.ovr1 + enhanceBonus(player.grade));
+  return (
+    <div title={player.ovr1 === null ? undefined : breakdown(player.ovr1, now)}>
+      <PlayerCard size="sm" spid={player.spid} name={player.name} pos={pos ?? posName} ovr={ovr ?? 0} lv={player.grade} pay={pay} season={season} href={`/player/${player.spid}`} className={ovr === null ? "rc-noovr" : ""} />
+    </div>
+  );
+}
 
 export interface SwapCard {
   spid: number;
@@ -50,7 +85,7 @@ export function SwapCandidates({ player, pos, choice, colorRow, cards, lineup, f
   formation?: string;
   positionNames: Record<number, string>;
 }) {
-  const [adapt, setAdapt] = useState(1);
+  const [adapt, setAdapt] = useAdapt(player.spid);
   const now: Setting = { lv: player.grade, adapt, effects: effectsFor(player, player.grade, choice) };
   const target = pos && player.stats ? realOvr(player.stats, pos, now) : null;
   const found = cards.map((c) => {
@@ -74,7 +109,7 @@ export function SwapCandidates({ player, pos, choice, colorRow, cards, lineup, f
         </label>
         {" · 시세 "}{!mine || (mine.price === null && mine.wait) ? <span className="text-mute">받는 중…</span> : mine.price === null ? <span className="text-mute">{mine.reason}</span> : <b className="num">{bp(mine.price)}</b>}
       </p>
-      <p className="text-mute">후보는 새로 사는 카드라 적응도 1로, 이 실제 OVR 이상이 되는 가장 낮은 강화를 보여 드려요. 숫자에 마우스를 올리면 내역이 보여요.</p>
+      <p className="text-mute">지금 선수 적응도는 오래 쓴 선수 기준 {OWN_ADAPT}로 두고 이 브라우저에 기억해요. 후보는 새로 사는 카드라 적응도 1로, 이 실제 OVR 이상이 되는 가장 낮은 강화를 보여 드려요. 숫자에 마우스를 올리면 내역이 보여요.</p>
       <ul className="mt-3 grid sm:grid-cols-3 gap-x-4 gap-y-6">
         {found.map(({ c, mg, setting }) => {
           const lv = mg?.lv ?? 1;

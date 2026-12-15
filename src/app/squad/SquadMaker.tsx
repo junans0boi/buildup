@@ -12,7 +12,7 @@ import { blankSetup, coachPatch, enforce, planFor, sameTrain, setCount, setMax, 
 import { communityHref, FORMATIONS, PAY_CAP, parseSquad, playersParam, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
 import { trainingSlots } from "@/lib/squad/training";
 import { choose, colorIdsOf, effectsFor, judge } from "@/lib/teamcolor/active";
-import type { ColorRow } from "@/lib/teamcolor/real";
+import { adaptBonus, colorDelta, MAX_ADAPT, OWN_ADAPT, type ColorRow } from "@/lib/teamcolor/real";
 import { cardOf, teamColorRows } from "./actions";
 import { PickModal } from "./PickModal";
 import { PlayerModal, type Patch, type Tab } from "./PlayerModal";
@@ -28,6 +28,7 @@ const isSel = (v: unknown): v is number | null => v === null || (Number.isIntege
 const BENCH = 7;
 /** 고른 소속·특성 팀컬러(0 끔, 없으면 기본). */
 type TcPick = { affiliation?: number; feature?: number };
+const isAdapt = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= MAX_ADAPT;
 const isTcPick = (v: unknown): v is TcPick => !!v && typeof v === "object" && Object.values(v).every((x) => Number.isInteger(x));
 /** 팀컬러 표는 선발이 바뀔 때만 다시 받는다. key = 정렬한 id 목록. */
 const colorCache = new Map<string, Promise<ColorRow[]>>();
@@ -75,6 +76,7 @@ function Maker(props: Props) {
   const [show, setShow] = useStored("buildup.squad.show", SHOW0, isShow);
   const [pref, setPref] = useStored<Pref>("buildup.squad.pref", "pub", isPref);
   const [tcPick, setTcPick] = useStored<TcPick>("buildup.squad.tc", {}, isTcPick);
+  const [adapt, setAdapt] = useStored("buildup.squad.adapt", OWN_ADAPT, isAdapt);
   const [copied, setCopied] = useState(false);
   const [pop, setPop] = useState(false);
   const popRef = useRef<HTMLDivElement>(null);
@@ -117,7 +119,12 @@ function Maker(props: Props) {
   const colorRows = useCached(colorKey, rowsOf);
   const judged = judge(players.flatMap((m) => (m ? [{ spid: m.spid, grade: m.lv, teamColors: cards[m.spid]?.teamColors ?? null }] : [])), new Map((colorRows ?? []).map((r) => [r.id, r])));
   const choice = choose(judged, tcPick);
-  const ovr = (i: number) => { const m = players[i]; return m ? ovrOf(cards[m.spid], m, posOf(i), show.tr, effectsFor(cards[m.spid] ?? { teamColors: null }, m.lv, choice)) : null; };
+  // 선발 i의 적응도 + 팀컬러 보너스(세부 보너스는 그 자리 가중치에 따라 다르다)
+  const extraOf = (i: number) => {
+    const m = players[i], c = m ? cards[m.spid] : undefined;
+    return adaptBonus(adapt) + (m && c?.ability ? colorDelta(c.ability.stats, posOf(i), m.lv, effectsFor(c, m.lv, choice), adapt) : 0);
+  };
+  const ovr = (i: number) => { const m = players[i]; return m ? ovrOf(cards[m.spid], m, posOf(i), show.tr, extraOf(i)) : null; };
   const payUsed = players.reduce((s, m) => s + (m ? cards[m.spid]?.ability?.pay ?? 0 : 0), 0);
   const left = PAY_CAP - payUsed;
   const empty = slots.map((s, i) => ({ s, i })).filter(({ i }) => !players[i]);
@@ -279,7 +286,7 @@ function Maker(props: Props) {
                 {bench.map((m, i) => {
                   const c = m ? cards[m.spid] : undefined, a = c?.ability;
                   if (!m) return <button type="button" key={i} aria-label={`후보 ${i + 1} 빈 자리, 선수 고르기`} onClick={() => setModal({ kind: "pick", where: "bench", i })}>후보 {i + 1}</button>;
-                  const o = a?.position ? ovrOf(c, m, a.position as OvrPosition, false) : null;
+                  const o = a?.position ? ovrOf(c, m, a.position as OvrPosition, false, adaptBonus(adapt)) : null;
                   return (
                     <button type="button" key={i} className="f" aria-label={`후보 ${c?.name ?? ""} ${m.lv}강, 바꾸기`} onClick={() => setModal({ kind: "pick", where: "bench", i })}>
                       <PlayerCard decorative size="xs" spid={m.spid} name={c?.name ?? ""} pos={a?.position ?? "-"} ovr={o ?? 0} lv={m.lv} season={season(c)} />
@@ -309,6 +316,11 @@ function Maker(props: Props) {
                 </div>
               </div>
               <div className="mt-3 grid gap-1.5 text-[15px]" aria-label="팀컬러">
+                <label className="grid gap-1"><small className="text-mute">선수 적응도(모든 선수 같은 값)</small>
+                  <select className="min-h-11 rounded-md bg-stand2 border border-rule px-2" value={adapt} onChange={(e) => setAdapt(Number(e.target.value))}>
+                    {Array.from({ length: MAX_ADAPT }, (_, i) => <option key={i} value={i + 1}>{i + 1}단계 (+{i}){i + 1 === OWN_ADAPT ? " · 오래 쓴 선수" : i === 0 ? " · 새로 산 카드" : ""}</option>)}
+                  </select>
+                </label>
                 <p className="font-bold">팀컬러 {colorRows === null && colorKey && <span className="text-mute font-normal">불러오는 중…</span>}</p>
                 <label className="grid gap-1"><small className="text-mute">소속</small>
                   <select className="min-h-11 rounded-md bg-stand2 border border-rule px-2" value={choice.affiliation?.id ?? 0} onChange={(e) => setTcPick((p) => ({ ...p, affiliation: Number(e.target.value) }))}>
@@ -352,7 +364,7 @@ function Maker(props: Props) {
 
             <div className="box sq-reco" aria-live="polite">
               {sel !== null && selM && selCard ? (
-                <Reco pref={pref} setPref={setPref} m={selM} card={selCard} price={priceOf(selM)} pos={posOf(sel)} ovr={ovr(sel)} lvOpen={lvOpen} flash={flash}
+                <Reco pref={pref} setPref={setPref} m={selM} card={selCard} price={priceOf(selM)} pos={posOf(sel)} ovr={ovr(sel)} extra={extraOf(sel)} lvOpen={lvOpen} flash={flash}
                   toggleLv={() => setLvOpen((v) => !v)} setLv={(n) => setLv(sel, n)} open={(t) => openPlayer(sel, t)}
                   train={(train) => setMember(sel, (x) => ({ ...x, train }))} patch={(q) => { setFlash(""); setMember(sel, (x) => ({ ...x, ...(typeof q === "function" ? q(x) : q) })); }}
                   swap={() => setModal({ kind: "pick", where: "xi", i: sel })} remove={() => removeAt(sel)} close={() => setSel(null)} />
@@ -371,7 +383,7 @@ function Maker(props: Props) {
                     {noTrain.length > 0 && (() => { const x = noTrain[0], m = players[x.i]!, c = cards[m.spid]; return (
                       <li><button type="button" className="sq-tip" onClick={() => openPlayer(x.i, "train")}>
                         <span className="tag own">집중훈련</span> 아직 안 한 선수 <b>{noTrain.length}명</b><br />
-                        <span className="text-mute">{c?.name}부터 해 볼까요? OVR 집중이면 <span className="num">{ovrOf(c, { ...m, train: {} }, x.s.pos, true)} → {ovrOf(c, { ...m, train: planFor(x.s.pos, m.lv, "ovr") }, x.s.pos, true)}</span></span></button></li>); })()}
+                        <span className="text-mute">{c?.name}부터 해 볼까요? OVR 집중이면 <span className="num">{ovrOf(c, { ...m, train: {} }, x.s.pos, true, extraOf(x.i))} → {ovrOf(c, { ...m, train: planFor(x.s.pos, m.lv, "ovr") }, x.s.pos, true, extraOf(x.i))}</span></span></button></li>); })()}
                     {players.every((m) => !m) && <li className="text-mute">자리를 눌러 선수를 놓아 보세요.</li>}
                     {empty.length === 0 && noTrain.length === 0 && <li className="text-mute">빈 자리도, 집중훈련 안 한 선수도 없어요.</li>}
               </ul>
@@ -381,7 +393,7 @@ function Maker(props: Props) {
       </div>
 
       {modal?.kind === "player" && players[modal.i] && cards[players[modal.i]!.spid]?.ability && (
-        <PlayerModal pref={pref} setPref={setPref} m={players[modal.i]!} card={cards[players[modal.i]!.spid]} pos={posOf(modal.i)} tab={modal.tab} flash={flash} lvOpen={lvOpen}
+        <PlayerModal pref={pref} setPref={setPref} m={players[modal.i]!} card={cards[players[modal.i]!.spid]} pos={posOf(modal.i)} extra={extraOf(modal.i)} tab={modal.tab} flash={flash} lvOpen={lvOpen}
           setTab={(tab) => setModal({ ...modal, tab })} toggleLv={() => setLvOpen((v) => !v)} setLv={(n) => setLv(modal.i, n)}
           patch={(p) => { setFlash(""); setMember(modal.i, (m) => ({ ...m, ...(typeof p === "function" ? p(m) : p) })); }} close={closeModal} />
       )}
@@ -401,7 +413,7 @@ function Maker(props: Props) {
 }
 
 interface RecoProps {
-  pref: Pref; setPref: (v: Pref) => void; m: Member; card: SquadCard; price: PriceView; pos: OvrPosition; ovr: number | null; lvOpen: boolean; flash: string;
+  pref: Pref; setPref: (v: Pref) => void; m: Member; card: SquadCard; price: PriceView; pos: OvrPosition; ovr: number | null; extra: number; lvOpen: boolean; flash: string;
   toggleLv: () => void; setLv: (n: number) => void; open: (t: Tab) => void; train: (t: Setup["train"]) => void; patch: Patch; swap: () => void; remove: () => void; close: () => void;
 }
 
@@ -418,7 +430,7 @@ function Reco(p: RecoProps) {
   const rows = p.pref === "pub" ? (h?.ok ? h.data.t5.map((r) => ({ name: r.name, pct: Math.round(r.ratio * 1000) / 10 })) : null)
     : rk ? rk.traits.map((r) => ({ name: r.trait, pct: rk.total ? Math.round((r.n / rk.total) * 100) : 0 })) : null;
   const combo = h?.ok ? h.data.combos[0] : undefined;
-  const at = (train: Setup["train"]) => ovrOf(card, { ...m, train }, pos, true);
+  const at = (train: Setup["train"]) => ovrOf(card, { ...m, train }, pos, true, p.extra);
   const plans = Object.fromEntries((Object.keys(TRAIN_MODES) as TrainMode[]).map((k) => [k, planFor(pos, m.lv, k)])) as Record<TrainMode, Setup["train"]>;
   const matched = (Object.keys(plans) as TrainMode[]).find((k) => sameTrain(plans[k], m.train));
   const n = usedSlots(m.train), shown = n ? m.train : plans.ovr;
