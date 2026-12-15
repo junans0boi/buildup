@@ -100,12 +100,11 @@ export const sameTrain = (a: Setup["train"], b: Setup["train"]) => {
 };
 
 /**
- * 특성·훈련코치 목록과 넥슨 CDN 아이콘 번호(2026-12-10, FC INFO 전술 페이지·넥슨 데이터센터 화면에서 이름과 짝지음).
+ * 특성·훈련코치 목록과 넥슨 CDN 아이콘 번호(2026-12-10, FC INFO 전술 페이지·넥슨 데이터센터 화면에서 이름과 짝지음. 2026-12-15 데이터센터 PlayerAbility로 특성 48개 모두 확인).
+ * 특성 파일 이름은 두 자리(trait_icon_05.png)다.
  * t = traits/trait_icon_N, c = trainingTrait/training_trait_icon_NNN. 번호 50 이상 특성은 신규특성으로 본다.
- * 번호를 못 찾은 특성은 icon 없이 둔다(화면에서 첫 글자 타일).
  */
-const RAW = "c000 근거리 슛 향상|c001 근거리 슛 방어 (GK 전용)|c002 중거리 슛 향상|c003 중거리 슛 방어 (GK 전용)|c005 낮은 슛 방어 (GK 전용)|c006 감아차기 향상|c007 감아차기 방어 (GK 전용)|c009 프리킥 방어 (GK 전용)|c012 능숙한 몸 싸움|c013 스탠딩 태클 향상|c015 슬라이딩 태클 향상|c019 크로스 향상|c020 로빙 쓰루 패스 향상|c021 쓰루 패스 향상|c026 스로우 향상 (GK 전용)|c028 침투 요청에 즉각 반응|c030 퍼스트 터치 후 바로 이동|c032 페이스 업 드리블 향상|c034 능숙한 압박|c036 안정적인 빌드업|c038 티키타카 패스 전술 이해|c041 침착하게 골 찬스 만들기|c042 빠른 템포 공격|c044 재정비|c049 가로채기 노리기|c050 좌측 수비 강화|c051 우측 수비 강화|t05 강철몸|t12 얼리 크로스 선호|t13 예리한 감아차기|t15 긴 패스 선호|t16 중거리 슛 선호|t18 플레이 메이커|t20 GK 능숙한 펀칭|t21 GK 멀리 던지기|t22 파워 헤더|t23 GK 침착한 1:1 수비|t25 아웃사이드 슈팅/크로스|t27 패스 마스터|t28 승부욕|t29 화려한 걷어내기|t43 스위퍼 키퍼|t49 GK 적극적 크로스 수비|t50 아크로바틱 피니셔|t51 크로스 포쳐|t52 라인 브레이커|t53 와일드 태클러|t54 체이서|t55 2개의 심장|t56 파이터|t57 GK 빠른 반응|t59 커맨더|t60 GK 공중볼 장악|t62 블로커|t63 스피드스터|t64 타이탄|t65 트릭스터|t66 레이저 슈터|t67 프레데터|t68 GK 데드아이";
-const NO_ICON = ["칩슛 선호", "화려한 개인기", "테크니컬 드리블러", "스피드 드리블러", "슬라이딩 태클 선호", "주발 선호"];
+const RAW = "c000 근거리 슛 향상|c001 근거리 슛 방어 (GK 전용)|c002 중거리 슛 향상|c003 중거리 슛 방어 (GK 전용)|c005 낮은 슛 방어 (GK 전용)|c006 감아차기 향상|c007 감아차기 방어 (GK 전용)|c009 프리킥 방어 (GK 전용)|c012 능숙한 몸 싸움|c013 스탠딩 태클 향상|c015 슬라이딩 태클 향상|c019 크로스 향상|c020 로빙 쓰루 패스 향상|c021 쓰루 패스 향상|c026 스로우 향상 (GK 전용)|c028 침투 요청에 즉각 반응|c030 퍼스트 터치 후 바로 이동|c032 페이스 업 드리블 향상|c034 능숙한 압박|c036 안정적인 빌드업|c038 티키타카 패스 전술 이해|c041 침착하게 골 찬스 만들기|c042 빠른 템포 공격|c044 재정비|c049 가로채기 노리기|c050 좌측 수비 강화|c051 우측 수비 강화|t00 선호 포지션 고집|t01 장거리 스로잉|t03 파울 유도 선호|t04 유리몸|t06 주발 선호|t07 슬라이딩 태클 선호|t09 개인 플레이 선호|t11 트러블 메이커|t14 화려한 개인기|t17 스피드 드리블러|t19 GK 공격 가담|t24 초 장거리 스로인|t41 칩슛 선호|t42 테크니컬 드리블러|t48 GK 소극적 크로스 수비|t05 강철몸|t12 얼리 크로스 선호|t13 예리한 감아차기|t15 긴 패스 선호|t16 중거리 슛 선호|t18 플레이 메이커|t20 GK 능숙한 펀칭|t21 GK 멀리 던지기|t22 파워 헤더|t23 GK 침착한 1:1 수비|t25 아웃사이드 슈팅/크로스|t27 패스 마스터|t28 승부욕|t29 화려한 걷어내기|t43 스위퍼 키퍼|t49 GK 적극적 크로스 수비|t50 아크로바틱 피니셔|t51 크로스 포쳐|t52 라인 브레이커|t53 와일드 태클러|t54 체이서|t55 2개의 심장|t56 파이터|t57 GK 빠른 반응|t59 커맨더|t60 GK 공중볼 장악|t62 블로커|t63 스피드스터|t64 타이탄|t65 트릭스터|t66 레이저 슈터|t67 프레데터|t68 GK 데드아이";
 
 export type TraitKind = "coach" | "gold" | "trait";
 export interface TraitItem { name: string; kind: TraitKind; icon: string | null; gk: boolean }
@@ -116,13 +115,12 @@ export const TRAITS: TraitItem[] = [
     const kind: TraitKind = id[0] === "c" ? "coach" : Number(id.slice(1)) >= 50 ? "gold" : "trait";
     return { name, kind, icon: id, gk: isGk(name) };
   }),
-  ...NO_ICON.map((name) => ({ name, kind: "trait" as const, icon: null, gk: false })),
 ];
 const BY_NAME = new Map(TRAITS.map((t) => [t.name, t]));
 export const traitIcon = (name: string) => {
   const id = BY_NAME.get(name)?.icon;
   if (!id) return null;
-  return `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/${id[0] === "t" ? `traits/trait_icon_${Number(id.slice(1))}` : `trainingTrait/training_trait_icon_${id.slice(1)}`}.png`;
+  return `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/${id[0] === "t" ? `traits/trait_icon_${id.slice(1)}` : `trainingTrait/training_trait_icon_${id.slice(1)}`}.png`;
 };
 const BY_KEY = new Map(TRAITS.map((t) => [t.name.replace(/\s/g, ""), t.name]));
 /** 넥슨이 준 이름을 우리 목록 이름으로(띄어쓰기만 다른 경우). 없으면 그대로. */

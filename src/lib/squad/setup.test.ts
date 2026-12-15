@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankSetup, canonTrait, coachPatch, enforce, planFor, setCount, setMax, stepTrain, traitIcon, traitsFor, trainDelta, usedSlots } from "./setup";
+import { blankSetup, canonTrait, coachPatch, enforce, planFor, setCount, setMax, stepTrain, traitIcon, TRAITS, traitsFor, trainDelta, usedSlots } from "./setup";
 
 describe("슬롯 규칙", () => {
   it("10강 이하 5칸(코치 3·신규특성·특성), 11강부터 11강 특성 1칸 추가", () => {
@@ -48,7 +48,8 @@ describe("특성 목록", () => {
   it("아이콘 주소와 GK 구분", () => {
     expect(traitIcon("근거리 슛 향상")).toMatch(/training_trait_icon_000\.png$/);
     expect(traitIcon("예리한 감아차기")).toMatch(/traits\/trait_icon_13\.png$/);
-    expect(traitIcon("칩슛 선호")).toBeNull();
+    expect(traitIcon("칩슛 선호")).toMatch(/traits\/trait_icon_41\.png$/);
+    expect(traitIcon("없는 특성")).toBeNull();
     expect(traitsFor("coach", "GK").every((t) => t.gk)).toBe(true);
     expect(traitsFor("gold", "ST").some((t) => t.name === "아크로바틱 피니셔")).toBe(true);
     expect(traitsFor("trait", "ST").some((t) => t.name.startsWith("GK"))).toBe(false);
@@ -59,5 +60,14 @@ describe("넥슨 이름 맞추기", () => {
   it("띄어쓰기만 다르면 우리 이름으로, 모르는 이름은 그대로", () => {
     expect(canonTrait("능숙한 몸싸움")).toBe("능숙한 몸 싸움");
     expect(canonTrait("새 특성")).toBe("새 특성");
+  });
+});
+
+describe("traitIcon", () => {
+  it("특성 파일 이름은 두 자리, 데이터센터 특성 48개 모두 아이콘이 있다", () => {
+    expect(traitIcon("강철몸")).toBe("https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/traits/trait_icon_05.png");
+    expect(traitIcon("선호 포지션 고집")).toMatch(/trait_icon_00\.png$/);
+    expect(TRAITS.filter((t) => t.kind !== "coach")).toHaveLength(48);
+    expect(TRAITS.every((t) => t.icon)).toBe(true);
   });
 });
