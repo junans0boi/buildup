@@ -2,10 +2,10 @@ import { FormatError } from "../datacenter/parse";
 
 // POST /datacenter/PlayerPriceGraph 응답 파서. 브라우저 화면에서도 쓰는 상수·타입을 함께 둔다(이 파일은 DB·fetch를 모른다).
 //
-// 주의: 실제 응답 샘플을 아직 확인하지 않았다(2026-12-10). 참고 저장소 Donghary/fco-trading이 읽는 방식
-// (docs/research.md 6-7)으로 추정한 파서다. 사용자가 `pnpm collect:datacenter:probe --price`로 받은 샘플로 확인한 뒤 고친다.
-//  - 현재가: 본문 안 `alt="1,234"`. 거래 없는 카드나 없는 spid는 없거나 0이다.
-//  - 일별 시세: 본문 안 `"value": ["…", …]`와 `"time": ["11.16", …]` 배열. 최대 365일, 마지막이 어제.
+// 2026-12-15 실제 응답 3건으로 확인(fixtures.ts). 응답은 HTML 조각이고 단위는 BP다(화면 툴팁 "… BP").
+//  - 현재가: `<strong alt="1,000" title="1,000">`(div.add_info). 강화(n1strong)마다 값이 다르다.
+//  - 일별 시세: 스크립트 안 `"time": ["12.15", …]`, `"value": ["1000", …]` 365개, 마지막이 어제.
+//  - 거래가 없는 카드도 마지막 값을 계속 보여 준다(예: 8.28부터 그대로). 그래서 일별 값이 변하지 않은 날 수(flatDays)도 돌려준다.
 // 둘 다 없으면 형식이 바뀐 것으로 보고 FormatError를 던진다. 값을 지어내지 않는다.
 
 export { FormatError };
@@ -17,6 +17,8 @@ export interface PriceGraph {
   price: number | null;
   /** [날짜("11.16"), 값] 목록. 마지막이 어제. */
   history: [string, number][];
+  /** 일별 값이 마지막 값과 같은 채로 이어진 날 수(어제 포함). 거래가 없는 카드를 가려낸다. */
+  flatDays: number;
 }
 
 const series = (html: string, key: string) => {
@@ -38,5 +40,7 @@ export function parsePriceGraph(html: string, spid: number, grade: number): Pric
   const alt = /alt="([\d,]+)"/.exec(html)?.[1];
   const price = alt ? Number(alt.replace(/,/g, "")) : 0;
   if (!Number.isSafeInteger(price)) throw fail(`현재가를 읽지 못했습니다(${alt}).`);
-  return { price: price > 0 ? price : null, history };
+  let flatDays = history.length ? 1 : 0;
+  while (flatDays < history.length && history[history.length - 1 - flatDays][1] === history[history.length - 1][1]) flatDays++;
+  return { price: price > 0 ? price : null, history, flatDays };
 }

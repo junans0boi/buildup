@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { KANE_216_3, RONALDO_ICONTM_BOUND_9 } from "./fixtures";
 import { createPriceService, DAILY_CAP, GAP_MS, kstDay, type LogRow, type Slot, type Store } from "./price";
 
 const OK = '<img alt="1,000"><script>{"value": ["900", "950"], "time": ["12.08", "12.09"]}</script>';
 
 /** 메모리 DB와 가짜 fetch. */
-function setup(reply: (n: number) => { status: number; body: string } | Error = () => ({ status: 200, body: OK })) {
+function setup(reply: (n: number) => { status: number; body: string } | Error = () => ({ status: 200, body: OK }), bound: number[] = []) {
   let clock = Date.UTC(2026, 11, 10, 3);
   const cache = new Map<string, { price: number; fetchedAt: Date }>();
   const stops: string[] = [];
@@ -14,6 +15,7 @@ function setup(reply: (n: number) => { status: number; body: string } | Error = 
   const store: Store = {
     read: async (keys) => keys.flatMap(([spid, grade]) => { const c = cache.get(`${spid}.${grade}`); return c ? [{ spid, grade, ...c }] : []; }),
     write: async (spid, grade, price) => void cache.set(`${spid}.${grade}`, { price, fetchedAt: new Date(clock) }),
+    untradable: async (spids) => new Set(spids.filter((s) => bound.includes(s))),
     stopReason: async () => stops[0] ?? null,
     setStop: async (r) => void stops.push(r),
     lastFormatError: async () => null,
@@ -157,5 +159,26 @@ describe("차단", () => {
     expect(t.logs[0]).toMatchObject({ result: "format" });
     expect(t.stops).toHaveLength(0);
     expect(t.cache.size).toBe(0);
+  });
+});
+
+describe("거래 제한·거래 없음", () => {
+  it("거래 제한 카드는 묻지 않고 시세 없음", async () => {
+    const t = setup(() => ({ status: 200, body: RONALDO_ICONTM_BOUND_9 }), [110037576]);
+    expect(await t.svc.getPrice(110037576, 9)).toMatchObject({ price: null, reason: expect.stringContaining("거래할 수 없는") });
+    expect(t.sent).toHaveLength(0);
+  });
+  it("30일 넘게 값이 그대로면 거래 없음으로 받아 두고 그날은 다시 묻지 않는다", async () => {
+    const t = setup(() => ({ status: 200, body: KANE_216_3 }));
+    expect(await t.svc.getPrice(216202126, 3)).toMatchObject({ price: null, reason: expect.stringContaining("거래 없음") });
+    expect(t.cache.get("216202126.3")?.price).toBe(0);
+    expect(t.logs[0].detail).toMatch(/44일 변동 없음/);
+    t.advance(GAP_MS);
+    expect(await t.svc.getPrice(216202126, 3)).toMatchObject({ price: null, reason: expect.stringContaining("거래 없음") });
+    expect(t.sent).toHaveLength(1);
+  });
+  it("값이 움직이는 카드는 그대로 현재가", async () => {
+    const t = setup(() => ({ status: 200, body: RONALDO_ICONTM_BOUND_9 }));
+    expect(await t.svc.getPrice(110037576, 9)).toMatchObject({ price: 72400 });
   });
 });

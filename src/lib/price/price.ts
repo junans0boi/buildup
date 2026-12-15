@@ -16,6 +16,8 @@ export const DAILY_CAP = 500;
 export const MAX_KEYS = 30;
 /** 형식 오류가 나면 이 시간 동안 시세 요청을 쉰다(수집기 전역 중지는 켜지 않는다: 파서가 아직 추정이라). */
 export const FORMAT_PAUSE_MS = 6 * 3600_000;
+/** 일별 시세가 이만큼 그대로면 거래가 없는 카드로 본다. 데이터센터는 거래가 없어도 마지막 값을 계속 보여 준다. */
+export const NO_TRADE_DAYS = 30;
 
 export interface PriceOk { price: number; fetchedAt: Date; source: string }
 /** wait: 넥슨 요청 차례가 아니라 아직 못 받음(화면이 잠시 뒤 다시 묻는다). all: 이 카드만이 아니라 지금 모든 카드가 같은 답. */
@@ -27,8 +29,11 @@ export interface LogRow { spid: number; status: number | null; bytes: number | n
 
 /** DB에 하는 일. 운영은 pgStore, 테스트는 메모리 가짜. */
 export interface Store {
+  /** price 0은 "거래 없음"으로 받아 둔 것. */
   read(keys: [number, number][]): Promise<{ spid: number; grade: number; price: number; fetchedAt: Date }[]>;
   write(spid: number, grade: number, price: number): Promise<void>;
+  /** 거래 제한 카드(클래스 이름에 "(제한)", 예: ICON TM(제한)). 데이터센터는 이런 카드에도 값을 주지만 사고팔 수 없다. */
+  untradable(spids: number[]): Promise<Set<number>>;
   /** 켜져 있는 전역 중지 사유. 없으면 null. */
   stopReason(): Promise<string | null>;
   setStop(reason: string): Promise<void>;
@@ -60,6 +65,8 @@ export function priceRequest(spid: number, grade: number): [string, RequestInit]
 
 // 중지 사유(기기 이름·spid)는 방문자에게 보이지 않는다
 const STOPPED: PriceFail = { price: null, reason: "데이터센터 요청을 잠시 멈췄어요.", all: true };
+const NO_TRADE: PriceFail = { price: null, reason: `최근 ${NO_TRADE_DAYS}일 넘게 시세가 그대로예요(거래 없음).` };
+const BOUND: PriceFail = { price: null, reason: "거래할 수 없는 카드라 시세가 없어요." };
 const WAIT: PriceFail = { price: null, reason: "받는 중", wait: true, all: true };
 
 /**
@@ -82,11 +89,11 @@ export function createPriceService(d: Deps) {
   const inflight = new Map<string, Promise<PriceResult>>();
 
   /** 오늘(한국 날짜) 받은 캐시만. 넥슨에 묻지 않는다. */
-  async function cached(keys: [number, number][]): Promise<Map<string, PriceOk>> {
+  async function cached(keys: [number, number][]): Promise<Map<string, PriceResult>> {
     const ok = keys.filter(([s, g]) => validKey(s, g));
     const rows = ok.length ? await d.store.read(ok) : [];
     const today = kstDay(d.now());
-    return new Map(rows.filter((r) => kstDay(r.fetchedAt.getTime()) === today).map((r) => [priceKey(r.spid, r.grade), { price: r.price, fetchedAt: r.fetchedAt, source: PRICE_SOURCE }]));
+    return new Map(rows.filter((r) => kstDay(r.fetchedAt.getTime()) === today).map((r) => [priceKey(r.spid, r.grade), r.price > 0 ? { price: r.price, fetchedAt: r.fetchedAt, source: PRICE_SOURCE } : NO_TRADE]));
   }
 
   async function reserve(): Promise<true | PriceFail> {
@@ -130,9 +137,14 @@ export function createPriceService(d: Deps) {
       await d.store.log({ spid, status, bytes, ms, result: "format", detail: e.message });
       return { price: null, reason: "데이터센터 시세 형식이 예상과 달라요." };
     }
-    await d.store.log({ spid, status, bytes, ms, result: "ok", detail: g.price === null ? `${detail} 현재가 없음` : detail });
+    const flat = g.price !== null && g.flatDays >= NO_TRADE_DAYS;
+    await d.store.log({ spid, status, bytes, ms, result: "ok", detail: g.price === null ? `${detail} 현재가 없음` : flat ? `${detail} ${g.flatDays}일 변동 없음(${g.price})` : detail });
     // 현재가 0은 거래 없음이거나 데이터센터 일시 오류라 캐시하지 않는다
     if (g.price === null) return { price: null, reason: "거래된 시세가 없어요." };
+    if (flat) {
+      await d.store.write(spid, grade, 0); // 0 = 거래 없음. 오늘은 다시 묻지 않는다
+      return NO_TRADE;
+    }
     await d.store.write(spid, grade, g.price);
     return { price: g.price, fetchedAt: new Date(d.now()), source: PRICE_SOURCE };
   }
@@ -156,7 +168,10 @@ export function createPriceService(d: Deps) {
   async function getPrices(keys: [number, number][]): Promise<Map<string, PriceResult>> {
     const uniq = [...new Map(keys.slice(0, MAX_KEYS).map((k) => [priceKey(...k), k])).values()];
     const out = new Map<string, PriceResult>(uniq.filter((k) => !validKey(...k)).map((k) => [priceKey(...k), { price: null, reason: "잘못된 카드나 강화예요." }]));
-    const ok = uniq.filter((k) => validKey(...k));
+    const valid = uniq.filter((k) => validKey(...k));
+    const bound = valid.length ? await d.store.untradable([...new Set(valid.map((k) => k[0]))]) : new Set<number>();
+    for (const k of valid) if (bound.has(k[0])) out.set(priceKey(...k), BOUND);
+    const ok = valid.filter((k) => !bound.has(k[0]));
     const hit = await cached(ok);
     let rest: PriceFail | null = null;
     for (const [s, g] of ok) {
@@ -187,6 +202,13 @@ export function pgStore(db: Db): Store {
         [keys.map((k) => k[0]), keys.map((k) => k[1])],
       );
       return rows.map((r) => ({ spid: Number(r.spid), grade: Number(r.grade), price: Number(r.price), fetchedAt: new Date(ms(r.fetched_at)) }));
+    },
+    async untradable(spids) {
+      const { rows } = await db.query(
+        "select p.spid from meta_player p join meta_class c on c.id = p.class_id where p.spid = any($1::int[]) and c.name like '%(제한)%'",
+        [spids],
+      );
+      return new Set(rows.map((r) => Number(r.spid)));
     },
     async write(spid, grade, price) {
       await db.query(
