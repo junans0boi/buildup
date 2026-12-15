@@ -28,7 +28,15 @@ describe("parseTeamColorDetail", () => {
     expect(d.minGrade).toBe(8);
     expect(d.levels).toEqual([{ need: 5, ovr: 3, stats: {} }, { need: 8, ovr: 4, stats: {} }]);
   });
+  it("관계 팀컬러(lvs1): 5명 1단계 세부만", () => {
+    expect(parseTeamColorDetail(sample(30007), 30007).levels).toEqual([{ need: 5, ovr: 0, stats: { "골 결정력": 3, "슛 파워": 2 } }]);
+  });
+  it("단계 블록이 없으면 효과 없음(빈 배열)", () => {
+    const html = sample(30007).replace(/<div class="level [\s\S]*/, "</div></div>");
+    expect(parseTeamColorDetail(html, 30007).levels).toEqual([]);
+  });
   it("형식이 바뀌면 throw", () => {
+    expect(() => parseTeamColorDetail(sample(30007).replace(/<div class="content_header">[\s\S]*/, ""), 30007)).toThrow(FormatError);
     expect(() => parseTeamColorDetail("<html>점검 중</html>", 1)).toThrow(FormatError);
     expect(() => parseTeamColorDetail(sample(1023).replace("골 결정력", "골결정"), 1023)).toThrow(FormatError);
   });
