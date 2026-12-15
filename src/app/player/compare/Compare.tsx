@@ -55,7 +55,7 @@ function TextRow({ label, values }: { label: React.ReactNode; values: React.Reac
 const SEL = "min-h-[36px] w-full rounded-md bg-stand2 border border-[#33445C] px-1.5 text-[15px]";
 
 /** 팀컬러 고르기 한 칸: 팀컬러마다 단계별 옵션("id.단계"). */
-function ColorSelect({ label, value, rows, onChange, note }: { label: React.ReactNode; value: ColorPick; rows: ColorRow[]; onChange: (v: ColorPick) => void; note?: (r: ColorRow) => string }) {
+export function ColorSelect({ label, value, rows, onChange, note }: { label: React.ReactNode; value: ColorPick; rows: ColorRow[]; onChange: (v: ColorPick) => void; note?: (r: ColorRow) => string }) {
   if (rows.length === 0) return null;
   return (
     <label>{label}

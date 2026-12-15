@@ -62,11 +62,11 @@ const pickOf = (v: string | undefined): ColorPick => {
   return Number.isInteger(id) && id > 0 && Number.isInteger(lv) && lv >= 1 && lv <= 4 ? [id, lv] : NONE;
 };
 /** "소속.단계_특성.단계_강화.단계"(예 1023.3_0.0_10001.2). 옛 주소의 숫자 하나(전체 +N)는 없음으로 본다. */
-const colorsOf = (v: string | undefined): SlotColors => {
+export const colorsOf = (v: string | undefined): SlotColors => {
   const [aff, feat, enh] = (v ?? "").split("_");
   return v?.includes("_") ? { aff: pickOf(aff), feat: pickOf(feat), enh: pickOf(enh) } : noColors();
 };
-const colorsParam = (c: SlotColors) => [c.aff, c.feat, c.enh].map((p) => p.join(".")).join("_");
+export const colorsParam = (c: SlotColors) => [c.aff, c.feat, c.enh].map((p) => p.join(".")).join("_");
 
 /** ?ids=spid,spid&g=강화&a=적응도&p=포지션&t=팀컬러 → 카드 칸. 잘못된 값은 기본값(1강·적응도 1·대표 포지션·팀컬러 없음), 중복 spid는 버린다. */
 export function parseCompare(q: Record<string, unknown>): CompareSlot[] {
@@ -94,4 +94,15 @@ export function compareHref(slots: CompareSlot[]): string {
   add("p", slots.map((s) => s.pos ?? ""), "");
   add("t", slots.map((s) => colorsParam(s.tc)), colorsParam(noColors()));
   return `/player/compare?${q.join("&")}`;
+}
+
+/** 선수 상세 주소. 기본값(1강·적응도 1·팀컬러 없음)은 생략한다. t는 비교 화면과 같은 꼴. */
+export function detailHref(spid: number, lv: number, adapt: number, tc: SlotColors) {
+  const q = new URLSearchParams();
+  if (lv > 1) q.set("lv", String(lv));
+  if (adapt > 1) q.set("a", String(adapt));
+  const t = colorsParam(tc);
+  if (t !== "0.0_0.0_0.0") q.set("t", t);
+  const s = q.toString();
+  return `/player/${spid}${s ? `?${s}` : ""}`;
 }

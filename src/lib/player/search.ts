@@ -1,4 +1,5 @@
-import { isPosition, type Position } from "./ability";
+import { adaptBonus, MAX_ADAPT } from "../teamcolor/real";
+import { enhanceBonus, isPosition, MAX_LV, type Position } from "./ability";
 
 export const PAGE_SIZE = 30;
 
@@ -17,7 +18,13 @@ export interface SearchParams extends AbilityFilter {
   q: string;
   classId: number | null;
   page: number;
+  /** 목록 OVR을 볼 강화·적응도. 모든 능력치에 같은 값이 더해지므로 OVR도 그만큼 오른다(팀컬러는 카드마다 달라 넣지 않는다). */
+  lv: number;
+  adapt: number;
 }
+
+/** 강화 + 적응도로 목록 OVR에 더할 값. OVR 필터도 이만큼 옮겨 1강 값과 비교한다. */
+export const listBonus = (p: Pick<SearchParams, "lv" | "adapt">) => enhanceBonus(p.lv) + adaptBonus(p.adapt);
 
 const FILTER_KEYS = ["pos", "ovrMin", "ovrMax", "payMin", "payMax", "foot", "trait"] as const;
 export const hasAbilityFilter = (p: AbilityFilter) => FILTER_KEYS.some((k) => p[k] !== null);
@@ -48,6 +55,8 @@ export function parseSearchParams(raw: Record<string, string | string[] | undefi
     payMax: int(first(raw.payMax), 1, 99),
     foot: foot === "L" || foot === "R" ? foot : null,
     trait: trait || null,
+    lv: int(first(raw.lv), 1, MAX_LV) ?? 1,
+    adapt: int(first(raw.a), 1, MAX_ADAPT) ?? 1,
   };
 }
 
@@ -57,7 +66,7 @@ export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 /**
  * 검색 SQL과 값. 이름·시즌 조건이 모두 없으면 전체 목록이다.
  * 능력치 필터가 있으면 datacenter_player에 있는 카드만, OVR 높은 순으로.
- * OVR은 고른 포지션(없으면 카드 대표 포지션)의 넥슨 1강 값이다.
+ * OVR은 고른 포지션(없으면 카드 대표 포지션)의 넥슨 1강 값이다. OVR 필터는 고른 강화·적응도 기준이라 그만큼 빼서 비교한다.
  */
 export function buildSearchQuery(params: SearchParams) {
   const { q, classId, page } = params;
@@ -71,8 +80,9 @@ export function buildSearchQuery(params: SearchParams) {
   const filtering = hasAbilityFilter(params);
   if (filtering) where.push("d.spid is not null");
   if (params.pos) where.push("d.position = $1");
-  if (params.ovrMin !== null) add((n) => `${ovr} >= ${n}`, params.ovrMin);
-  if (params.ovrMax !== null) add((n) => `${ovr} <= ${n}`, params.ovrMax);
+  const bonus = listBonus(params);
+  if (params.ovrMin !== null) add((n) => `${ovr} >= ${n}`, params.ovrMin - bonus);
+  if (params.ovrMax !== null) add((n) => `${ovr} <= ${n}`, params.ovrMax - bonus);
   if (params.payMin !== null) add((n) => `d.pay >= ${n}`, params.payMin);
   if (params.payMax !== null) add((n) => `d.pay <= ${n}`, params.payMax);
   if (params.foot) add((n) => `d.foot = ${n}`, params.foot);
@@ -105,6 +115,8 @@ export function pageHref(p: SearchParams, page: number) {
   if (p.q) u.set("q", p.q);
   if (p.classId !== null) u.set("class", String(p.classId));
   for (const k of FILTER_KEYS) if (p[k] !== null) u.set(k, String(p[k]));
+  if (p.lv > 1) u.set("lv", String(p.lv));
+  if (p.adapt > 1) u.set("a", String(p.adapt));
   if (page > 1) u.set("page", String(page));
   const s = u.toString();
   return s ? `/player?${s}` : "/player";

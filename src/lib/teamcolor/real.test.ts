@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { TeamColorDetail } from "../datacenter/team-color";
 import { OVR_WEIGHTS, type OvrPosition, type Stats } from "../ovr";
-import { breakdown, effectAt, minGradeFor, realOvr, realStats, type Effect } from "./real";
+import { breakdown, effectAt, minGradeFor, statBreakdown, realOvr, realStats, type Effect } from "./real";
 
 // 해리 케인 데이터센터 응답에서 뽑은 공식 값(src/lib/datacenter/testdata).
 const fx = JSON.parse(readFileSync(new URL("../datacenter/testdata/PlayerAbility-866202126-official.json", import.meta.url), "utf8")) as {
@@ -46,4 +46,10 @@ it("breakdown", () => {
 it("minGradeFor: 적응도 5·9강(공식 ST 151)과 같아지려면 적응도 1 카드는 11강", () => {
   expect(minGradeFor(fx.base.stats, "ST", 151, (lv) => ({ lv, adapt: 1, effects: [tc(1010, 8)] }))).toEqual({ lv: 11, ovr: 151 });
   expect(minGradeFor(fx.base.stats, "ST", 999, (lv) => ({ lv, adapt: 1, effects: [] }))).toBeNull();
+});
+
+it("statBreakdown: 그 능력치에 붙는 보너스만", () => {
+  const set = { lv: 9, adapt: 5, effects: [tc(1010, 8)] };
+  expect(statBreakdown(120, "짧은 패스", set)).toBe("1강 120 + 강화 +17 + 적응도 +4 + 바이에른 뮌헨 3단계 +5(전체 +3·짧은 패스 +2)");
+  expect(statBreakdown(120, "속력", set)).toBe("1강 120 + 강화 +17 + 적응도 +4 + 바이에른 뮌헨 3단계 +3");
 });
