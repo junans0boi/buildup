@@ -1,3 +1,5 @@
+import { DivisionIcon } from "@/components/DivisionIcon";
+import { divisionName } from "@/lib/record/division";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -47,7 +49,7 @@ async function load(nickname: string, count: number, type: number, pick: TcPick)
   try {
     const api = createRecordApi(nexon(), pool);
     const ouid = await api.findOuid(nickname);
-    const profile = await api.profile(ouid);
+    const [profile, divisions] = await Promise.all([api.profile(ouid), api.maxDivisions(ouid)]);
     const byType = await Promise.all(
       MATCH_TYPES.map(async (t) => {
         const ids = t.id === type ? await api.recentMatchIds(ouid, t.id, count) : await api.matchIds(ouid, t.id, OTHER_COUNT);
@@ -85,6 +87,7 @@ async function load(nickname: string, count: number, type: number, pick: TcPick)
     const color = { judged, choice, row: choice.affiliation ? rows.get(choice.affiliation.id) ?? null : null, inUrl: pick.inUrl };
     return {
       profile,
+      division: divisions.find((d) => d.matchType === type),
       byType,
       official,
       skipped,
@@ -143,7 +146,7 @@ function Shell({ nickname, note, help }: { nickname: string; note: string; help?
 
 function Analysis({ nickname, count, mode, data }: { nickname: string; count: number; mode: Mode; data: Loaded }) {
   const label = MODES[mode].label;
-  const { profile, byType, official, skipped, ranker, improve, playerNames, positionNames } = data;
+  const { profile, division, byType, official, skipped, ranker, improve, playerNames, positionNames } = data;
   const nick = encodeURIComponent(nickname);
   const conceded = concededPatterns(official);
   // 받은 판 수가 요청보다 적으면 더 오래된 경기가 없다.
@@ -168,10 +171,11 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
         ))}
       </nav>
       <div className="rc-l3 mt-6">
+        {division && <DivisionIcon id={division.division} matchType={division.matchType} px={72} />}
         <div className="rc-l3-k"><span className="num">LV {profile.level}</span><small>구단주 레벨</small></div>
         <div className="rc-l3-b">
           <h1>{profile.nickname}<span className="sr-only">의 플레이 분석</span></h1>
-          <p>플레이 분석, 최근 {label} {sum.total}판</p>
+          <p>플레이 분석, 최근 {label} {sum.total}판{division && `, 역대 최고 ${divisionName(division.division)}`}</p>
         </div>
         <div className="rc-l3-t">플레이 분석</div>
       </div>

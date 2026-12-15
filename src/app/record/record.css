@@ -10,7 +10,9 @@
 .rc-l3-b h1 { font-size: 22px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
 .rc-l3-b p { font-size: 15px; color: #3A4A61; }
 .rc-l3-t { flex: none; display: flex; align-items: center; padding: 0 22px 0 28px; margin-left: -14px; background: var(--stand2); color: var(--chalk); font-weight: 800; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
-@media (max-width: 480px) { .rc-l3-t { display: none; } .rc-l3-b { padding-right: 24px; } .rc-l3-k { padding: 8px 22px 8px 12px; } }
+/* 머리 띠 왼쪽 등급 엠블럼(레퍼런스: 닉네임 옆 큰 엠블럼) */
+.rc-l3 > .dicon { align-self: center; margin-right: 12px; }
+@media (max-width: 480px) { .rc-l3 > .dicon { width: 48px; height: 48px; margin-right: 8px; } .rc-l3-t { display: none; } .rc-l3-b { padding-right: 24px; } .rc-l3-k { padding: 8px 22px 8px 12px; } }
 
 /* 요약 4칸 */
 .rc-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--stand); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
@@ -136,3 +138,13 @@
 .rc-slot a:hover .pc { filter: brightness(1.12); }
 .rc-slot-name { font-size: max(11px, 1.8cqw); font-weight: 700; line-height: 1.3; background: rgba(9,14,22,.88); padding: .1em .6em; border-radius: 4px; white-space: nowrap; max-width: 18cqw; overflow: hidden; text-overflow: ellipsis; }
 .rc-noovr .pc-ovr { visibility: hidden; }
+
+/* 등급 정보 카드(레퍼런스 #2 구성: 큰 엠블럼·등급·모드 칩, 아래 칸에 역대 최고·달성일, 다른 모드 한 줄) */
+.rc-div { max-width: 560px; }
+.rc-div > h2 { padding: 14px 18px; border-bottom: 1px solid var(--rule); font-weight: 800; }
+.rc-div-main { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.rc-div-main b { font-size: 20px; font-weight: 800; }
+.rc-div-main .chip { margin-left: auto; min-height: 32px; cursor: default; }
+.rc-div-row { display: flex; align-items: center; gap: 10px; margin: 0 18px 12px; padding: 10px 14px; border-radius: 8px; background: var(--night); }
+.rc-div-row > span:first-child { color: var(--mute); min-width: 64px; }
+.rc-div-row .num { margin-left: auto; color: var(--mute); }

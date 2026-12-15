@@ -4,7 +4,10 @@ import { colorRows } from "@/lib/teamcolor/queries";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { DivisionIcon } from "@/components/DivisionIcon";
 import { Term } from "@/components/Term";
+import { divisionName } from "@/lib/record/division";
+import type { MaxDivision } from "@/lib/nexon/record";
 import { createPool } from "@/db/pool";
 import { DailyLimitError } from "@/lib/nexon/client";
 import { squadHistory } from "@/lib/analysis/history";
@@ -41,11 +44,10 @@ async function load(nickname: string, type: number, count: number) {
     const details = await Promise.all(ids.map((id) => api.matchDetail(id)));
     const played = details.flatMap((m) => pickSides(m, ouid) ?? []);
 
-    // 화면에 쓰는 이름(등급, 선수, 포지션)은 메타 테이블에서 한 번에 읽는다.
+    // 화면에 쓰는 이름(선수, 포지션)은 메타 테이블에서 한 번에 읽는다.
     const topPlayers = new Map(played.map((p) => [p.match.id, [...p.me.players].filter((x) => x.rating > 0).sort((a, b) => b.rating - a.rating).slice(0, 3)]));
     const spIds = [...new Set(played.flatMap((p) => p.me.players.map((x) => x.spId)))];
-    const [divRows, playerRows, posRows, nowCards] = await Promise.all([
-      pool.query("select id, name from meta_division"),
+    const [playerRows, posRows, nowCards] = await Promise.all([
       pool.query("select spid, name from meta_player where spid = any($1::int[])", [spIds]),
       pool.query("select id, name from meta_position"),
       // 지금 쓰는 선발 카드(시즌·급여·포지션 OVR). 경기장 그림에 쓴다.
@@ -59,7 +61,6 @@ async function load(nickname: string, type: number, count: number) {
       topPlayers,
       nowCards,
       nowColors: await colorRows(colorIdsOf(nowCards.values())),
-      divisionNames: new Map<number, string>(divRows.rows.map((r) => [r.id, r.name])),
       playerNames: new Map<number, string>(playerRows.rows.map((r) => [r.spid, r.name])),
       positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
     };
@@ -116,15 +117,18 @@ const RES_CLASS = { 승: "rc-w", 무: "rc-d", 패: "rc-l" } as const;
 const FORM_COUNT = 5;
 
 function Record({ nickname, type, count, data }: { nickname: string; type: number; count: number; data: Loaded }) {
-  const { skipped, profile, divisions, played, divisionNames, topPlayers, nowCards, nowColors, playerNames, positionNames } = data;
+  const { skipped, profile, divisions, played, topPlayers, nowCards, nowColors, playerNames, positionNames } = data;
   const sum = summarize(played);
   const shots = summarizeShots(played);
   const controller = mainController(played);
   const maxDiv = (t: number) => divisions.find((d) => d.matchType === t);
   const divName = (t: number) => {
     const m = maxDiv(t);
-    return m ? (divisionNames.get(m.division) ?? `등급 ${m.division}`) : "기록 없음";
+    return m ? divisionName(m.division) : "기록 없음";
   };
+  // 머리 띠·등급 정보는 지금 보는 모드(감독모드면 감독모드, 아니면 공식경기) 먼저
+  const [mainT, subT] = type === 52 ? [52, 50] : [50, 52];
+  const head = maxDiv(mainT) ?? maxDiv(subT);
   const nick = encodeURIComponent(nickname);
   const name = (spId: number) => playerNames.get(spId) ?? `선수 ${spId}`;
   const now = squadHistory(played)[0];
@@ -138,6 +142,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
       <SearchForm defaultValue={nickname} />
 
       <div className="rc-l3 mt-8">
+        {head && <DivisionIcon id={head.division} matchType={head.matchType} px={72} />}
         <div className="rc-l3-k"><span className="num">LV {profile.level}</span><small>구단주 레벨</small></div>
         <div className="rc-l3-b">
           <h1>{profile.nickname}</h1>
@@ -147,17 +152,10 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-mute" aria-label="구단주 정보">
         <li><Term name="구단주 레벨" /> <span className="num text-chalk">{profile.level}</span></li>
-        {([[50, "공식경기"], [52, "감독모드"]] as const).map(([t, label]) => {
-          const m = maxDiv(t);
-          return (
-            <li key={t}>
-              <Term name={label} /> 역대 최고 <Term name="등급" /> <b className="text-chalk">{divName(t)}</b>
-              {m && <span className="num"> ({formatAchieved(m.achievementDate)})</span>}
-            </li>
-          );
-        })}
         {controller && <li>최근 경기는 대부분 {controller === "pad" ? "패드" : "키보드"}로 했어요</li>}
       </ul>
+
+      <DivisionCard main={maxDiv(mainT)} mainT={mainT} sub={maxDiv(subT)} subT={subT} />
 
       <nav className="mt-6 flex flex-wrap gap-2" aria-label="경기 종류">
         {TYPES.map((t) => (
@@ -439,3 +437,28 @@ function PassLine({ label, rate, tries }: { label: React.ReactNode; rate: number
   );
 }
 
+
+const MODE_LABEL: Record<number, "공식경기" | "감독모드"> = { 50: "공식경기", 52: "감독모드" };
+
+/** 등급 정보 카드. Open API(user/maxdivision)는 모드별 역대 최고 등급과 달성일만 준다. */
+function DivisionCard({ main, mainT, sub, subT }: { main?: MaxDivision; mainT: number; sub?: MaxDivision; subT: number }) {
+  return (
+    <section className="box rc-div mt-4" aria-labelledby="rc-div-h">
+      <h2 id="rc-div-h"><Term name="등급" /> 정보</h2>
+      <div className="rc-div-main">
+        {main ? <DivisionIcon id={main.division} matchType={mainT} px={56} /> : null}
+        <div>
+          <b>{main ? divisionName(main.division) : "기록 없음"}</b>
+          <p className="text-mute">역대 최고{main && <span className="num"> · {formatAchieved(main.achievementDate)}</span>}</p>
+        </div>
+        <span className="chip"><Term name={MODE_LABEL[mainT]} /></span>
+      </div>
+      <p className="rc-div-row">
+        <span><Term name={MODE_LABEL[subT]} /></span>
+        {sub && <DivisionIcon id={sub.division} matchType={subT} px={28} />}
+        <b>{sub ? divisionName(sub.division) : "기록 없음"}</b>
+        {sub && <span className="num">{formatAchieved(sub.achievementDate)}</span>}
+      </p>
+    </section>
+  );
+}
