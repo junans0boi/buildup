@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ClassBadge } from "@/components/ClassBadge";
+import { AddToCompare, CompareTray } from "@/components/CompareBasket";
 import { POSITIONS, posKind, statTone } from "@/lib/player/ability";
 import { abilityFilterMeta, listClasses, listRankerCards, searchPlayers } from "@/lib/player/queries";
 import { hasAbilityFilter, pageHref, PAGE_SIZE, parseSearchParams, playerImageUrl, shortClassName } from "@/lib/player/search";
@@ -149,6 +150,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
           <h2 id="result-title" className="text-[19px] font-extrabold">
             {params.q ? `"${params.q}" ` : ""}카드 <span className="num">{data.total.toLocaleString()}</span>장
           </h2>
+          <CompareTray className="mt-1 text-[15px]" />
           {filtering ? <p className="mute mt-1 mb-3">능력치 조건을 넣어서 수집된 카드만, OVR 높은 순이에요.</p> : <div className="mb-3" />}
           {data.rows.length === 0 ? (
             <p className="mute">찾는 선수가 없어요. 철자를 줄이거나 시즌을 &quot;모든 시즌&quot;으로 바꿔 보세요.</p>
@@ -157,8 +159,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
               {data.rows.map((p) => {
                 const pos = params.pos ?? p.position;
                 return (
-                  <li key={p.spid}>
-                    <Link href={`/player/${p.spid}`} className={s.res}>
+                  <li key={p.spid} className="flex items-center gap-2">
+                    <Link href={`/player/${p.spid}`} className={`${s.res} flex-1 min-w-0`}>
                       <Face spid={p.spid} />
                       <span className="min-w-0">
                         <span className={s.t}><ClassBadge name={p.className} img={p.classImg} />{p.name}</span>
@@ -170,6 +172,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
                         <span aria-hidden className="mute">&rsaquo;</span>
                       )}
                     </Link>
+                    <AddToCompare spid={p.spid} compact className="chip shrink-0" />
                   </li>
                 );
               })}

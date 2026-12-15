@@ -61,6 +61,20 @@ export const getPlayer = (spid: number) =>
     };
   });
 
+/** 선수 비교용: 카드 기본 정보와 1강 능력치. 받은 순서대로, 없는 spid는 빠진다. */
+export const getCompareCards = (spids: number[]) =>
+  withPool(async (query) => {
+    const rows = (await query(
+      `${SELECT.replace(" from ", ", d.stats, d.position, d.position_ovr, d.pay, d.height, d.weight, d.foot, d.foot_left, d.foot_right, d.traits, d.collected_at from ")}
+       left join datacenter_player d on d.spid = p.spid where p.spid = any($1::int[])`,
+      [spids],
+    )).rows;
+    return spids.flatMap((id) => {
+      const r = rows.find((x) => Number(x.spid) === id);
+      return r ? [{ player: toRow(r), ability: r.stats ? toAbility(r) : null }] : [];
+    });
+  });
+
 /** datacenter_player 한 줄. 형식은 src/lib/datacenter/collect.ts saveAbility. 1강·팀컬러 없음 기준. */
 export interface Ability {
   stats: Record<StatName, number>;
