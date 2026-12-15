@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PitchLines } from "@/components/PitchLines";
 import { PlayerCard } from "@/components/PlayerCard";
 import { enhanceBonus } from "@/lib/player/ability";
 import type { PlayerLine } from "@/lib/nexon/record";
@@ -38,12 +39,7 @@ export function Pitch({ starters, name, positionNames, cards, formation, colorRo
   return (
     <div className="rc-stadium">
       <div className="rc-turf" aria-hidden="true">
-        <svg viewBox="0 0 680 1050" preserveAspectRatio="none" fill="none" stroke="rgba(242,245,247,.62)" strokeWidth="4">
-          <rect x="2" y="2" width="676" height="1046" /><path d="M2 525h676" />
-          <circle cx="340" cy="525" r="91.5" /><circle cx="340" cy="525" r="5" fill="rgba(242,245,247,.62)" />
-          <rect x="138.5" y="2" width="403" height="165" /><rect x="248.5" y="2" width="183" height="55" /><path d="M267 167a91.5 91.5 0 0 0 146 0" />
-          <rect x="138.5" y="883" width="403" height="165" /><rect x="248.5" y="993" width="183" height="55" /><path d="M267 883a91.5 91.5 0 0 1 146 0" />
-        </svg>
+        <PitchLines />
       </div>
       <div className="rc-lamps l" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>
       <div className="rc-lamps r" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>
