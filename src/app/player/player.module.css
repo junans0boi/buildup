@@ -3,15 +3,12 @@
 .head h1 { font-weight: 800; font-size: 28px; line-height: 1.2; letter-spacing: -.02em; }
 .head p { margin-top: 6px; }
 
-/* 찾기: 왼쪽 검색·필터, 오른쪽 결과 */
-.grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (max-width: 960px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+/* 찾기: 위 검색·조건 묶음, 아래 결과 카드 */
 .filters { display: grid; gap: 12px; margin-top: 12px; }
 .filters label > span { display: block; font-size: 14px; color: var(--mute); font-weight: 600; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sel { min-height: 44px; width: 100%; padding: 0 12px; border-radius: 8px; background: var(--stand2); border: 1px solid #33445C; color: var(--chalk); font-size: 16px; }
 .sel:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
-.more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 
 .results { border-top: 1px solid var(--rule); }
 .res { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 8px; border-bottom: 1px solid var(--rule); min-height: 64px; }
@@ -83,3 +80,18 @@
 .field b { font-family: var(--cond); font-weight: 800; font-size: 22px; }
 .field small { font-family: var(--cond); font-size: 12px; font-weight: 700; }
 .field .best > * { box-shadow: inset 0 -3px 0 var(--amber); }
+
+/* 검색 결과 카드: 데스크톱 2열, 모바일 1열. 이름 링크가 카드 전체를 덮고(.stretch) 드롭다운·버튼은 그 위(.above)에 둔다 */
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+.card { position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 14px; padding: 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--stand); }
+.card:hover { border-color: #3A4A61; }
+.card:focus-within { border-color: var(--amber); }
+.cface { width: 88px; height: 88px; border-radius: 8px; background: #223047; overflow: hidden; }
+.cface img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+.stretch::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.stretch:focus-visible { outline: none; }
+.stretch:focus-visible::after { outline: 2px solid var(--amber); outline-offset: -2px; }
+.above { position: relative; z-index: 1; }
+.cctl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; margin-top: 8px; font-size: 13px; color: var(--mute); }
+@media (max-width: 560px) { .cctl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card { grid-template-columns: 64px minmax(0, 1fr); } .cface { width: 64px; height: 64px; } }

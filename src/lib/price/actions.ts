@@ -21,3 +21,15 @@ export async function pricesOf(keys: [number, number][]): Promise<Record<string,
     return Object.fromEntries(pairs.map(([s, gr]) => [`${s}.${gr}`, { price: null, reason: "시세를 불러오지 못했어요." }]));
   }
 }
+
+/** 오늘 받은 캐시만. 데이터센터에 묻지 않는다(선수 검색 목록용). 캐시에 없는 키는 결과에서 빠진다. */
+export async function cachedPricesOf(keys: [number, number][]): Promise<Record<string, PriceView>> {
+  if (!Array.isArray(keys)) return {};
+  const pairs = keys.filter((k): k is [number, number] => Array.isArray(k) && k.length === 2 && k.every(Number.isInteger)).slice(0, 60);
+  try {
+    const m = await service().cached(pairs);
+    return Object.fromEntries([...m].map(([k, v]) => [k, v.price === null ? { price: null, reason: v.reason } : { price: v.price, fetchedAt: v.fetchedAt.toISOString() }]));
+  } catch {
+    return {};
+  }
+}

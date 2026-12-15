@@ -32,7 +32,12 @@ export const searchPlayers = (p: SearchParams) =>
     const { sql, values } = buildSearchQuery(p);
     const rows = (await query(sql, values)).rows;
     return {
-      rows: rows.map((r) => ({ ...toRow(r), position: (r.position as string | null) ?? null, ovr: (r.ovr as number | null) ?? null, pay: (r.pay as number | null) ?? null })),
+      rows: rows.map((r) => ({
+        ...toRow(r), position: (r.position as string | null) ?? null, ovr: (r.ovr as number | null) ?? null, pay: (r.pay as number | null) ?? null,
+        stats: (r.stats as Record<StatName, number> | null) ?? null, positionOvr: (r.position_ovr as Record<string, number> | null) ?? {},
+        teamColors: (r.team_colors as TeamColor[] | null) ?? null, height: (r.height as number | null) ?? null, weight: (r.weight as number | null) ?? null,
+        footLeft: (r.foot_left as number | null) ?? null, footRight: (r.foot_right as number | null) ?? null,
+      })),
       total: (rows[0]?.total as number | undefined) ?? 0,
     };
   });
