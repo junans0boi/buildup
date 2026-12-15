@@ -1,0 +1,44 @@
+/* 선수 찾기 결과: 카드 한 장 = 한 줄(fcgg·fc-info·토마스 스튜디오 공통). 640px 아래는 두 줄로 접는다 */
+.list { border-top: 1px solid var(--rule); }
+.row, .head { display: grid; grid-template-columns: 48px minmax(0, 1.6fr) 72px minmax(0, 1.5fr) 120px 84px 92px; gap: 0 12px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+.head { font-size: 13px; font-weight: 700; color: var(--mute); }
+.head > :first-child { grid-column: span 2; }
+.row { min-height: 64px; }
+.row:hover { background: var(--stand); }
+.face { width: 48px; height: 48px; border-radius: 6px; background: #223047; overflow: hidden; }
+.face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+.who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.name { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; font-weight: 700; }
+.name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.name:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
+.posChip { flex: none; }
+.ovr { display: grid; justify-items: end; line-height: 1; }
+.ovr b { font-family: var(--cond); font-weight: 800; font-size: 26px; }
+.ovr small { font-size: 12px; margin-top: 2px; white-space: nowrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--mute); }
+.meta b { color: var(--chalk); }
+.price { text-align: right; font-size: 15px; white-space: nowrap; }
+.link { min-height: 44px; font-weight: 700; color: var(--amber); text-decoration: underline; text-underline-offset: 4px; }
+.lv select { min-height: 40px; width: 100%; padding: 0 6px; border-radius: 6px; background: var(--stand2); border: 1px solid #33445C; color: var(--chalk); font-size: 15px; }
+.lv select:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.cmp { min-height: 40px; width: 100%; border-radius: 6px; border: 1px solid var(--rule); font-size: 14px; font-weight: 600; color: var(--mute); }
+.cmp:hover { color: var(--chalk); border-color: #3A4A61; }
+.cmp[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #1A1204; }
+.cmp:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+
+@media (max-width: 900px) {
+  .row { grid-template-columns: 48px minmax(0, 1fr) 64px 110px 80px 84px; }
+  .row .meta { grid-column: 2 / 4; grid-row: 2; }
+  .row .face { grid-row: span 2; }
+  .head { display: none; }
+}
+@media (max-width: 640px) {
+  .row { grid-template-columns: 48px minmax(0, 1fr) 76px 84px; grid-template-areas: "face who who ovr" "face meta meta meta" "price price lv cmp"; gap: 4px 8px; padding: 10px 4px; }
+  .row .face { grid-area: face; align-self: start; }
+  .row .who { grid-area: who; flex-wrap: wrap; gap: 0 6px; }
+  .row .ovr { grid-area: ovr; }
+  .row .meta { grid-area: meta; }
+  .row .price { grid-area: price; text-align: left; }
+  .row .lv { grid-area: lv; }
+  .row .cmp { grid-area: cmp; }
+}
