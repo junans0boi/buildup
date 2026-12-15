@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PitchLines } from "@/components/PitchLines";
+import { Term } from "@/components/Term";
 import { PlayerCard } from "@/components/PlayerCard";
+import { SlotPrice } from "./PitchPrice";
 import { enhanceBonus } from "@/lib/player/ability";
 import type { PlayerLine } from "@/lib/nexon/record";
 import { ovrPos, placeStarters, squadLink } from "@/lib/record/lineup";
@@ -21,7 +23,7 @@ const short = (n: string) => (n.length > 6 ? n.split(" ").slice(-1)[0] : n);
  * OVR은 데이터센터에 모은 카드의 그 자리 1강 OVR + 강화 보정 + 켜지는 팀컬러(가장 높은 단계의 소속, 강화. 특성은 끔).
  * 모으지 않은 카드는 OVR을 비운다(지어내지 않음). 적응도는 Open API에 없어 지금 쓰는 선수 기본값(OWN_ADAPT, 5단계)으로 본다.
  */
-export function Pitch({ starters, name, positionNames, cards, formation, colorRows = new Map() }: { starters: PlayerLine[]; name: (spId: number) => string; positionNames: Map<number, string>; cards: Map<number, SquadCard>; formation?: string; colorRows?: Map<number, ColorRow> }) {
+export function Pitch({ starters, name, positionNames, cards, formation, colorRows = new Map(), price = false }: { starters: PlayerLine[]; name: (spId: number) => string; positionNames: Map<number, string>; cards: Map<number, SquadCard>; formation?: string; colorRows?: Map<number, ColorRow>; /** 카드 아래 시세 배지. PitchPrices 안에서만 켠다. */ price?: boolean }) {
   const choice = choose(judge(starters.map((s) => ({ spid: s.spId, grade: s.grade, teamColors: cards.get(s.spId)?.teamColors ?? null })), colorRows));
   const colors = [choice.affiliation, choice.enhance].flatMap((a) => (a ? [`${a.name} ${a.effect.level}단계`] : []));
   const placed = placeStarters(starters).map((p) => {
@@ -59,6 +61,7 @@ export function Pitch({ starters, name, positionNames, cards, formation, colorRo
                 <PlayerCard decorative spid={p.spId} name={nm} pos={p.at ?? p.posName} ovr={p.ovr ?? 0} lv={p.grade} pay={p.card?.ability?.pay ?? null}
                   season={p.card ? { name: p.card.className, img: p.card.classImg } : undefined} className={p.ovr === null ? "rc-noovr" : ""} />
                 <span className="rc-slot-name">{p.at !== p.posName && <b className="text-mute">{p.posName} </b>}{short(nm)}</span>
+                {price && <SlotPrice spid={p.spId} grade={p.grade} />}
               </Link>
             </li>
           );
@@ -75,7 +78,7 @@ export function LineupLinks({ now, positionNames }: { now: { starters: PlayerLin
   return (
     <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
       {href ? <Link href={href} className="btn pri">이 선발을 스쿼드메이커에서 열기</Link> : <span className="text-mute">{formation ?? "이"} 포메이션은 스쿼드메이커에 없어 바로 열 수 없어요.</span>}
-      <span className="text-mute">OVR은 그 자리 OVR에 강화 보정과 켜지는 팀컬러(가장 높은 단계의 소속 팀컬러와 강화 팀컬러) 보너스를 더한 값이에요. 적응도는 경기 기록에 없어 오래 쓴 선수 기준 {OWN_ADAPT}단계(+{adaptBonus(OWN_ADAPT)})로 넣었어요. 빌드업이 아직 능력치를 모으지 않은 카드는 OVR을 비워 둬요.</span>
+      <span className="text-[14px] text-mute" title={`그 자리 OVR + 강화 보정 + 켜지는 팀컬러. 적응도는 경기 기록에 없어 ${OWN_ADAPT}단계(+${adaptBonus(OWN_ADAPT)})로 봤어요. 능력치를 아직 모으지 않은 카드는 OVR을 비워요.`}><Term name="OVR" />은 강화·팀컬러·적응도 {OWN_ADAPT}단계 포함</span>
     </p>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDetail, Shot, Side } from "../nexon/record";
-import { formatMatchDate, goalMinute, goalTypes, pickSides, playerStats, shotTypeLabel, summarize, summarizeShots, timelineEnd } from "./stats";
+import { formatMatchDate, goalMinute, goalTypes, pickSides, playerStats, shotTypeLabel, shotTypeShare, summarize, summarizeShots, timelineEnd } from "./stats";
 
 const shot = (type: number, result: number): Shot => ({ time: 0, x: 0.9, y: 0.5, type, result, assist: false, inPenalty: true });
 const side = (ouid: string, result: Side["result"], goals: number, endType = 0, shots: Shot[] = []): Side => ({
@@ -93,5 +93,15 @@ describe("playerStats", () => {
   });
   it("출전 많은 순, 같으면 평점 순", () => {
     expect(rows.map((r) => r.spId)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("shotTypeShare", () => {
+  it("종류별 시도·유효(골 포함)·골과 비중·성공률, 시도 많은 순", () => {
+    const r = shotTypeShare([shot(2, 3), shot(2, 1), shot(2, 2), shot(3, 3)]);
+    expect(r).toEqual([
+      { label: "감아차기", tries: 3, on: 2, goals: 1, share: 75, rate: 33.3 },
+      { label: "헤더", tries: 1, on: 1, goals: 1, share: 25, rate: 100 },
+    ]);
   });
 });
