@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { colorIdsOf } from "@/lib/teamcolor/active";
+import { colorRows } from "@/lib/teamcolor/queries";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -56,6 +58,7 @@ async function load(nickname: string, type: number, count: number) {
       played,
       topPlayers,
       nowCards,
+      nowColors: await colorRows(colorIdsOf(nowCards.values())),
       divisionNames: new Map<number, string>(divRows.rows.map((r) => [r.id, r.name])),
       playerNames: new Map<number, string>(playerRows.rows.map((r) => [r.spid, r.name])),
       positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
@@ -113,7 +116,7 @@ const RES_CLASS = { 승: "rc-w", 무: "rc-d", 패: "rc-l" } as const;
 const FORM_COUNT = 5;
 
 function Record({ nickname, type, count, data }: { nickname: string; type: number; count: number; data: Loaded }) {
-  const { skipped, profile, divisions, played, divisionNames, topPlayers, nowCards, playerNames, positionNames } = data;
+  const { skipped, profile, divisions, played, divisionNames, topPlayers, nowCards, nowColors, playerNames, positionNames } = data;
   const sum = summarize(played);
   const shots = summarizeShots(played);
   const controller = mainController(played);
@@ -256,7 +259,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
                 <p className="mb-4 text-mute">
                   가장 최근 경기({formatMatchDate(now.to)})의 선발이에요. <Term name="포메이션" />은 선발 포지션으로 센 추정이에요(비공식): {now.formations[0]?.name}.
                 </p>
-                <Pitch starters={now.starters} name={name} positionNames={positionNames} cards={nowCards} formation={now.formations[0]?.name} />
+                <Pitch starters={now.starters} name={name} positionNames={positionNames} cards={nowCards} colorRows={nowColors} formation={now.formations[0]?.name} />
                 <LineupLinks now={now} positionNames={positionNames} />
               </div>
             </section>

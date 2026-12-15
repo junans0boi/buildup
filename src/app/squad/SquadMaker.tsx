@@ -11,7 +11,9 @@ import type { SquadCard } from "@/lib/squad/queries";
 import { blankSetup, coachPatch, enforce, planFor, sameTrain, setCount, setMax, TRAIN_MODES, TRAIT_DESC, unlock11, usedSlots, type Setup, type TrainMode } from "@/lib/squad/setup";
 import { communityHref, FORMATIONS, PAY_CAP, parseSquad, playersParam, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
 import { trainingSlots } from "@/lib/squad/training";
-import { cardOf } from "./actions";
+import { choose, colorIdsOf, effectsFor, judge } from "@/lib/teamcolor/active";
+import type { ColorRow } from "@/lib/teamcolor/real";
+import { cardOf, teamColorRows } from "./actions";
 import { PickModal } from "./PickModal";
 import { PlayerModal, type Patch, type Tab } from "./PlayerModal";
 import { Basis, helperOf, HelperNote, isPref, lcls, LvBadge, LvGrid, NO_MGR, ovrOf, PrefSeg, rankerOf, short, TraitIcon, useCached, useStored, type Member, type Pref } from "./ui";
@@ -24,6 +26,15 @@ const SHOW0 = { lv: true, pay: true, price: true, set: true, tr: true };
 const isShow = (v: unknown): v is typeof SHOW0 => !!v && typeof v === "object" && Object.keys(SHOW0).every((k) => typeof (v as Record<string, unknown>)[k] === "boolean");
 const isSel = (v: unknown): v is number | null => v === null || (Number.isInteger(v) && (v as number) >= 0);
 const BENCH = 7;
+/** 고른 소속·특성 팀컬러(0 끔, 없으면 기본). */
+type TcPick = { affiliation?: number; feature?: number };
+const isTcPick = (v: unknown): v is TcPick => !!v && typeof v === "object" && Object.values(v).every((x) => Number.isInteger(x));
+/** 팀컬러 표는 선발이 바뀔 때만 다시 받는다. key = 정렬한 id 목록. */
+const colorCache = new Map<string, Promise<ColorRow[]>>();
+const rowsOf = (key: string) => {
+  if (!colorCache.has(key)) colorCache.set(key, teamColorRows(key ? key.split(",").map(Number) : []).catch(() => []));
+  return colorCache.get(key)!;
+};
 
 interface Props { formation: string; players: (Placed | null)[]; cards: Record<number, SquadCard> }
 
@@ -63,6 +74,7 @@ function Maker(props: Props) {
   const [flash, setFlash] = useState("");
   const [show, setShow] = useStored("buildup.squad.show", SHOW0, isShow);
   const [pref, setPref] = useStored<Pref>("buildup.squad.pref", "pub", isPref);
+  const [tcPick, setTcPick] = useStored<TcPick>("buildup.squad.tc", {}, isTcPick);
   const [copied, setCopied] = useState(false);
   const [pop, setPop] = useState(false);
   const popRef = useRef<HTMLDivElement>(null);
@@ -100,7 +112,12 @@ function Maker(props: Props) {
   });
 
   const posOf = (i: number) => slots[i].pos;
-  const ovr = (i: number) => { const m = players[i]; return m ? ovrOf(cards[m.spid], m, posOf(i), show.tr) : null; };
+  // 팀컬러(17단계): 선발 카드의 소속·관계 팀컬러로 켜지는 단계를 센다
+  const colorKey = colorIdsOf(players.map((m) => (m ? cards[m.spid] : undefined))).sort((a, b) => a - b).join(",");
+  const colorRows = useCached(colorKey, rowsOf);
+  const judged = judge(players.flatMap((m) => (m ? [{ spid: m.spid, grade: m.lv, teamColors: cards[m.spid]?.teamColors ?? null }] : [])), new Map((colorRows ?? []).map((r) => [r.id, r])));
+  const choice = choose(judged, tcPick);
+  const ovr = (i: number) => { const m = players[i]; return m ? ovrOf(cards[m.spid], m, posOf(i), show.tr, effectsFor(cards[m.spid] ?? { teamColors: null }, m.lv, choice)) : null; };
   const payUsed = players.reduce((s, m) => s + (m ? cards[m.spid]?.ability?.pay ?? 0 : 0), 0);
   const left = PAY_CAP - payUsed;
   const empty = slots.map((s, i) => ({ s, i })).filter(({ i }) => !players[i]);
@@ -290,7 +307,26 @@ function Maker(props: Props) {
                   <small>구단가치 <span className="text-[12px]">선발 {placed.length}명</span></small>
                   <b>{placed.length - noPrice.length > 0 ? bigNum(value) : "-"} <span className="text-mute text-[15px]">BP</span></b>
                 </div>
-                <div><small>팀컬러</small><b className="!text-[17px] !font-bold">계산 준비 중</b> <Basis k="none" /></div>
+              </div>
+              <div className="mt-3 grid gap-1.5 text-[15px]" aria-label="팀컬러">
+                <p className="font-bold">팀컬러 {colorRows === null && colorKey && <span className="text-mute font-normal">불러오는 중…</span>}</p>
+                <label className="grid gap-1"><small className="text-mute">소속</small>
+                  <select className="min-h-11 rounded-md bg-stand2 border border-rule px-2" value={choice.affiliation?.id ?? 0} onChange={(e) => setTcPick((p) => ({ ...p, affiliation: Number(e.target.value) }))}>
+                    {judged.affiliation.map((a) => <option key={a.id} value={a.id}>{a.name} {a.effect.level}단계 ({a.count}명{a.next ? `, ${a.next}명이면 다음 단계` : ""})</option>)}
+                    <option value={0}>{judged.affiliation.length ? "끄기" : "3명 이상 겹치는 소속 없음"}</option>
+                  </select>
+                </label>
+                {judged.feature.length > 0 && (
+                  <label className="grid gap-1"><small className="text-mute">특성</small>
+                    <select className="min-h-11 rounded-md bg-stand2 border border-rule px-2" value={choice.feature?.id ?? 0} onChange={(e) => setTcPick((p) => ({ ...p, feature: Number(e.target.value) }))}>
+                      <option value={0}>끄기</option>
+                      {judged.feature.map((a) => <option key={a.id} value={a.id}>{a.name} {a.effect.level}단계 ({a.count}명)</option>)}
+                    </select>
+                  </label>
+                )}
+                <p className="text-mute">강화: {choice.enhance ? `${choice.enhance.name} ${choice.enhance.effect.level}단계 (${choice.enhance.minGrade}강 이상 ${choice.enhance.count}명)` : "없음"}</p>
+                {[choice.affiliation, choice.feature, choice.enhance].some(Boolean) && <p className="text-mute">켜진 팀컬러의 전체·세부 보너스를 그 팀컬러 선수 OVR에 넣었어요. 단일팀·단일국가는 세지 않아요.</p>}
+                {judged.unknown > 0 && <p className="text-mute">팀컬러를 아직 모르는 선수 {judged.unknown}명은 세지 않았어요.</p>}
               </div>
               {noPrice.length > 0 && (
                 <ul className="mt-2 text-[14px] text-mute space-y-0.5">

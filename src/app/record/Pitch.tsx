@@ -4,6 +4,8 @@ import { enhanceBonus } from "@/lib/player/ability";
 import type { PlayerLine } from "@/lib/nexon/record";
 import { ovrPos, placeStarters, squadLink } from "@/lib/record/lineup";
 import type { SquadCard } from "@/lib/squad/queries";
+import { choose, effectsFor, judge } from "@/lib/teamcolor/active";
+import { colorDelta, type ColorRow } from "@/lib/teamcolor/real";
 
 /** 포지션 번호 → 색 계열. 0 GK, 1~8 수비, 9~19 미드, 20~27 공격. */
 export const posClass = (p: number) => (p === 0 ? "gk" : p <= 8 ? "df" : p <= 19 ? "mf" : "fw");
@@ -15,15 +17,19 @@ const short = (n: string) => (n.length > 6 ? n.split(" ").slice(-1)[0] : n);
 
 /**
  * 선발 11명을 스쿼드메이커처럼 조명 경기장 위 카드로. 자리는 경기 기록의 실제 포지션 번호.
- * OVR은 데이터센터에 모은 카드의 그 자리 1강 OVR + 강화 보정. 모으지 않은 카드는 OVR을 비운다(지어내지 않음).
+ * OVR은 데이터센터에 모은 카드의 그 자리 1강 OVR + 강화 보정 + 켜지는 팀컬러(가장 높은 단계의 소속, 강화. 특성은 끔).
+ * 모으지 않은 카드는 OVR을 비운다(지어내지 않음). 적응도는 Open API에 없어 넣지 않는다.
  */
-export function Pitch({ starters, name, positionNames, cards, formation }: { starters: PlayerLine[]; name: (spId: number) => string; positionNames: Map<number, string>; cards: Map<number, SquadCard>; formation?: string }) {
+export function Pitch({ starters, name, positionNames, cards, formation, colorRows = new Map() }: { starters: PlayerLine[]; name: (spId: number) => string; positionNames: Map<number, string>; cards: Map<number, SquadCard>; formation?: string; colorRows?: Map<number, ColorRow> }) {
+  const choice = choose(judge(starters.map((s) => ({ spid: s.spId, grade: s.grade, teamColors: cards.get(s.spId)?.teamColors ?? null })), colorRows));
+  const colors = [choice.affiliation, choice.enhance].flatMap((a) => (a ? [`${a.name} ${a.effect.level}단계`] : []));
   const placed = placeStarters(starters).map((p) => {
     const posName = positionNames.get(p.position) ?? String(p.position);
     const c = cards.get(p.spId);
     const at = ovrPos(posName);
     const base = at ? c?.ability?.positionOvr[at] : undefined;
-    return { ...p, posName, at, card: c, ovr: base === undefined ? null : base + enhanceBonus(p.grade) };
+    const tc = at && c?.ability ? colorDelta(c.ability.stats, at, p.grade, effectsFor(c, p.grade, choice)) : 0;
+    return { ...p, posName, at, card: c, ovr: base === undefined ? null : base + enhanceBonus(p.grade) + tc };
   });
   const known = placed.filter((p) => p.ovr !== null);
   const avg = known.length ? (known.reduce((a, p) => a + p.ovr!, 0) / known.length).toFixed(1) : "-";
@@ -45,6 +51,7 @@ export function Pitch({ starters, name, positionNames, cards, formation }: { sta
         {formation && <div><dt>포메이션</dt><dd className="w">{formation}</dd></div>}
         <div><dt>평균 OVR</dt><dd>{avg}</dd></div>
         {pay !== null && <div><dt>급여</dt><dd className="w">{pay}</dd></div>}
+        {colors.length > 0 && <div><dt>팀컬러</dt><dd className="w">{colors.join(" · ")}</dd></div>}
       </dl>
       <ul className="rc-slots" aria-label="선발 배치, 위가 공격">
         {placed.map((p) => {
@@ -72,7 +79,7 @@ export function LineupLinks({ now, positionNames }: { now: { starters: PlayerLin
   return (
     <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
       {href ? <Link href={href} className="btn pri">이 선발을 스쿼드메이커에서 열기</Link> : <span className="text-mute">{formation ?? "이"} 포메이션은 스쿼드메이커에 없어 바로 열 수 없어요.</span>}
-      <span className="text-mute">OVR은 그 자리 OVR에 강화 보정을 더한 값이에요. 빌드업이 아직 능력치를 모으지 않은 카드는 OVR을 비워 둬요.</span>
+      <span className="text-mute">OVR은 그 자리 OVR에 강화 보정과 켜지는 팀컬러(가장 높은 단계의 소속 팀컬러와 강화 팀컬러) 보너스를 더한 값이에요. 적응도는 경기 기록에 없어 넣지 않았어요. 빌드업이 아직 능력치를 모으지 않은 카드는 OVR을 비워 둬요.</span>
     </p>
   );
 }

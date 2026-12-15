@@ -176,93 +176,37 @@ export interface Candidate {
   matchCount: number;
   /** 고른 지표의 랭커 값(점수 기준이면 경기당 점수) */
   value: number;
-  /** 주 팀컬러를 지키나. true 유지, false 깨짐(바꿀 선수는 가졌는데 후보는 없음), null 상관없음·모름. */
-  keepsColor: boolean | null;
 }
 
 /** 팀컬러 데이터: 카드별 팀컬러(데이터센터에서 아직 못 받았으면 null·없음). */
 export type ColorMap = Map<number, TeamColor[] | null>;
 
 /**
- * 선발이 가장 많이 공유하는 소속 팀컬러(클럽·국가 등, kind "belong"). 2명 미만이 가진 팀컬러는 주 팀컬러로 보지 않는다.
- * shortcut: 팀컬러 발동 인원·단계(넥슨 규칙)는 모른다. "가장 많이 겹치는 소속"으로만 본다. 규칙 데이터를 받으면 발동 단계로 바꾼다.
- */
-export function mainTeamColor(lineup: number[], colors: ColorMap): { id: number; name: string; count: number } | null {
-  const m = new Map<number, { id: number; name: string; count: number }>();
-  for (const spid of lineup) for (const t of colors.get(spid) ?? []) {
-    if (t.kind !== "belong") continue;
-    const e = m.get(t.id) ?? { id: t.id, name: t.name, count: 0 };
-    e.count++;
-    m.set(t.id, e);
-  }
-  const best = [...m.values()].sort((a, b) => b.count - a.count)[0];
-  return best && best.count >= 2 ? best : null;
-}
-const hasColor = (colors: ColorMap, spid: number, id: number) => colors.get(spid)?.some((t) => t.id === id) ?? null;
-
-/**
  * 대체 후보: 같은 포지션에서 랭커가 20경기를 채워 쓴 카드 중, 약했던 지표가 높은 순으로 MAX_CANDIDATES명.
  * 지금 선발에 있는 카드는 뺀다. 약했던 지표가 랭커 통계에 없으면(평점) 랭커 기록이 있는 다른 약한 지표를,
- * 그것도 없으면 선수 티어와 같은 포지션 점수(SCORE)를 쓴다. 선발의 주 팀컬러(mainTeamColor)를 지키는 후보를 앞에 둔다.
- * 금액대(강화)는 여기서 정하지 않는다: 시세는 고른 선수만 받으므로 화면에서 closestGrade로 찾는다.
+ * 그것도 없으면 선수 티어와 같은 포지션 점수(SCORE)를 쓴다.
+ * color(적용 소속 팀컬러, src/lib/teamcolor/active.ts)가 있으면 그 팀컬러 소속 카드만 본다(팀컬러를 모르는 카드도 뺀다).
+ * 강화·시세는 여기서 정하지 않는다: 화면에서 "지금 선수 실제 OVR 이상이 되는 최소 강화"(minGradeFor)의 시세만 받는다.
  * shortcut: 랭커 사용률은 Open API에 없어 "20경기를 채운 카드"를 "랭커가 쓰는 카드"로 본다(tier.ts와 같은 한계). 포지션은 번호가 같은 자리만 본다.
  */
-export function candidatesFor(check: PlayerCheck, rows: RankerRow[], lineup: number[], colors: ColorMap = new Map()): { by: { label: string; unit: Spec["unit"]; me: number | null; games: number }; color: { id: number; name: string; count: number } | null; list: Candidate[] } {
-  const color = mainTeamColor(lineup, colors);
-  const mine = color ? hasColor(colors, check.spId, color.id) : null;
-  // 주 팀컬러를 지키는 후보 먼저, 모르는 후보, 깨는 후보 순
-  const order = (c: Candidate) => (c.keepsColor === false ? 2 : c.keepsColor === null ? 1 : 0);
+export function candidatesFor(check: PlayerCheck, rows: RankerRow[], lineup: number[], colors: ColorMap = new Map(), color: { id: number } | null = null): { by: { label: string; unit: Spec["unit"]; me: number | null; games: number }; list: Candidate[] } {
   const weak = check.metrics.filter((m) => SPECS[m.key].rk && m.gap < 0).sort((a, b) => a.gap - b.gap)[0];
   const group = groupOf(check.position);
   const score = group ? SCORE[group] : null;
   const of = (r: RankerRow): number | null => (weak ? SPECS[weak.key].rk!([r.stats]) : score ? round1(score.of(r.stats)) : null);
   const list = rows
     .filter((r) => r.position === check.position && r.matchCount >= FULL_SAMPLE && !lineup.includes(r.spid))
+    .filter((r) => !color || (colors.get(r.spid)?.some((t) => t.id === color.id) ?? false))
     // 슛이 경기당 1개도 안 되는 카드의 결정력은 우연이 커서 뺀다
     .filter((r) => !(weak?.key === "finishing" && r.stats.shoot < 1))
     .flatMap((r) => {
       const value = of(r);
-      if (value === null || (weak && value <= weak.me)) return [];
-      const has = color ? hasColor(colors, r.spid, color.id) : null;
-      const keepsColor = has === true ? true : mine === true && has === false ? false : null;
-      return [{ spid: r.spid, position: r.position, matchCount: r.matchCount, value, keepsColor }];
+      return value === null || (weak && value <= weak.me) ? [] : [{ spid: r.spid, position: r.position, matchCount: r.matchCount, value }];
     })
-    .sort((a, b) => order(a) - order(b) || b.value - a.value)
+    .sort((a, b) => b.value - a.value)
     .slice(0, MAX_CANDIDATES);
   const by = weak ? { label: weak.label, unit: weak.unit, me: weak.me, games: weak.games } : { label: score ? `경기당 ${score.label}` : "", unit: "개" as const, me: null, games: 0 };
-  return { by, color, list };
-}
-
-/**
- * shortcut: 비공식 값. 바꿀 선수 시세의 ±PRICE_BAND 안을 "비슷한 금액대"로 본다.
- * 시세 요청 상한: 후보 한 장당 강화 MAX_PROBES번까지만 묻는다. "이 선수 바꾸기" 한 번에 최대 1 + MAX_CANDIDATES × MAX_PROBES = 13건
- * (price.ts MAX_KEYS 30 안, 하루 상한 500건 중). 넘으면 그때까지 받은 강화 중 가장 가까운 것을 쓴다. 요청이 모자라면 MAX_PROBES부터 줄인다.
- */
-export const PRICE_BAND = 0.3;
-export const MAX_PROBES = 4;
-export const MAX_GRADE = 13;
-export type Probe = { ask: number } | { grade: number; price: number; inBand: boolean } | { none: true };
-
-/**
- * 목표 금액(바꿀 선수의 지금 강화 시세)에 가장 가까운 후보 강화를 찾는다. 강화가 높을수록 비싸다고 보고 이분 탐색한다.
- * known: 이미 받은 이 후보의 강화별 시세(거래 없음은 null). 다음에 물을 강화가 있으면 { ask }, 끝났으면 결과.
- */
-export function closestGrade(target: number, known: Map<number, number | null>, start: number): Probe {
-  let lo = 1, hi = MAX_GRADE, g = Math.min(MAX_GRADE, Math.max(1, start)), asked = 0;
-  while (lo <= hi) {
-    if (!known.has(g)) {
-      if (asked < MAX_PROBES) return { ask: g };
-      break;
-    }
-    asked++;
-    const p = known.get(g);
-    if (p == null || p === target) break; // 거래가 없으면 더 찾지 않는다
-    if (p < target) lo = g + 1;
-    else hi = g - 1;
-    g = Math.floor((lo + hi) / 2);
-  }
-  const best = [...known].flatMap(([grade, price]) => (price == null ? [] : [{ grade, price }])).sort((a, b) => Math.abs(a.price - target) - Math.abs(b.price - target))[0];
-  return best ? { ...best, inBand: Math.abs(best.price - target) <= target * PRICE_BAND } : { none: true };
+  return { by, list };
 }
 
 /** 교체 말고 해 볼 수 있는 변화. 포지션 이동은 실제 기록이 있을 때만, 나머지는 일반적인 요령(비공식). */

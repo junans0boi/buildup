@@ -1,17 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { STAT_NAMES } from "../ovr";
-import { adaptBonus, byWeight, compareHref, parseCompare, rowOf, statAt, totalBonus } from "./compare";
+import type { ColorRow } from "../teamcolor/real";
+import type { StatName } from "../ovr";
+import { adaptBonus, byWeight, compareHref, NONE, parseCompare, rowOf, settingOf, slotStat, type SlotColors } from "./compare";
 
 describe("강화·적응도·팀컬러 가산", () => {
+  const rows = new Map<number, ColorRow>([
+    [1010, { id: 1010, name: "바이에른 뮌헨", category: "affiliation", type: "club", minGrade: null, levels: [{ need: 3, ovr: 1, stats: {} }, { need: 6, ovr: 3, stats: {} }, { need: 8, ovr: 3, stats: { "짧은 패스": 2 } }] }],
+    [10001, { id: 10001, name: "금빛 물결", category: "enhance", type: "grade", minGrade: 8, levels: [{ need: 5, ovr: 3, stats: {} }, { need: 8, ovr: 4, stats: {} }] }],
+  ]);
+  const tc = { aff: [1010, 3], feat: NONE, enh: [10001, 2] } as SlotColors;
   it("적응도는 단계당 +1, 1~5 밖은 잘라 낸다", () => {
     expect([1, 2, 5, 0, 9].map(adaptBonus)).toEqual([0, 1, 4, 0, 4]);
   });
-  it("9강(+17) + 적응도 5(+4) + 팀컬러 +2 = +23", () => {
-    expect(totalBonus({ lv: 9, adapt: 5, tc: 2 })).toBe(23);
-    expect(statAt(100, { lv: 9, adapt: 5, tc: 2 })).toBe(123);
+  it("9강 + 적응도 5 + 바이에른 3단계(+3, 짧은 패스 +2) + 금빛 2단계(+4)", () => {
+    const set = settingOf({ lv: 9, adapt: 5, tc }, rows);
+    expect(set.effects.map((e) => [e.id, e.level])).toEqual([[1010, 3], [10001, 2]]);
+    const stats = Object.fromEntries(STAT_NAMES.map((n) => [n, 100])) as Record<StatName, number>;
+    expect(slotStat(stats, "짧은 패스", set)).toBe(100 + 17 + 4 + 3 + 4 + 2);
+    expect(slotStat(stats, "속력", set)).toBe(128);
   });
-  it("1강·적응도 1·팀컬러 0은 그대로", () => {
-    expect(statAt(88, { lv: 1, adapt: 1, tc: 0 })).toBe(88);
+  it("강화 팀컬러는 카드 강화가 조건보다 낮으면 빠진다", () => {
+    expect(settingOf({ lv: 7, adapt: 1, tc }, rows).effects.map((e) => e.id)).toEqual([1010]);
   });
 });
 
@@ -42,10 +52,11 @@ describe("byWeight", () => {
 
 describe("parseCompare · compareHref", () => {
   it("카드별 값 읽기, 잘못된 값은 기본값", () => {
-    expect(parseCompare({ ids: "101,202,303,404", g: "9,x,14", a: "5,0", p: "LW,ZZ", t: "2" })).toEqual([
-      { spid: 101, lv: 9, adapt: 5, pos: "LW", tc: 2 },
-      { spid: 202, lv: 1, adapt: 1, pos: null, tc: 0 },
-      { spid: 303, lv: 1, adapt: 1, pos: null, tc: 0 },
+    const none = { aff: NONE, feat: NONE, enh: NONE };
+    expect(parseCompare({ ids: "101,202,303,404", g: "9,x,14", a: "5,0", p: "LW,ZZ", t: "1010.3_0.0_10001.2,2,1.9_x_" })).toEqual([
+      { spid: 101, lv: 9, adapt: 5, pos: "LW", tc: { aff: [1010, 3], feat: NONE, enh: [10001, 2] } },
+      { spid: 202, lv: 1, adapt: 1, pos: null, tc: none }, // 옛 주소의 전체 +N
+      { spid: 303, lv: 1, adapt: 1, pos: null, tc: none }, // 단계가 범위 밖
     ]);
   });
   it("중복·음수 spid는 버린다", () => {
@@ -53,9 +64,9 @@ describe("parseCompare · compareHref", () => {
     expect(parseCompare({})).toEqual([]);
   });
   it("왕복하면 같은 값, 기본값뿐인 항목은 생략", () => {
-    const slots = parseCompare({ ids: "101,202", g: "9,1", p: "LW,", t: "0,3" });
+    const slots = parseCompare({ ids: "101,202", g: "9,1", p: "LW,", t: "0.0_0.0_0.0,1010.2_0.0_0.0" });
     const href = compareHref(slots);
-    expect(href).toBe("/player/compare?ids=101,202&g=9,1&p=LW,&t=0,3");
+    expect(href).toBe("/player/compare?ids=101,202&g=9,1&p=LW,&t=0.0_0.0_0.0,1010.2_0.0_0.0");
     expect(parseCompare(Object.fromEntries(new URLSearchParams(href.split("?")[1])))).toEqual(slots);
     expect(compareHref([])).toBe("/player/compare");
   });

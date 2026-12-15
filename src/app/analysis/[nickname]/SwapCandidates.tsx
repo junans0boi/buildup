@@ -3,100 +3,110 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PlayerCard } from "@/components/PlayerCard";
-import { priceKey, PriceSource, usePrices, type PriceMap } from "@/components/Price";
-import { closestGrade, MAX_CANDIDATES, MAX_PROBES, PRICE_BAND, type Probe } from "@/lib/analysis/improve";
+import { priceKey, PriceSource, usePrices } from "@/components/Price";
+import type { TeamColor } from "@/lib/datacenter/parse";
 import { bp } from "@/lib/format";
-import { enhanceBonus } from "@/lib/player/ability";
+import type { OvrPosition, Stats } from "@/lib/ovr";
+import { compareHref, NONE, type ColorPick, type SlotColors } from "@/lib/player/compare";
 import { squadLink } from "@/lib/record/lineup";
+import { afterSwap, effectsFor, type Active, type Choice } from "@/lib/teamcolor/active";
+import { breakdown, MAX_ADAPT, minGradeFor, realOvr, type ColorRow, type Setting } from "@/lib/teamcolor/real";
+
+/** 켜진 효과 → 비교 화면 주소의 팀컬러. */
+const slotColors = (choice: Choice, s: Setting): SlotColors => {
+  const pick = (a: Active | null): ColorPick => {
+    const e = a && s.effects.find((x) => x.id === a.id);
+    return e ? [e.id, e.level] : NONE;
+  };
+  return { aff: pick(choice.affiliation), feat: pick(choice.feature), enh: pick(choice.enhance) };
+};
 
 export interface SwapCard {
   spid: number;
   name: string;
-  /** 그 자리 1강 OVR. 데이터센터에 없으면 null. */
+  /** 1강 세부 능력치. 데이터센터에 없으면 null. */
+  stats: Stats | null;
+  /** 그 자리 1강 OVR(툴팁용) */
   ovr1: number | null;
   pay: number | null;
+  teamColors: TeamColor[] | null;
   season?: { name: string | null; img: string | null };
   /** 지표 줄(예: "패스 성공률 96.7% (랭커 20경기 평균, …)") */
   note: string;
-  keepsColor: boolean | null;
 }
 
 /**
- * 대체 후보와 금액대. "이 선수 바꾸기"를 눌러야 바꿀 선수의 지금 강화 시세와, 후보마다 그 금액에 가까운 강화를 찾는 시세만 받는다.
- * 후보 전체·전 강화를 한꺼번에 받지 않는다(요청 상한은 improve.ts MAX_PROBES).
+ * 대체 후보(PLAN 17단계 4): 후보마다 "지금 선수 실제 OVR 이상이 되는 최소 강화"(새 카드는 적응도 1)를 계산하고,
+ * 그 강화 시세와 지금 선수 시세만 바로 받는다(바꿀 선수 1건 + 후보 최대 3건).
  */
-export function SwapCandidates({ player, pos, color, cards, lineup, formation, positionNames }: {
-  player: { spid: number; grade: number; name: string };
-  pos: string;
-  color: { name: string } | null;
+export function SwapCandidates({ player, pos, choice, colorRow, cards, lineup, formation, positionNames }: {
+  player: { spid: number; grade: number; name: string; stats: Stats | null; ovr1: number | null; teamColors: TeamColor[] | null };
+  pos: OvrPosition | null;
+  choice: Choice;
+  /** 적용 소속 팀컬러 표(교체 뒤 인원·단계 표시용) */
+  colorRow: ColorRow | null;
   cards: SwapCard[];
   lineup: { spId: number; position: number; grade: number }[];
   formation?: string;
   positionNames: Record<number, string>;
 }) {
-  const [on, setOn] = useState(false);
-  const [keys, setKeys] = useState<[number, number][]>([]);
-  const prices = usePrices(keys);
-  const settled = (spid: number, g: number) => {
-    const v = prices[priceKey(spid, g)];
-    return v && !(v.price === null && v.wait) ? v : undefined;
-  };
-  const mine = on ? settled(player.spid, player.grade) : undefined;
-  const target = mine?.price ?? null;
-  const probes = new Map<number, Probe>(target === null ? [] : cards.map((c) => [c.spid, closestGrade(target, knownOf(prices, c.spid, settled), player.grade)]));
-  // 새로 물을 강화가 생기면 키에 더한다(렌더 중 상태 갱신: 키가 늘 때만이라 한 번씩 멈춘다)
-  const want: [number, number][] = on ? [[player.spid, player.grade], ...cards.flatMap((c) => { const p = probes.get(c.spid); return p && "ask" in p ? [[c.spid, p.ask] as [number, number]] : []; })] : [];
-  const fresh = want.filter(([s, g]) => !keys.some(([a, b]) => a === s && b === g));
-  if (fresh.length) setKeys([...keys, ...fresh]);
+  const [adapt, setAdapt] = useState(1);
+  const now: Setting = { lv: player.grade, adapt, effects: effectsFor(player, player.grade, choice) };
+  const target = pos && player.stats ? realOvr(player.stats, pos, now) : null;
+  const found = cards.map((c) => {
+    const at = (lv: number): Setting => ({ lv, adapt: 1, effects: effectsFor(c, lv, choice) });
+    const mg = target !== null && c.stats && pos ? minGradeFor(c.stats, pos, target, at) : null;
+    return { c, mg, setting: mg ? at(mg.lv) : null };
+  });
+  const prices = usePrices([[player.spid, player.grade], ...found.flatMap(({ c, mg }) => (mg ? [[c.spid, mg.lv] as [number, number]] : []))]);
+  const mine = prices[priceKey(player.spid, player.grade)];
 
   return (
     <div className="mt-3">
-      {!on ? (
-        <button type="button" className="btn pri min-h-11" onClick={() => setOn(true)}>이 선수 바꾸기: 비슷한 금액대 강화 찾기</button>
-      ) : (
-        <p role="status">
-          {player.name} {player.grade}강 시세{" "}
-          {!mine ? <span className="text-mute">받는 중…</span> : mine.price === null ? <span className="text-mute">{mine.reason} 금액대를 맞추지 못해요.</span> : <b className="num">{bp(mine.price)}</b>}
-          {target !== null && <span className="text-mute"> · 후보는 이 금액 ±{PRICE_BAND * 100}%에 가장 가까운 강화로 보여 드려요.</span>}
-        </p>
-      )}
+      <p>
+        {player.name} {player.grade}강 실제 OVR{" "}
+        {target === null ? <span className="text-mute">계산할 수 없어요(능력치 미수집).</span> : <b className="num" title={breakdown(player.ovr1, now)}>{target}</b>}
+        {" · "}
+        <label>적응도{" "}
+          <select className="min-h-11" value={adapt} onChange={(e) => setAdapt(Number(e.target.value))}>
+            {Array.from({ length: MAX_ADAPT }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+          </select>
+        </label>
+        {" · 시세 "}{!mine || (mine.price === null && mine.wait) ? <span className="text-mute">받는 중…</span> : mine.price === null ? <span className="text-mute">{mine.reason}</span> : <b className="num">{bp(mine.price)}</b>}
+      </p>
+      <p className="text-mute">후보는 새로 사는 카드라 적응도 1로, 이 실제 OVR 이상이 되는 가장 낮은 강화를 보여 드려요. 숫자에 마우스를 올리면 내역이 보여요.</p>
       <ul className="mt-3 grid sm:grid-cols-3 gap-x-4 gap-y-6">
-        {cards.map((c) => {
-          const p = probes.get(c.spid);
-          const found = p && "grade" in p ? p : null;
-          const lv = found?.grade ?? 1;
-          const href = found ? squadLink(formation, lineup.map((x) => (x.spId === player.spid ? { ...x, spId: c.spid, grade: lv } : x)), (n) => positionNames[n] ?? "") : null;
+        {found.map(({ c, mg, setting }) => {
+          const lv = mg?.lv ?? 1;
+          const p = mg ? prices[priceKey(c.spid, mg.lv)] : undefined;
+          const diff = p?.price != null && mine?.price != null ? p.price - mine.price : null;
+          const after = choice.affiliation && colorRow ? afterSwap(choice.affiliation, colorRow, player, c) : null;
+          const href = squadLink(formation, lineup.map((x) => (x.spId === player.spid ? { ...x, spId: c.spid, grade: lv } : x)), (n) => positionNames[n] ?? "");
           return (
             <li key={c.spid} className="pt-4 space-y-2">
-              <PlayerCard size="sm" spid={c.spid} name={c.name} pos={pos} ovr={c.ovr1 === null ? 0 : c.ovr1 + enhanceBonus(lv)} lv={lv} pay={c.pay} season={c.season} href={`/player/${c.spid}`} className={c.ovr1 === null ? "rc-noovr" : ""} />
+              <PlayerCard size="sm" spid={c.spid} name={c.name} pos={pos ?? "-"} ovr={mg?.ovr ?? 0} lv={lv} pay={c.pay} season={c.season} href={`/player/${c.spid}`} className={mg ? "" : "rc-noovr"} />
               <p>{c.note}</p>
-              <Link href={`/player/compare?ids=${player.spid},${c.spid}&g=${player.grade},${lv}&p=${pos},${pos}`} className="underline underline-offset-4 text-amber">지금 선수와 비교</Link>
-              {color && <p className={c.keepsColor === false ? "text-warn font-bold" : "text-mute"}>{c.keepsColor === true ? `팀컬러 유지: ${color.name}` : c.keepsColor === false ? `팀컬러 깨짐: ${color.name} 소속이 아니에요` : `팀컬러(${color.name}) 정보 없음`}</p>}
-              {on && (
-                <p role="status">
-                  {!p || "ask" in p ? <span className="text-mute">{target === null && mine ? "" : "알맞은 강화를 찾는 중…"}</span>
-                    : "none" in p ? <span className="text-mute">거래된 시세가 없어 금액대를 맞추지 못했어요.</span>
-                    : <><b>{p.grade}강 약 <span className="num">{bp(p.price)}</span></b>{!p.inBand && <span className="text-warn"> (±{PRICE_BAND * 100}% 안 강화 없음, 가장 가까운 값)</span>}</>}
+              {target === null ? null : !mg ? (
+                <p className="text-mute">{c.stats ? `13강으로도 ${target}에 못 미쳐요.` : "능력치를 아직 모아서 계산할 수 없어요."}</p>
+              ) : (
+                <p><b>{mg.lv}강</b>에서 실제 OVR <b className="num" title={breakdown(c.ovr1, setting!)}>{mg.ovr}</b>
+                  {" · "}{!p || (p.price === null && p.wait) ? <span className="text-mute">시세 받는 중…</span> : p.price === null ? <span className="text-mute">{p.reason}</span>
+                    : <><b className="num">{bp(p.price)}</b>{diff !== null && <span className={diff > 0 ? "text-warn" : "text-amber"}> (지금 선수보다 {diff > 0 ? "+" : "−"}{bp(Math.abs(diff))})</span>}</>}
                 </p>
               )}
-              {found && (href ? <Link href={href} className="btn ghost min-h-11">{found.grade}강으로 스쿼드메이커에서 열기</Link> : <p className="text-mute">{formation ?? "이"} 포메이션은 스쿼드메이커에 없어 바로 열 수 없어요.</p>)}
+              {after && choice.affiliation && (
+                <p className={after.level < choice.affiliation.effect.level ? "text-warn font-bold" : "text-mute"}>
+                  교체 뒤 {choice.affiliation.name} {after.count}명 {after.level ? `${after.level}단계` : "꺼짐"}
+                  {after.level < choice.affiliation.effect.level ? `(지금 ${choice.affiliation.effect.level}단계에서 내려가요)` : after.level > choice.affiliation.effect.level ? "(올라가요)" : "(유지)"}
+                </p>
+              )}
+              <Link href={compareHref([{ spid: player.spid, lv: player.grade, adapt, pos, tc: slotColors(choice, now) }, { spid: c.spid, lv, adapt: 1, pos, tc: slotColors(choice, setting ?? { lv, adapt: 1, effects: [] }) }])} className="underline underline-offset-4 text-amber">지금 선수와 비교</Link>
+              {mg && (href ? <Link href={href} className="btn ghost min-h-11">{lv}강으로 스쿼드메이커에서 열기</Link> : <p className="text-mute">{formation ?? "이"} 포메이션은 스쿼드메이커에 없어 바로 열 수 없어요.</p>)}
             </li>
           );
         })}
       </ul>
-      {on && <PriceSource views={Object.values(prices)} className="mt-3 text-mute" />}
-      {!on && <p className="mt-2 text-mute">누르면 {player.name}의 지금 강화 시세 1건과 후보마다 강화 시세를 최대 {MAX_PROBES}건(후보 {Math.min(cards.length, MAX_CANDIDATES)}명) 받아요.</p>}
+      <PriceSource views={Object.values(prices)} className="mt-3 text-mute" />
     </div>
   );
-}
-
-function knownOf(prices: PriceMap, spid: number, settled: (spid: number, g: number) => PriceMap[string] | undefined) {
-  const m = new Map<number, number | null>();
-  for (const k of Object.keys(prices)) {
-    const [s, g] = k.split(".").map(Number);
-    if (s !== spid) continue;
-    const v = settled(s, g);
-    if (v) m.set(g, v.price);
-  }
-  return m;
 }

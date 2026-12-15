@@ -1,4 +1,5 @@
 import { createPool } from "@/db/pool";
+import type { TeamColor } from "../datacenter/parse";
 import type { RankerStats } from "@/lib/nexon/ranker";
 import type { StatName } from "@/lib/ovr";
 import { buildSearchQuery, type SearchParams } from "./search";
@@ -65,13 +66,13 @@ export const getPlayer = (spid: number) =>
 export const getCompareCards = (spids: number[]) =>
   withPool(async (query) => {
     const rows = (await query(
-      `${SELECT.replace(" from ", ", d.stats, d.position, d.position_ovr, d.pay, d.height, d.weight, d.foot, d.foot_left, d.foot_right, d.traits, d.collected_at from ")}
+      `${SELECT.replace(" from ", ", d.stats, d.position, d.position_ovr, d.pay, d.height, d.weight, d.foot, d.foot_left, d.foot_right, d.traits, d.collected_at, d.team_colors from ")}
        left join datacenter_player d on d.spid = p.spid where p.spid = any($1::int[])`,
       [spids],
     )).rows;
     return spids.flatMap((id) => {
       const r = rows.find((x) => Number(x.spid) === id);
-      return r ? [{ player: toRow(r), ability: r.stats ? toAbility(r) : null }] : [];
+      return r ? [{ player: toRow(r), ability: r.stats ? toAbility(r) : null, teamColors: (r.team_colors as TeamColor[] | null) ?? null }] : [];
     });
   });
 

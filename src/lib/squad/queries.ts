@@ -1,4 +1,5 @@
 import { withPool, type Ability } from "../player/queries";
+import type { TeamColor } from "../datacenter/parse";
 
 export interface SquadCard {
   spid: number;
@@ -7,6 +8,8 @@ export interface SquadCard {
   classImg: string | null;
   /** 데이터센터에서 아직 모으지 않은 카드면 null. */
   ability: Pick<Ability, "stats" | "position" | "positionOvr" | "pay" | "traits"> | null;
+  /** 카드가 속한 소속·관계 팀컬러. 데이터센터에서 아직 못 받았으면 null. */
+  teamColors: TeamColor[] | null;
 }
 
 /** 스쿼드에 놓인 카드들. 없는 spid는 빠진다. */
@@ -15,7 +18,7 @@ export const squadCards = (spids: number[]) =>
     ? Promise.resolve(new Map<number, SquadCard>())
     : withPool(async (query) => {
         const rows = (await query(
-          `select p.spid, p.name, c.name as class_name, c.img as class_img, d.spid is not null as has, d.stats, d.position, d.position_ovr, d.pay, d.traits
+          `select p.spid, p.name, c.name as class_name, c.img as class_img, d.spid is not null as has, d.stats, d.position, d.position_ovr, d.pay, d.traits, d.team_colors
            from meta_player p left join meta_class c on c.id = p.class_id left join datacenter_player d on d.spid = p.spid where p.spid = any($1)`,
           [spids],
         )).rows;
@@ -25,6 +28,7 @@ export const squadCards = (spids: number[]) =>
             stats: r.stats as Ability["stats"], position: (r.position as string | null) ?? null, positionOvr: (r.position_ovr as Record<string, number> | null) ?? {},
             pay: (r.pay as number | null) ?? null, traits: (r.traits as string[] | null) ?? [],
           } : null,
+          teamColors: (r.team_colors as TeamColor[] | null) ?? null,
         } satisfies SquadCard]));
       });
 
