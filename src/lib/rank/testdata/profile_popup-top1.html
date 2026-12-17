@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta charset="utf-8" />
+    <title>EA SPORTS FC ONLINE</title>
+    <meta name="viewport" content="width=1200" />
+    <meta name="robots" content="index,follow" />
+    <meta name="description" content="EA SPORTS FC ONLINE - NEXON Korea" />
+    <meta name="author" content="NEXON Korea" />
+    <meta name="keywords" content="NEXON, 넥슨, NEXON Korea, 넥슨코리아, FC ONLINE, FC 온라인, FC, EA, EA Sports, 스포츠" />
+
+    <meta property="og:title" content="EA SPORTS FC ONLINE" />
+    <meta property="og:description" content="준비는 끝났다. 우리는 새로운 경기를 지배할 것이다." />
+    <meta property="og:image" content="https://ssl.nexon.com/s2/game/fo4/obt/banner_facebook.jpg">
+    <meta property="og:url" content="http://fconline.nexon.com/profile/squad/popup/32165766">
+
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="EA SPORTS FC ONLINE">
+    <meta name="twitter:url" content="http://fconline.nexon.com/profile/squad/popup/32165766">
+    <meta name="twitter:image" content="https://ssl.nexon.com/s2/game/fo4/obt/mobile_180.png">
+    <meta name="twitter:description" content="EA SPORTS FC ONLINE">
+
+    <link rel="shortcut Icon" href="https://ssl.nexon.com/s2/game/fc/online/common/favicon.ico" type="image/x-icon" />
+    <link rel="icon" href="https://ssl.nexon.com/s2/game/fc/online/common/favicon.ico" type="image/x-icon" />
+    <link rel="canonical" href="https://fconline.nexon.com/main/index">
+
+    <script type="text/javascript" src="https://js.nexon.com/s1/global/ngb_head.js"></script>
+
+    <script src="https://js.nexon.com/s1/fc/online/common/ga.js"></script>
+    <script src="https://js.nexon.com/s1/fc/online/common/gtm.js"></script>
+    <script src="https://js.nexon.com/s1/fc/online/library/jquery.min.js"></script>
+    <script src="https://js.nexon.com/s1/fc/online/library/TweenMax.min.js"></script>
+    <!--[if lte IE 10]>
+    <script>location.href = "https://fconline.nexon.com/common/ie9"</script>
+    <![endif]-->
+    <script src="https://js.nexon.com/s1/fc/online/obt/fObject.min.js"></script>
+    <script src="https://js.nexon.com/s1/fc/online/obt/fo4.min.js"></script>
+
+    <script type="text/javascript" src="https://js.nexon.com/s1/p2/ps.min.js" charset="utf-8" data-name="PS" data-ngm="true" data-nxlogin="true"></script>
+    <script type="text/javascript" src="https://js.nexon.com/s1/global/ngb_activex.js"></script>
+
+    <link rel="stylesheet" type="text/css" href="https://js.nexon.com/s3/fc/online/obt/fonts_ssl.css" media="all" />
+    <link rel="stylesheet" type="text/css" href="https://js.nexon.com/s3/fc/online/obt/fo4_ssl.css" media="all" />
+    <link rel="stylesheet" type="text/css" href="https://js.nexon.com/s3/fc/online/obt/seasons_ssl.css?2026121716" media="all" />
+
+    
+    <script src="/Scripts/profile/profile.js?t=2026-12-17 16:12"></script>
+<script src="https://js.nexon.com/s1/fc/online/library/jquery-ui.js"></script>
+<script src="/Scripts/datacenter/datacenter.js?202612171612"></script>
+<script src="/Scripts/squad/squad.ui.js?202612171612"></script>
+
+
+    <script type="text/javascript">
+        $(function () {
+            SquadProfile.SetSquadInfo("1", "3", "32165766", "036756b7961170ed3ca690ea");
+
+            $(".squadmanage a").eq(3).addClass("rep");
+            squad.viewstart();
+        });
+
+        function SetSquad(type, value) {
+
+            $("#hid" + type).val(value);
+            var SquadType = $("#hidSquadType").val();
+            var Squad = $("#hidSquad").val();
+
+            $(".rep").removeClass("rep");
+           
+
+            if (SquadType == "1") {
+                $(".squadmanage a").eq("3").addClass("rep");                
+
+                if(Squad == "3")
+                {
+                    $(".squadmanage a").eq(0).addClass("rep");
+                }
+            }
+            else
+            {
+                $(".squadmanage a").eq("3").removeClass("rep");
+            }
+
+            
+            $(".profile_squad_content .cover").show();
+            $("#divSquadInfoArea").show();
+            $(".profile_squad_content .fail").hide();
+            $(".squadmaker-mysquad .loading").show();
+            
+            SquadProfile.SetSquadInfo(SquadType, Squad, "32165766", "036756b7961170ed3ca690ea");
+        }
+    </script>
+
+    <!-- Global site tag (gtag.js) - Google Ads: 827351135 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-827351135"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'AW-827351135');
+
+    </script>
+    <!-- Meta Pixel Code -->
+    <script>
+        !function (f, b, e, v, n, t, s) {
+            if (f.fbq) return; n = f.fbq = function () {
+                n.callMethod ?
+                    n.callMethod.apply(n, arguments) : n.queue.push(arguments)
+            };
+            if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
+            n.queue = []; t = b.createElement(e); t.async = !0;
+            t.src = v; s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s)
+        }(window, document, 'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '206019630920174');
+        fbq('track', 'PageView');
+    </script>
+    <noscript>
+        <img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=206019630920174&ev=PageView&noscript=1" />
+    </noscript>
+    <!-- End Meta Pixel Code -->
+    <script>
+        const envtype = "https://fco.dn.nexoncdn.co.kr";
+    </script>
+</head>
+<body>
+    <script type="text/javascript" src="https://js.nexon.com/s1/global/ngb_bodystart.js" charset="euc-kr"></script>
+
+    <div id="wrapper" class="popup profile_window">
+
+        <!-- MAIN -->
+        
+
+
+<div id="profilePop" class="layer_popup layer_profile_window" style="min-height:1500px;">
+    <input name="__RequestVerificationToken" type="hidden" value="aGYWiYbUphmYw7PaUcReb40B7qEOYgX_oRrNPt-UOERdcN6ApLW8ytRCW4kl7bmtvyjl-AFuxci4Vgd9rM94r1tLTdk1" />
+    <input type="hidden" id="hidSquadType" value="1" />
+    <input type="hidden" id="hidSquad" value="3" />
+    <input type="hidden" id="guestsn" value="822708665" />
+    <input type="hidden" id="hidFormation" value="" />
+    <div class="layer_content">
+        <div class="wrap">
+            
+
+
+
+<script type="text/javascript" src="/Scripts/profile/common.js?t=2026-12-17 16:12"></script>
+
+<div class="header">
+    <div class="coach_info">
+        <div class="name">
+            <span class="lv"><span class="gage" style="width:89%"></span><span class="txt">5225</span></span>
+            <a href="#" class="btn_profile_link">
+                <span class="coach">KT세비어</span>님의 프로필
+            </a>
+        </div>
+        <div class="info">
+            <div class="squad">
+                <span class="txt">스쿼드 저장 수</span>
+                <span class="num">618</span>
+            </div>
+            <div class="visit">
+                <span class="txt">방문자 수</span>
+                <span class="num">95,492(오늘 194)</span>
+            </div>
+            <div class="type">
+                <span class="txt">패드 유저</span>
+            </div>
+        </div>
+        <div class="rank">
+            <div class="img"><img src="https://ssl.nexon.com/s2/game/fo4/obt/rank/large/update_2026/ico_rank0.png" alt=""></div>
+                <div class="rank_num">1</div>
+        </div>
+        <div class="crest">
+            <div class="img">
+                    <img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/crests/light/medium/l130572.png" alt="">
+            </div>
+        </div>
+        <div class="club_flag">
+            <!-- class: type_1 ~ type_15 -->
+            
+        </div>
+    </div>
+    <div class="tab_list large">
+        <ul>
+            <li class="tab5 active"><a href="/profile/squad/popup/32165766">스쿼드</a></li>
+            <li class="tab5 "><a href="/profile/stat/popup/32165766">경기 기록</a></li>
+            <li class="tab5 "><a href="/profile/community/popup/32165766">커뮤니티</a></li>
+            <li class="tab5 "><a href="/profile/guestbook/popup/32165766">방명록</a></li>
+            <li class="tab5 "><a href="/profile/owner/popup/32165766">구단주 정보</a></li>
+        </ul>
+    </div>
+<div class="btn_area">
+
+</div>
+</div>
+
+<script>
+    function InviteUserClub(obj, cSns) {
+
+        $(obj).attr("onclick", "retrun false");
+
+        var strInviteSns = "";
+        if ($.trim(cSns) != '') {
+            strInviteSns = "[" + cSns + "]";
+        }
+
+        $.ajax({
+            url: "/Club/SetInvite",
+            dataType: "json",
+            data: {
+                strInviteSns: strInviteSns,
+                __RequestVerificationToken: $("input[name=__RequestVerificationToken]").val()
+            },
+            type: "POST",
+            complete: function () {
+                $(obj).attr("onclick", "InviteUserClub(this," + cSns + ");");
+            },
+            success: function (data) {
+                if (data.resultCode == 0) {
+                    alert("초대장이 발송되었습니다.");
+                }
+                else if (data.resultCode == -999) { alert('에러가 발생하였습니다.'); }
+                else {
+                    alert(data.message);
+                }
+            },
+            error: function (xhr, status, exception) {
+                alert('에러가 발생하였습니다..');
+            }
+        });
+    }
+</script>
+            <div class="content_main">
+
+                <div class="profile_squad_content">
+                    <div class="header">
+                        <div class="select_team">
+                            <div class="selector_wrap">
+                                <a href="#" class="league">대표팀</a>
+                                <div class="league_list selector_list">
+                                    <ul>
+                                        <li><a href="javascript:;" onclick="SetSquad('SquadType', 1);" class="league_item selector_item"><span>대표팀</span></a></li>
+                                        <li><a href="javascript:;" onclick="SetSquad('SquadType', 0);" class="league_item selector_item"><span>클럽팀</span></a></li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="selector_wrap squadmanage">
+                                <a href="#" class="squad rep">C 스쿼드</a>
+                                <div class="squad_list selector_list">
+                                    <ul>
+                                        <li><a href="javascript:;" onclick="SetSquad('Squad', 1);" class="squad_item selector_item"><span>A 스쿼드</span></a></li>
+                                        <li><a href="javascript:;" onclick="SetSquad('Squad', 2);" class="squad_item selector_item"><span>B 스쿼드</span></a></li>
+                                        <li><a href="javascript:;" onclick="SetSquad('Squad', 3);" class="squad_item selector_item"><span>C 스쿼드</span></a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <a href="/datacenter/squadmaker" target="_blank" class="btn_link_squadmaker">스쿼드메이커 바로가기<div class="ico ico_squad_op"></div></a>
+                        <a href="javascript:;" onclick="$('#saveSquad').show();" class="btn_save_squad">현재 스쿼드 보관함에 저장<div class="ico ico_profile_download"></div></a>
+                    </div>
+                    <div class="content">
+                        <div class="squad view">
+
+                            <!-- 스쿼드 메이커 -->
+                            <div class="squad__wrap">
+
+                                <div class="cover">
+                                    <div class="loading">
+                                        <div class="wrap_loading">
+                                            <span class="ico ico_load_dot1"></span>
+                                            <span class="ico ico_load_dot2"></span>
+                                            <span class="ico ico_load_dot3"></span>
+                                            <span class="ico ico_load_dot4"></span>
+                                        </div>
+                                        <p class="txt">
+                                            스쿼드를 불러오는 중입니다.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="fail" style="display:none;">
+                                    <p class="alert_txt">
+                                        스쿼드를 불러오지 못했습니다.<br>
+                                        다시 한번 시도해주시거나 잠시 뒤 이용바랍니다.
+                                    </p>
+                                    <div class="btn_area">
+                                        <a href="#" class="btn_retry" id="btnRetrySquad">다시 시도</a>
+                                    </div>
+                                </div>
+
+                                <div id="divSquadInfoArea">
+
+                                    <div class="squad__info-panel">
+                                        <div class="squad__info-panel__pay">
+                                            <div class="tit">총 급여</div>
+                                            <div class="content">
+                                                <p class="txt"><strong>0</strong>/315</p>
+                                            </div>
+                                        </div>
+                                        <div class="squad__info-panel__price">
+                                            <div class="tit">교체 포함 선수 가치 총합 (교체 미포함)</div>
+                                            <div class="content">
+                                                <p class="txt"><strong>0</strong></p>
+                                                <p class="sum_main"><strong>0</strong></p>
+                                            </div>
+                                        </div>
+                                        <div class="squad__info-panel__ovr">
+                                            <div class="tit">평균 능력치 (최대 170 OVR 기준)</div>
+                                            <div class="content">
+                                                <div class="value_wrap fw">
+                                                    <div class="tit">FW</div>
+                                                    <div class="gage"><span style="width:30%"></span></div>
+                                                    <div class="value">120</div>
+                                                </div>
+                                                <div class="value_wrap mf">
+                                                    <div class="tit">MF</div>
+                                                    <div class="gage"><span style="width:30%"></span></div>
+                                                    <div class="value">120</div>
+                                                </div>
+                                                <div class="value_wrap df">
+                                                    <div class="tit">DF</div>
+                                                    <div class="gage"><span style="width:30%"></span></div>
+                                                    <div class="value">120</div>
+                                                </div>
+                                                <div class="value_total_avr">120</div>
+                                            </div>
+                                        </div>
+                                        <div class="squad__info-panel__players">
+                                            <div class="tit">선수 인원 (명)</div>
+                                            <div class="content">
+                                                <p class="txt"><strong>0</strong></p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+
+
+                                    <div class="squad__maker-content">
+
+                                        <!-- squad-html -->
+                                        <div id="squadMaker" class="squadmaker">
+                                            <div style="display:none"><a href="#" class="adaptability-selector__current-value" data-value="5">적응도 +5</a></div>
+                                            <div class="squadmaker-wrap squad__wrap">
+                                                <div class="cover">
+                                                    <div class="loading">
+                                                        <div class="wrap_loading">
+                                                            <span class="ico ico_load_dot1"></span>
+                                                            <span class="ico ico_load_dot2"></span>
+                                                            <span class="ico ico_load_dot3"></span>
+                                                            <span class="ico ico_load_dot4"></span>
+                                                        </div>
+                                                        <p class="txt">
+                                                            스쿼드를 불러오는 중입니다.
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div class="squadmaker-view">
+                                                    <div class="squadmaker-view__wrap">
+                                                        <div class="squadmaker-view__field f4312">
+                                                            <div class="player" id="formationPlayer1">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                            <div class="player" id="formationPlayer2">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                            <div class="player" id="formationPlayer3">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                            <div class="player" id="formationPlayer4">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                            <div class="player" id="formationPlayer5">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                            <div class="player" id="formationPlayer6">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                            <div class="player" id="formationPlayer7">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                            <div class="player" id="formationPlayer8">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+
+                                                            <div class="player" id="formationPlayer9">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+
+                                                            <div class="player" id="formationPlayer10">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                            <div class="player" id="formationPlayer11">
+                                                                <span class="empty">
+                                                                    <span class="info">
+                                                                        <span class="back"></span>
+                                                                        <span class="position">RB</span>
+                                                                    </span>
+                                                                    <span class="price_wrap">
+                                                                        <span class="price">BP</span>
+                                                                    </span>
+                                                                    <span class="animate">
+                                                                        <em></em>
+                                                                        <em></em>
+                                                                    </span>
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="squadmaker-view__zone">
+                                                            <span class="gk"></span>
+                                                            <span class="sw"></span>
+                                                            <span class="rwb"></span>
+                                                            <span class="rb"></span>
+                                                            <span class="rcb"></span>
+                                                            <span class="cb"></span>
+                                                            <span class="lcb"></span>
+                                                            <span class="lb"></span>
+                                                            <span class="lwb"></span>
+                                                            <span class="rdm"></span>
+                                                            <span class="cdm"></span>
+                                                            <span class="ldm"></span>
+                                                            <span class="rm"></span>
+                                                            <span class="rcm"></span>
+                                                            <span class="cm"></span>
+                                                            <span class="lcm"></span>
+                                                            <span class="lm"></span>
+                                                            <span class="ram"></span>
+                                                            <span class="cam"></span>
+                                                            <span class="lam"></span>
+                                                            <span class="rf"></span>
+                                                            <span class="cf"></span>
+                                                            <span class="lf"></span>
+                                                            <span class="rw"></span>
+                                                            <span class="rs"></span>
+                                                            <span class="st"></span>
+                                                            <span class="ls"></span>
+                                                            <span class="lw"></span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="squadmaker-view__aside">
+                                                        <div class="total-player__info">
+                                                            평균 정보  :  <span class="age">0세</span>  <em>|</em>  <span class="height">0cm</span>  <em>|</em>  <span class="weight">0kg</span>
+                                                        </div>
+                                                    </div>
+                                                    <!-- 미페추가 -->
+                                                    <div class="form_wrap">
+                                                        <input type="checkbox" id="checkboxBg" name="checkbox">
+                                                        <label for="checkboxBg" class="btn_bg_hidden"><span></span>카드 배경 숨기기</label>
+                                                    </div>
+                                                    <!-- //미페추가 -->
+                                                </div>
+
+                                                <div class="squadmaker-aside">
+                                                    <div class="squadmaker-aside__side-wrap">
+                                                        <div class="squadmaker-aside__coach">
+
+                                                            <div class="btn_selected">
+                                                                <a href="#" class="btn_default" style="display: none"><span class="hidden">감독을 선택하여 주세요.</span></a>
+                                                                <span class="thumb"><img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/managers/heads_staff_1000023.png" alt=""></span>
+                                                                <span class="name">비야르테 룬데 오르스헤임</span>
+                                                                <span class="desc">힘나시아 이에스그리마 라플라타</span>
+                                                                <span class="more_info">
+                                                                    <span class="m_info_tit">비야르테 룬데 오르스헤임</span>
+                                                                    <span class="m_info_squad">3-2-2-1-2</span>
+                                                                    <span class="m_info_add">퍼스트 터치 실수 / 역습 공간 활용</span>
+                                                                </span>
+                                                                <span class="cover">
+                                                                    <a href="#" class="btn_change_coach"><img src="https://ssl.nexon.com/s2/game/fo4//obt/datacenter/squad/img_change.png" alt=""></a>
+                                                                    <a href="#" class="btn_delete_coach"><img src="https://ssl.nexon.com/s2/game/fo4//obt/datacenter/squad/img_close.png" alt=""></a>
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="squadmaker-aside__teamcolor" style="">
+                                                            <a href="#" class="btn_teamcolor team1 disable">
+                                                                <span class="ico"></span><span class="num">0</span>
+                                                                <div class="teamcolor_desc_list">
+                                                                    <div class="teamcolor_tit">소속팀컬러</div>
+                                                                    <div class="teamcolor_item_list">
+                                                                    </div>
+                                                                </div>
+                                                            </a>
+                                                            <a href="#" class="btn_teamcolor team2 disable">
+                                                                <span class="ico"></span><span class="num">0</span>
+                                                                <div class="teamcolor_desc_list">
+                                                                    <div class="teamcolor_tit">강화팀컬러</div>
+                                                                    <div class="teamcolor_item_list">
+                                                                    </div>
+                                                                </div>
+                                                            </a>
+                                                            <a href="#" class="btn_teamcolor team3 disable">
+                                                                <span class="ico"></span><span class="num">0</span>
+                                                                <div class="teamcolor_desc_list">
+                                                                    <div class="teamcolor_tit">특성팀컬러</div>
+                                                                    <div class="teamcolor_item_list">
+                                                                    </div>
+                                                                </div>
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                    <div class="squadmaker-aside__sub-player">
+                                                        <div class="player" id="formationPlayer12">
+                                                            <span class="empty">
+                                                                <span class="info">
+                                                                    <span class="back"></span>
+                                                                </span>
+                                                                <span class="price_wrap">
+                                                                    <span class="price">BP</span>
+                                                                </span>
+                                                                <span class="animate">
+                                                                    <em></em>
+                                                                    <em></em>
+                                                                </span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="player" id="formationPlayer13">
+                                                            <span class="empty">
+                                                                <span class="info">
+                                                                    <span class="back"></span>
+                                                                </span>
+                                                                <span class="price_wrap">
+                                                                    <span class="price">BP</span>
+                                                                </span>
+                                                                <span class="animate">
+                                                                    <em></em>
+                                                                    <em></em>
+                                                                </span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="player" id="formationPlayer14">
+                                                            <span class="empty">
+                                                                <span class="info">
+                                                                    <span class="back"></span>
+                                                                </span>
+                                                                <span class="price_wrap">
+                                                                    <span class="price">BP</span>
+                                                                </span>
+                                                                <span class="animate">
+                                                                    <em></em>
+                                                                    <em></em>
+                                                                </span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="player" id="formationPlayer15">
+                                                            <span class="empty">
+                                                                <span class="info">
+                                                                    <span class="back"></span>
+                                                                </span>
+                                                                <span class="price_wrap">
+                                                                    <span class="price">BP</span>
+                                                                </span>
+                                                                <span class="animate">
+                                                                    <em></em>
+                                                                    <em></em>
+                                                                </span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="player" id="formationPlayer16">
+                                                            <span class="empty">
+                                                                <span class="info">
+                                                                    <span class="back"></span>
+                                                                </span>
+                                                                <span class="price_wrap">
+                                                                    <span class="price">BP</span>
+                                                                </span>
+                                                                <span class="animate">
+                                                                    <em></em>
+                                                                    <em></em>
+                                                                </span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="player" id="formationPlayer17">
+                                                            <span class="empty">
+                                                                <span class="info">
+                                                                    <span class="back"></span>
+                                                                </span>
+                                                                <span class="price_wrap">
+                                                                    <span class="price">BP</span>
+                                                                </span>
+                                                                <span class="animate">
+                                                                    <em></em>
+                                                                    <em></em>
+                                                                </span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="player" id="formationPlayer18">
+                                                            <span class="empty">
+                                                                <span class="info">
+                                                                    <span class="back"></span>
+                                                                </span>
+                                                                <span class="price_wrap">
+                                                                    <span class="price">BP</span>
+                                                                </span>
+                                                                <span class="animate">
+                                                                    <em></em>
+                                                                    <em></em>
+                                                                </span>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    <div id="divFormationVsInfo"></div>
+                                    <br /><br />
+                                    <div class="squad__maker-advice">
+                                        ※ 전일 자정 기준 정보이며 포지션의 경우 게임 내 실제 정보와 차이가 있을 수 있습니다.
+                                    </div>
+
+                                    <div class="squad__input-panel">
+                                        <div class="tit">
+                                            <div class="text"></div>
+                                            <div class="date"></div>
+                                        </div>
+                                        <div class="wrap_comment">
+                                            <div class="comment_info">
+                                                <div class="tit"><span>스쿼드 소개</span> 2019.06.27 13:21 작성</div>
+                                            </div>
+                                            <div class="comment_view empty">
+                                                    
+                                                        KT세비어님의 등록된 스쿼드 소개가 없습니다.
+                                                    
+                                            </div>
+                                            <div class="comment_utils">
+                                                <a href="javascript:;" onclick="ArticleReport.GuestOpen('16777246', '50175', 'http://fconline.nexon.com/Profile/squad/popup/822708665', '822708665');" class="btn_comment_report">신고</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="playerPreview" class="pointer_popup layer_preview squad_page" style="display:none"></div>
+<div id="saveSquad" class="layer_popup layer_save_squad" style="display:none;">
+    <div class="layer_content">
+        <div class="header">
+            <h1>스쿼드 저장</h1>
+            <div class="btn_area">
+                <a href="#" onclick="$('#saveSquad').hide();" class="btn_close"><span class="ico ico_pop_close_b"></span></a>
+            </div>
+        </div>
+        <div class="wrap">
+            <div class="content_main">
+                <div class="tit">저장하실 스쿼드 제목을 입력하세요.</div>
+                <div class="input_wrap">
+                    <input type="text" id="squadSaveName" value="스쿼드_20261217161205">
+                </div>
+                <div class="btn_area">
+                    <a href="javascript:;" onclick="$('#saveSquad').hide();" class="btn_cancel btn_close">취소</a>
+                    <a href="javascript:;" onclick="SquadProfile.SaveSquad('32165766');" class="btn_save_squad">내 스쿼드 보관함에 저장</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+        <!-- //MAIN -->
+
+        
+
+        <div class="hidden_info_popup">
+            <span>
+            </span>
+        </div>
+    </div>
+
+    <!-- 공통 레이어 프로필 -->
+    <div class="hidden_player_info" id="hiddenPopCommonPlayerInfoArea">
+
+    </div>
+
+    <div id="recordDetail" class="layer_popup layer_record_detail">
+    </div>
+
+    <script>
+
+        var IsFo4CommonCallOwnerProfileInfo = false;
+
+        function SetCoachProfileInfo(n8NexonSN) {
+
+            if (!IsFo4CommonCallOwnerProfileInfo) {
+                IsFo4CommonCallOwnerProfileInfo = true;
+
+                setTimeout(function () {
+                    $.ajax({
+                        url: '/Profile/Common/ToolTip/' + n8NexonSN,
+                        type: 'POST',
+                        data: ({ "rd": Math.random() }),
+                        success: function (result) {
+                            $("#hiddenPopCommonPlayerInfoArea").html(result);
+                            $(".hidden_player_info").show();
+                        },
+                        error: function (xhr, status, exception) {
+                            alert("유저 정보 호출에 실패하였습니다.");
+                        }
+                    });
+                }, 300);
+
+                setTimeout(function () {
+                    IsFo4CommonCallOwnerProfileInfo = false;
+                }, 1000);
+            }
+        }
+
+        $(document).on("click", ".profile_pointer", function (e) {
+            var n8NexonSN = $(this).data("sn");
+            SetCoachProfileInfo(n8NexonSN);
+        });
+    </script>
+    <!-- 공통 레이어 프로필 -->
+
+    <script type="text/javascript" src="https://js.nexon.com/s1/global/ngb_bodyend.js" charset="euc-kr"></script>
+
+    <style>
+        html, body {
+            width: 100%;
+            max-width: 1360px;
+            min-width: 1360px;
+            margin: 0;
+            overflow-x: hidden;
+            background: #ddd;
+        }
+    </style>    
+</body>
+</html>

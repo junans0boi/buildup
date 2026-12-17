@@ -35,3 +35,30 @@ export function parseRankSearch(html: string, nickname: string): OfficialRank | 
   if (body.includes('class="name profile_pointer"')) return null;
   throw new FormatError("랭킹 결과도, 순위 밖 안내도 없음");
 }
+
+// 랭킹 밖 구단주는 프로필 팝업에서 지금 등급만 읽는다(2026-12-17 확인, 로그인 불필요).
+// GET /profile/common/PopProfile?strCharacterName=… → 있으면 302 Location /profile/squad/popup/{번호}, 없으면 200 + alert.
+// GET /profile/squad/popup/{번호} → 머리 <div class="rank"> 안 ico_rank{n}[_m].png 하나. _m은 감독모드 엠블럼.
+
+/** 프로필의 지금 등급. manager면 감독모드 등급. 순위·점수는 없다. */
+export interface ProfileRank { division: number; manager: boolean }
+
+/** PopProfile 302의 Location에서 프로필 번호. 팝업 주소가 아니면(로그인·점검) null. */
+export const popupSn = (location: string | null) => {
+  const n = location?.match(/^(?:https:\/\/fconline\.nexon\.com)?\/profile\/squad\/popup\/(\d{1,12})$/)?.[1];
+  return n === undefined ? null : Number(n);
+};
+
+/** 200 응답: 없는 구단주면 null. 그 밖의 본문은 FormatError. (302는 popupSn으로 읽는다) */
+export function parsePopProfile(body: string): null {
+  if (body.includes("구단주 정보가 존재하지 않습니다")) return null;
+  throw new FormatError("프로필 찾기 응답이 리다이렉트도, 없는 구단주 안내도 아님");
+}
+
+export function parseProfilePopup(html: string): ProfileRank {
+  const box = html.match(/<div class="rank">\s*<div class="img"><img src="[^"]*\/ico_rank(\d+)(_m)?\.png"/);
+  if (!box) throw new FormatError("프로필에 등급 엠블럼(div.rank)이 없음");
+  const d = DIVISIONS[Number(box[1])];
+  if (!d) throw new FormatError(`모르는 등급 이미지 ico_rank${box[1]}`);
+  return { division: d[0], manager: box[2] === "_m" };
+}
