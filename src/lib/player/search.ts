@@ -1,7 +1,7 @@
 import type { StatName } from "../ovr";
 import { adaptBonus, MAX_ADAPT } from "../teamcolor/real";
 import { enhanceBonus, MAX_LV } from "./ability";
-import type { Continent } from "./continent";
+import { continentOf, nationKey, nationKeysOf, type Continent } from "./continent";
 
 // 결과 카드마다 능력치 34개를 실어 실제 OVR을 화면에서 계산하므로 30에서 줄였다
 export const PAGE_SIZE = 20;
@@ -82,7 +82,8 @@ export interface SearchParams {
   league: number | null;
   club: number | null;
   continent: Continent | null;
-  nation: number | null;
+  /** 국적 이름. 팀컬러(2xxx)와 datacenter_nation은 번호 체계가 달라 이름으로 맞춘다. */
+  nation: string | null;
   birth: Range;
   physique: string[];
   /** 개인기 별 수(그 수와 같은 카드). */
@@ -138,7 +139,7 @@ export function parseSearchParams(raw: Raw): SearchParams {
     league: int(first(raw.lg), 0, 1_000_000),
     club: int(first(raw.club), 0, 10_000_000),
     continent: (int(first(raw.ct), 2, 7) as Continent | null) ?? null,
-    nation: int(first(raw.nat), 0, 1_000_000),
+    nation: text(first(raw.nat)) || null,
     birth: range(raw, "by", RANGES.by),
     physique: uniq(all(raw.bd).filter((x) => (PHYSIQUES as readonly string[]).includes(x))),
     skill: int(first(raw.sm), 1, 5),
@@ -160,6 +161,39 @@ export const hasAbilityFilter = (p: SearchParams) => filterCount(p) > 0;
 /** ILIKE의 %, _, \ 를 글자 그대로 찾도록 막는다. */
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
+/** 리그 번호 → 그 리그 클럽 이름. 클럽의 리그는 받은 카드(club_id·league_id)에 가장 많이 나온 리그. */
+const CLUBS_OF_LEAGUE = (n: string) => `select c.name from datacenter_player x join datacenter_club c on c.id = x.club_id
+  where x.league_id is not null group by c.name having mode() within group (order by x.league_id) = ${n}`;
+/** 국적 이름(공백 뺀 꼴) 목록. 카드 팀컬러에 있거나, 같은 선수의 받은 카드 nation_id가 그 이름이면 걸린다. */
+const NATION_SQL = (n: string) => `(exists (select 1 from jsonb_array_elements(d.team_colors) e
+    where e ->> 'kind' = 'belong' and (e ->> 'id')::int between 2000 and 2999 and regexp_replace(e ->> 'name', '\\s', '', 'g') = any(${n}::text[]))
+  or p.pid in (select x.spid % 1000000 from datacenter_player x join datacenter_nation dn on dn.id = x.nation_id
+    where regexp_replace(dn.name, '\\s', '', 'g') = any(${n}::text[])))`;
+
+/** 필터 화면 목록. 클럽·국적은 카드 팀컬러 소속(belong)에서, 국적은 datacenter_nation과 이름으로 합친다. 리그는 클럽이 하나라도 이어진 것만. */
+export function detailOptions(r: {
+  belongs: { id: number; name: string }[];
+  nations: string[];
+  clubLeagues: { name: string; leagueId: number }[];
+  leagues: { id: number; name: string | null; club: string | null }[];
+  reputations: string[];
+}) {
+  const isClub = (id: number) => (id >= 1000 && id < 2000) || (id >= 40000 && id < 41000);
+  const leagueOf = new Map(r.clubLeagues.map((c) => [c.name, c.leagueId]));
+  const ko = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "ko");
+  const clubs = r.belongs.filter((b) => isClub(b.id)).map((b) => ({ id: b.id, name: b.name, leagueId: leagueOf.get(b.name) ?? null })).sort(ko);
+  const mapped = new Set(clubs.map((c) => c.leagueId));
+  const byKey = new Map<string, string>();
+  for (const n of [...r.belongs.filter((b) => b.id >= 2000 && b.id < 3000).map((b) => b.name), ...r.nations]) if (!byKey.has(nationKey(n))) byKey.set(nationKey(n), n);
+  return {
+    leagues: r.leagues.filter((l) => mapped.has(l.id)).map((l) => ({ id: l.id, name: l.name ?? `리그 ${l.id}${l.club ? ` (${l.club})` : ""}` })),
+    clubs,
+    nations: [...byKey.values()].map((name) => ({ name, continent: continentOf(name) })).sort(ko),
+    reputations: r.reputations,
+  };
+}
+export type DetailOptions = ReturnType<typeof detailOptions>;
+
 /**
  * 검색 SQL과 값. 기본 정렬은 OVR 높은 순(이름이 똑같은 카드가 맨 앞). 능력치가 수집되지 않은 카드는 OVR이 없어 뒤로 간다.
  * 급여는 낮은 순, 속력·가속력은 높은 순, 이름은 가나다순.
@@ -168,13 +202,13 @@ export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 export function buildSearchQuery(params: SearchParams) {
   const values: unknown[] = [];
   const where: string[] = [];
-  const add = (cond: (n: string) => string, v: unknown) => {
+  const add = (cond: (n: string) => string, v: unknown, to = where) => {
     values.push(v);
-    where.push(cond(`$${values.length}`));
+    to.push(cond(`$${values.length}`));
   };
-  const between = (expr: string, r: Range, shift = 0) => {
-    if (r.min !== null) add((n) => `${expr} >= ${n}`, r.min - shift);
-    if (r.max !== null) add((n) => `${expr} <= ${n}`, r.max - shift);
+  const between = (expr: string, r: Range, shift = 0, to = where) => {
+    if (r.min !== null) add((n) => `${expr} >= ${n}`, r.min - shift, to);
+    if (r.max !== null) add((n) => `${expr} <= ${n}`, r.max - shift, to);
   };
   const ovr = "(d.position_ovr ->> d.position)::int";
   const bonus = listBonus(params);
@@ -194,15 +228,19 @@ export function buildSearchQuery(params: SearchParams) {
   if (params.foot) add((n) => `d.foot = ${n}`, params.foot);
   if (params.weak !== null) add((n) => `(case when d.foot = 'L' then d.foot_right else d.foot_left end) = ${n}`, params.weak);
   if (params.tc !== null) add((n) => `d.team_colors @> jsonb_build_array(jsonb_build_object('id', ${n}::int))`, params.tc);
-  // 카드 정보(마이그레이션 200). 고른 조건만 넣어 칼럼이 비어 있어도 다른 검색은 그대로 된다.
-  if (params.league !== null) add((n) => `d.league_id = ${n}`, params.league);
-  if (params.club !== null) add((n) => `d.club_id = ${n}`, params.club);
-  if (params.continent) add((n) => `d.nation_id in (select id from datacenter_nation where continent = ${n})`, params.continent);
-  if (params.nation !== null) add((n) => `d.nation_id = ${n}`, params.nation);
-  between("extract(year from d.birth)", params.birth);
-  if (params.physique.length) add((n) => `split_part(d.physique, '(', 1) = any(${n}::text[])`, params.physique);
-  if (params.skill !== null) add((n) => `d.skill_move = ${n}`, params.skill);
-  if (params.reputation) add((n) => `d.reputation = ${n}`, params.reputation);
+  // 리그·클럽·국적은 모든 카드에 있는 팀컬러(소속, 경력 클럽 포함)로 찾는다. 클럽 1xxx·40xxx, 국적 2xxx.
+  if (params.league !== null) add((n) => `exists (select 1 from jsonb_array_elements(d.team_colors) e where e ->> 'kind' = 'belong' and e ->> 'name' in (${CLUBS_OF_LEAGUE(n)}))`, params.league);
+  if (params.club !== null) add((n) => `d.team_colors @> jsonb_build_array(jsonb_build_object('id', ${n}::int))`, params.club);
+  if (params.continent) add(NATION_SQL, nationKeysOf(params.continent));
+  if (params.nation) add(NATION_SQL, [nationKey(params.nation)]);
+  // 출생·체격·개인기·명성은 선수(pid)마다 한 장만 받으므로, 같은 선수의 받은 카드로 그 선수의 모든 카드를 거른다.
+  // shortcut: skill_move/physique/reputation can differ per card; uses the player's collected card, per-card collect if users report mismatches
+  const per: string[] = [];
+  between("extract(year from x.birth)", params.birth, 0, per);
+  if (params.physique.length) add((n) => `split_part(x.physique, '(', 1) = any(${n}::text[])`, params.physique, per);
+  if (params.skill !== null) add((n) => `x.skill_move = ${n}`, params.skill, per);
+  if (params.reputation) add((n) => `x.reputation = ${n}`, params.reputation, per);
+  if (per.length) where.push(`p.pid in (select x.spid % 1000000 from datacenter_player x where ${per.join(" and ")})`);
   if (params.q) add((n) => `p.name ilike ${n}`, `%${escapeLike(params.q)}%`);
   if (params.classIds.length) add((n) => `p.class_id = any(${n}::int[])`, params.classIds);
   const cond = where.length ? `where ${where.join(" and ")}` : "";
@@ -254,7 +292,7 @@ export function toQuery(p: SearchParams, page = 1) {
   if (p.league !== null) u.set("lg", String(p.league));
   if (p.club !== null) u.set("club", String(p.club));
   if (p.continent) u.set("ct", String(p.continent));
-  if (p.nation !== null) u.set("nat", String(p.nation));
+  if (p.nation) u.set("nat", p.nation);
   r("by", p.birth);
   for (const x of p.physique) u.append("bd", x);
   if (p.skill !== null) u.set("sm", String(p.skill));

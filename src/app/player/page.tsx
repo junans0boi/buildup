@@ -4,10 +4,10 @@ import { connection } from "next/server";
 import { CompareTray } from "@/components/CompareBasket";
 import type { Position } from "@/lib/player/ability";
 import { abilityFilterMeta, cardDetailMeta, listClasses, listTeamColors, searchPlayers } from "@/lib/player/queries";
-import { hasAbilityFilter, MAX_PAGES, pageHref, PAGE_SIZE, parseSearchParams, SORTS, type Sort } from "@/lib/player/search";
+import { hasAbilityFilter, MAX_PAGES, pageHref, PAGE_SIZE, parseSearchParams, SORTS, type DetailOptions, type Sort } from "@/lib/player/search";
 import { groupClasses } from "@/lib/player/season";
 import { ResultList, type ListCard } from "./ResultList";
-import { SearchForm, type ColorOption, type DetailOptions } from "./SearchForm";
+import { SearchForm, type ColorOption } from "./SearchForm";
 import s from "./player.module.css";
 
 export const metadata = { title: "선수 찾기 - 빌드업" };

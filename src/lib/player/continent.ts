@@ -30,3 +30,6 @@ const BY_NAME = new Map<string, Continent>(
 );
 
 export const continentOf = (nation: string | null | undefined): Continent | null => (nation ? BY_NAME.get(key(nation)) ?? null : null);
+/** 그 대륙 국적 이름(공백 뺀 꼴). 검색 SQL은 국적 이름에서 공백을 지우고 이 목록과 맞춘다. */
+export const nationKeysOf = (c: Continent) => [...BY_NAME].filter(([, v]) => v === c).map(([k]) => k);
+export const nationKey = key;
