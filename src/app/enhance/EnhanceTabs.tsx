@@ -20,7 +20,7 @@ export function EnhanceTabs({ enhance, fee }: { enhance: React.ReactNode; fee: R
   }, []);
   const pick = (id: TabId) => {
     setTab(id);
-    history.replaceState(null, "", id === "fee" ? "#fee" : location.pathname + location.search);
+    history.replaceState({ ...history.state }, "", id === "fee" ? "#fee" : location.pathname + location.search);
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;

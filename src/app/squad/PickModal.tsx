@@ -10,6 +10,8 @@ import { Face, lcls, useStored } from "./ui";
 interface Props {
   /** 후보 자리는 null: 카드 대표 포지션 OVR로 본다. */
   pos: OvrPosition | null; label: string; payLeft: number; taken: Set<number>; filled: boolean;
+  /** 이 자리에 있던 선수(바꾸기). 같은 카드는 다시 고를 수 있고, 강화는 이 선수 것으로 시작한다. */
+  current?: { spid: number; lv: number };
   pick: (c: SquadCard, lv: number) => void; remove: () => void; close: () => void;
 }
 
@@ -20,7 +22,9 @@ export function PickModal(p: Props) {
   const [rows, setRows] = useState<SquadCard[] | null>(null);
   const [sort, setSort] = useStored<"ovr" | "pay">("buildup.squad.pick.sort", "ovr", (v): v is "ovr" | "pay" => v === "ovr" || v === "pay");
   const [inPay, setInPay] = useStored("buildup.squad.pick.inPay", true);
-  const [lv, setLv] = useStored("buildup.squad.pick.lv", 1, (v): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 13);
+  const [lastLv, setLastLv] = useStored("buildup.squad.pick.lv", 1, (v): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 13);
+  const [lv, setLvNow] = useState(p.current?.lv ?? lastLv);
+  const setLv = (n: number) => { setLvNow(n); setLastLv(n); };
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     input.current?.focus({ preventScroll: true });
@@ -58,6 +62,10 @@ export function PickModal(p: Props) {
                 <button type="button" aria-pressed={sort === "pay"} onClick={() => setSort("pay")}>급여 낮은 순</button>
               </span>
               <label className="flex items-center gap-2 md:hidden"><input type="checkbox" className="w-5 h-5" checked={inPay} onChange={(e) => setInPay(e.target.checked)} /> 남은 급여 안만</label>
+              <label className="flex items-center gap-2 md:hidden">강화
+                <select value={lv} onChange={(e) => setLv(Number(e.target.value))} className="min-h-[44px] px-2 rounded-lg border border-rule bg-stand2 num">
+                  {Array.from({ length: 13 }, (_, i) => <option key={i} value={i + 1}>{i + 1}강</option>)}
+                </select></label>
             </div>
             <p className="mt-3 text-[15px] text-mute">
               {asked ? <>&ldquo;{asked}&rdquo; 검색 결과예요.</> : p.pos ? <>공식경기 랭커가 이 자리에 많이 쓴 카드예요.</> : <>공식경기 랭커가 많이 쓴 카드예요.</>} 능력치를 모은 카드만 나와요. 남은 급여 <b className="num text-chalk">{p.payLeft}</b>.
@@ -66,7 +74,7 @@ export function PickModal(p: Props) {
             {!rows ? <p className="mt-4 text-mute">불러오는 중이에요.</p> : list.length === 0 ? <p className="mt-4 text-mute">맞는 카드가 없어요.{inPay && " '남은 급여 안만'을 끄면 더 보여요."}</p> : (
               <ol className="mt-2 divide-y divide-rule border-y border-rule">
                 {list.map((c) => {
-                  const taken = p.taken.has(c.spid), o = ovr(c);
+                  const taken = p.taken.has(c.spid) && c.spid !== p.current?.spid, o = ovr(c);
                   return (
                     <li key={c.spid}>
                       <button type="button" className="srow" aria-disabled={taken || undefined} onClick={() => !taken && p.pick(c, lv)}>

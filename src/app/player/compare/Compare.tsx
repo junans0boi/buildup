@@ -87,7 +87,7 @@ export function Compare({ initial, cards, colors, missing }: { initial: CompareS
 
   // URL에 상태를 담아 새로 고침·공유해도 그대로. 서버를 다시 부르지 않게 history만 바꾼다
   useEffect(() => {
-    if (slots.length) window.history.replaceState(null, "", compareHref(slots));
+    if (slots.length) window.history.replaceState({ ...window.history.state }, "", compareHref(slots));
   }, [slots]);
   // 주소에 카드가 없으면 비교함에 담은 카드로 연다
   useEffect(() => {

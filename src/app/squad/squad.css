@@ -3,6 +3,14 @@
 /* ── 배치: 왼쪽 경기장, 오른쪽 급여·추천. 1000px 이하는 아래로 ── */
 .sqm .sq-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
 @media (max-width: 1000px) { .sqm .sq-grid { grid-template-columns: minmax(0, 1fr); } }
+/* 폰: 경기장·후보를 제목 바로 아래로, 불러오기·보기 설정은 그다음, 급여·추천은 맨 아래 */
+@media (max-width: 639px) {
+  .sqm .sq-page { display: flex; flex-direction: column; }
+  .sqm .sq-head { order: -2; }
+  .sqm .sq-grid { display: contents; }
+  .sqm .sq-grid > section { order: -1; margin-top: 16px; }
+  .sqm .sq-grid > aside { order: 1; margin-top: 20px; }
+}
 
 /* ── 경기장: 조명 + 원근 잔디. 크기는 컨테이너 폭(cqw) 기준이라 375px에서도 비율 그대로 줄어든다 ── */
 .sqm .sq-pitch { position: relative; container-type: inline-size; overflow: hidden; isolation: isolate; aspect-ratio: 5 / 6; width: 100%; max-width: 680px; margin: 0 auto; border-radius: 14px;
@@ -59,6 +67,7 @@
 .sqm .sq-slot[aria-pressed="true"] .pc { filter: drop-shadow(0 0 1.4cqw rgba(255,178,63,.95)); }
 .sqm .sq-slot[aria-pressed="true"] .sq-name { background: var(--amber); color: #1A1204; }
 .sqm .sq-slot:hover .pc { filter: brightness(1.12); }
+.sqm .sq-slot.sq-swapping .pc { outline: 2px dashed var(--amber); outline-offset: 2px; }
 .sqm .sq-nolv .pc-band > span:first-child { visibility: hidden; }
 .sqm .sq-empty { position: absolute; width: 11cqw; min-width: 54px; aspect-ratio: 3 / 4; transform: translate(-50%, -50%) scale(var(--s, 1)); display: grid; place-content: center; gap: .4cqw; text-align: center; border-radius: 1.2cqw;
   border: max(1.5px, .3cqw) dashed rgba(242,245,247,.45); background: rgba(10,18,28,.38); color: rgba(242,245,247,.85); }
