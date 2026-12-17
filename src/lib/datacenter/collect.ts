@@ -1,3 +1,4 @@
+import { continentOf } from "../player/continent";
 import { blockReason, parsePlayerInfo, type PlayerAbility } from "./parse";
 
 // 넥슨 FC온라인 데이터센터 수집기. SPEC.md 제약: 기기별 하루 상한, 필요한 페이지만, 요청 간격을 둔다.
@@ -112,12 +113,22 @@ export interface Db {
 }
 
 export async function saveAbility(db: Db, spid: number, a: PlayerAbility) {
+  const d = a.details;
+  // 이름 표 먼저. 리그는 응답에 이름이 없어 번호만 남긴다.
+  if (d.leagueId !== null) await db.query("insert into datacenter_league (id) values ($1) on conflict do nothing", [d.leagueId]);
+  if (d.club) await db.query("insert into datacenter_club (id, name) values ($1, $2) on conflict (id) do update set name = excluded.name", [d.club.id, d.club.name]);
+  if (d.nation)
+    await db.query("insert into datacenter_nation (id, name, continent) values ($1, $2, $3) on conflict (id) do update set name = excluded.name, continent = excluded.continent",
+      [d.nation.id, d.nation.name, continentOf(d.nation.name)]);
   await db.query(
-    `insert into datacenter_player (spid, stats, position, position_ovr, pay, height, weight, foot, foot_left, foot_right, traits, team_colors, collected_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
+    `insert into datacenter_player (spid, stats, position, position_ovr, pay, height, weight, foot, foot_left, foot_right, traits, team_colors,
+       birth, physique, skill_move, reputation, league_id, club_id, nation_id, collected_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, now())
      on conflict (spid) do update set stats = excluded.stats, position = excluded.position, position_ovr = excluded.position_ovr, pay = excluded.pay,
        height = excluded.height, weight = excluded.weight, foot = excluded.foot, foot_left = excluded.foot_left, foot_right = excluded.foot_right,
-       traits = excluded.traits, team_colors = excluded.team_colors, collected_at = now()`,
-    [spid, JSON.stringify(a.stats), a.position, JSON.stringify(a.positionOvr), a.pay, a.height, a.weight, a.foot?.main ?? null, a.foot?.left ?? null, a.foot?.right ?? null, a.traits, a.teamColors && JSON.stringify(a.teamColors)],
+       traits = excluded.traits, team_colors = excluded.team_colors, birth = excluded.birth, physique = excluded.physique, skill_move = excluded.skill_move,
+       reputation = excluded.reputation, league_id = excluded.league_id, club_id = excluded.club_id, nation_id = excluded.nation_id, collected_at = now()`,
+    [spid, JSON.stringify(a.stats), a.position, JSON.stringify(a.positionOvr), a.pay, a.height, a.weight, a.foot?.main ?? null, a.foot?.left ?? null, a.foot?.right ?? null, a.traits, a.teamColors && JSON.stringify(a.teamColors),
+      d.birth, d.physique, d.skillMove, d.reputation, d.leagueId, d.club?.id ?? null, d.nation?.id ?? null],
   );
 }

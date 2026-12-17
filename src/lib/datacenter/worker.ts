@@ -9,6 +9,8 @@ export const DEFAULT_DAILY_CAP = 2000;
 export const BATCH = 10;
 /** 최근 3시즌(최신 연도 포함)을 "최신 시즌"으로 본다. */
 export const RECENT_SEASONS = 3;
+/** 카드 정보(출생·국적 등, 마이그레이션 200)가 비어 다시 받는 카드. 새 카드(0~2)와 팀컬러 대표 카드(3)를 다 받은 뒤에 돈다. */
+export const DETAIL_PRIORITY = 4;
 /** 이보다 오래 running이면 기기가 죽은 것으로 보고 다시 대기로 돌린다. */
 export const STALE_MINUTES = 10;
 /** 최근 SLOW_WINDOW건 중앙값의 SLOW_FACTOR배 이상이면 차단 조짐. 집 네트워크 흔들림에 멈추지 않게 SLOW_MIN_MS 아래는 보지 않는다. */
@@ -43,6 +45,10 @@ export const SQL = {
     left join datacenter_player d on d.spid = c.spid
     on conflict (spid) do update set priority = excluded.priority,
       status = case when excluded.status = 'done' then 'done' else datacenter_queue.status end`,
+  // seed가 받은 카드를 done으로 되돌리므로 seed 다음에 돈다. 세 칼럼이 모두 비었으면 새 파서로 받기 전의 카드다.
+  requeueDetails: `update datacenter_queue q set status = 'pending', priority = ${DETAIL_PRIORITY}, collector = null, attempted_at = null, error = null
+    from datacenter_player d
+    where d.spid = q.spid and q.status = 'done' and d.birth is null and d.skill_move is null and d.nation_id is null`,
   requeueStale: `update datacenter_queue set status = 'pending', collector = null
     where status = 'running' and attempted_at < now() - interval '${STALE_MINUTES} minutes'`,
   claim: `update datacenter_queue set status = 'running', collector = $1, attempted_at = now(), error = null
@@ -59,9 +65,10 @@ export const SQL = {
   collectLog: "insert into collect_log (source, row_count, status, error, collector) values ($1, $2, $3, $4, $5)",
 } as const;
 
-/** 큐 채우기. 이미 받은 카드는 done. 다시 돌려도 진행 중·실패 상태는 건드리지 않고 우선순위만 고친다. */
+/** 큐 채우기. 이미 받은 카드는 done. 다시 돌려도 진행 중·실패 상태는 건드리지 않고 우선순위만 고친다. 카드 정보가 빈 카드는 맨 뒤(DETAIL_PRIORITY)로 다시 넣는다. */
 export async function seed(db: Db) {
   await db.query(SQL.seed);
+  await db.query(SQL.requeueDetails);
   const { rows } = await db.query("select priority, status, count(*)::int as n from datacenter_queue group by 1, 2 order by 1, 2");
   return rows as { priority: number; status: string; n: number }[];
 }

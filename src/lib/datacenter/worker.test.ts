@@ -2,7 +2,7 @@ import pg from "pg";
 import { describe, expect, it } from "vitest";
 import { abilityHtml } from "./fixtures";
 import { createRequester, type Db, type Deps } from "./collect";
-import { claim, collectorName, isSlow, runWorker, SQL } from "./worker";
+import { claim, collectorName, DETAIL_PRIORITY, isSlow, runWorker, seed, SQL } from "./worker";
 
 const ABILITY = abilityHtml(() => "80");
 
@@ -172,6 +172,14 @@ describe("collectorName", () => {
   });
 });
 
+describe("seed", () => {
+  it("큐를 채운 뒤 카드 정보가 빈 카드를 다시 넣는다(seed가 done으로 되돌리므로 이 순서)", async () => {
+    const texts: string[] = [];
+    await seed({ query: async (t) => (texts.push(t), { rows: [] }) });
+    expect(texts.slice(0, 2)).toEqual([SQL.seed, SQL.requeueDetails]);
+  });
+});
+
 // 실제 PostgreSQL로 SKIP LOCKED를 확인한다. DATABASE_URL이 있을 때만(`DATABASE_URL=postgres:///buildup pnpm test`). 임시 스키마를 만들고 지운다.
 describe.skipIf(!process.env.DATABASE_URL)("claim (실제 DB)", () => {
   it("여러 기기가 동시에 가져가도 같은 카드를 두 번 주지 않는다", async () => {
@@ -192,6 +200,37 @@ describe.skipIf(!process.env.DATABASE_URL)("claim (실제 DB)", () => {
       // 오래 멈춘 running은 다음 claim 때 대기로 돌아간다.
       await admin.query(`update ${schema}.datacenter_queue set attempted_at = now() - interval '11 minutes' where spid = 5`);
       expect(await claim(pool, "B", 10)).toEqual([5]);
+    } finally {
+      await admin.query(`drop schema if exists ${schema} cascade`);
+      await pool.end();
+      await admin.end();
+    }
+  });
+});
+
+// 마이그레이션 200을 적용한 DB에서만 의미가 있다.
+describe.skipIf(!process.env.DATABASE_URL)("카드 정보 다시 받기 (실제 DB)", () => {
+  it("받은 카드 중 카드 정보가 모두 빈 카드만 맨 뒤 우선순위로 다시 넣고, 새 카드가 먼저 나간다", async () => {
+    const schema = `test_dc_detail_${process.pid}`;
+    const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, options: `-c search_path=${schema}`, max: 2 });
+    try {
+      await admin.query(`create schema ${schema};
+        create table ${schema}.datacenter_queue (like public.datacenter_queue including all);
+        create table ${schema}.datacenter_player (like public.datacenter_player including all)`);
+      await admin.query(`insert into ${schema}.datacenter_queue (spid, priority, status) values (1, 0, 'done'), (2, 0, 'done'), (3, 2, 'pending'), (4, 1, 'failed')`);
+      // 1: 옛 카드(정보 없음), 2: 새 파서로 받은 카드, 4: 실패 카드(그대로 둔다)
+      await admin.query(`insert into ${schema}.datacenter_player (spid, stats, nation_id) values (1, '{}', null), (2, '{}', 14), (4, '{}', null)`);
+      await pool.query(SQL.requeueDetails);
+      const q = (await admin.query(`select spid, priority, status from ${schema}.datacenter_queue order by spid`)).rows;
+      expect(q).toEqual([
+        { spid: 1, priority: DETAIL_PRIORITY, status: "pending" },
+        { spid: 2, priority: 0, status: "done" },
+        { spid: 3, priority: 2, status: "pending" },
+        { spid: 4, priority: 1, status: "failed" },
+      ]);
+      expect(await claim(pool, "B", 1)).toEqual([3]);
+      expect(await claim(pool, "B", 1)).toEqual([1]);
     } finally {
       await admin.query(`drop schema if exists ${schema} cascade`);
       await pool.end();
