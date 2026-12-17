@@ -206,3 +206,9 @@
 .rc-value b { font: 800 22px/1.2 var(--cond); }
 .rc-price { padding: 0 .7em; border-radius: 999px; font: 700 max(11px, 1.7cqw)/1.6 var(--cond); color: var(--amber); background: rgba(9,14,22,.88); border: 1px solid rgba(255,178,63,.45); white-space: nowrap; }
 .rc-price.no { color: var(--mute); border-color: transparent; font-family: inherit; font-weight: 500; }
+
+/* 머리 띠 "공식경기 지금"(CurrentRank): 역대 최고 칸보다 앞에, 조금 크게 */
+.rc-prof-div > .rc-prof-now { border: 1px solid var(--rule); }
+.rc-prof-now dd > span { display: grid; line-height: 1.2; }
+.rc-prof-now small { font-size: 12px; font-weight: 600; color: var(--mute); }
+@media (max-width: 719px) { .rc-prof-div { flex-wrap: wrap; } .rc-prof-div > .rc-prof-now { flex-basis: 100%; } }

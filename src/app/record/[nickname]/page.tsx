@@ -22,6 +22,7 @@ import { LineupLinks, Pitch, posClass } from "../Pitch";
 import { PitchPrices, SquadValue } from "../PitchPrice";
 import { PlayerTable } from "../PlayerTable";
 import { SearchForm } from "../SearchForm";
+import { CurrentRank } from "../CurrentRank";
 import { ShotMap } from "../ShotMap";
 import { countShots, ShotKey, ShotPitch } from "../ShotPitch";
 
@@ -152,6 +153,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
           </p>
         </div>
         <dl className="rc-prof-div">
+          <CurrentRank nickname={profile.nickname} />
           {[50, 52].map((t) => {
             const d = maxDiv(t);
             return (
@@ -489,7 +491,7 @@ function PassLine({ label, rate, tries }: { label: React.ReactNode; rate: number
 
 const MODE_LABEL: Record<number, "공식경기" | "감독모드"> = { 50: "공식경기", 52: "감독모드" };
 
-/** 등급 정보 카드. Open API(user/maxdivision)는 모드별 역대 최고 등급과 달성일만 준다. */
+/** 등급 정보 카드. Open API(user/maxdivision)는 모드별 역대 최고 등급과 달성일만 준다. 지금 공식경기 등급은 머리 띠(CurrentRank). */
 function DivisionCard({ main, mainT, sub, subT }: { main?: MaxDivision; mainT: number; sub?: MaxDivision; subT: number }) {
   return (
     <section className="box rc-card rc-div" aria-labelledby="rc-div-h">

@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { FormatError } from "../datacenter/parse";
+import { parseRankSearch } from "./parse";
+
+// 실제 응답(2026-12-17): 공식 랭킹 1위 공개 구단주 검색, 없는 구단주명 검색
+const TOP1 = readFileSync(new URL("./testdata/rank_inner-top1.html", import.meta.url), "utf8");
+const NONE = readFileSync(new URL("./testdata/rank_inner-none.html", import.meta.url), "utf8");
+
+describe("parseRankSearch 실제 응답", () => {
+  it("구단주 칸 엠블럼이 지금 등급, 순위·랭킹점수를 읽는다", () => {
+    expect(parseRankSearch(TOP1, "KT세비어")).toEqual({ division: 800, rank: 1, points: 3963.29 });
+  });
+  it("대소문자는 가리지 않는다", () => {
+    expect(parseRankSearch(TOP1, "kt세비어")).toMatchObject({ rank: 1 });
+  });
+  it("1만 위 밖이면 null", () => {
+    expect(parseRankSearch(NONE, "zzqq없는구단주xx")).toBeNull();
+  });
+  it("돌려준 줄의 이름이 다르면 남의 등급을 주지 않는다", () => {
+    expect(parseRankSearch(TOP1, "다른사람")).toBeNull();
+  });
+});
+
+describe("parseRankSearch 형식 오류", () => {
+  it("표가 없으면(점검·차단) FormatError", () => {
+    expect(() => parseRankSearch("<html>점검 중입니다</html>", "a")).toThrow(FormatError);
+  });
+  it("모르는 등급 이미지면 FormatError", () => {
+    expect(() => parseRankSearch(TOP1.replaceAll("ico_rank0.png", "ico_rank99.png"), "KT세비어")).toThrow(/ico_rank99/);
+  });
+  it("엠블럼이 없으면 등급만 null", () => {
+    const html = TOP1.replace(/<span class="ico_rank"><img src="[^"]*ico_rank0\.png"><\/span>/, "");
+    expect(parseRankSearch(html, "KT세비어")).toEqual({ division: null, rank: 1, points: 3963.29 });
+  });
+});
