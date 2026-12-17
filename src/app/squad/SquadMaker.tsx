@@ -91,7 +91,8 @@ function Maker(props: Props) {
   // 주소에는 포메이션·선수·강화(공유용), 브라우저에는 선수별 세팅과 후보
   useEffect(() => {
     const sq: Squad = { formation, players: players.map((m) => (m ? { spid: m.spid, lv: m.lv } : null)) };
-    history.replaceState(null, "", squadHref(sq));
+    // Next 16은 null 상태의 replaceState를 라우터 이동으로 받아 대기 중인 서버 액션(카드·시세·팀컬러)을 버린다(영영 안 끝남). Next 상태(__NA)를 그대로 넘겨 주소만 바꾼다
+    history.replaceState({ ...history.state }, "", squadHref(sq));
     localStorage.setItem(SQUAD_KEY, JSON.stringify({ f: formation, p: playersParam(sq) }));
     const saved = read<Record<number, Setup>>(SETUPS_KEY, {});
     for (const m of players) if (m) { const { spid, lv: _lv, ...s } = m; void _lv; saved[spid] = s; }
@@ -102,7 +103,8 @@ function Maker(props: Props) {
   useEffect(() => {
     let on = true;
     const need = [...players, ...bench].filter((m): m is Member => !!m && !cards[m.spid]).map((m) => m.spid);
-    Promise.all(need.map(cardOf)).then((cs) => on && cs.length && setCards((c) => ({ ...c, ...Object.fromEntries(cs.filter(Boolean).map((x) => [x!.spid, x!])) })));
+    // 못 찾은 카드(null)만 오면 상태를 안 바꾼다: 바꾸면 cards가 새로 생겨 이 효과가 끝없이 다시 돈다
+    Promise.all(need.map(cardOf)).then((cs) => { const got = cs.filter((x): x is SquadCard => !!x); if (on && got.length) setCards((c) => ({ ...c, ...Object.fromEntries(got.map((x) => [x.spid, x])) })); });
     return () => { on = false; };
   }, [players, bench, cards]);
   useEffect(() => {
