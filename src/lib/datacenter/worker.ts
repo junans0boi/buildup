@@ -45,10 +45,14 @@ export const SQL = {
     left join datacenter_player d on d.spid = c.spid
     on conflict (spid) do update set priority = excluded.priority,
       status = case when excluded.status = 'done' then 'done' else datacenter_queue.status end`,
-  // seed가 받은 카드를 done으로 되돌리므로 seed 다음에 돈다. 세 칼럼이 모두 비었으면 새 파서로 받기 전의 카드다.
-  requeueDetails: `update datacenter_queue q set status = 'pending', priority = ${DETAIL_PRIORITY}, collector = null, attempted_at = null, error = null
-    from datacenter_player d
-    where d.spid = q.spid and q.status = 'done' and d.birth is null and d.skill_move is null and d.nation_id is null`,
+  // seed가 받은 카드를 done으로 되돌리므로 seed 다음에 돈다. 카드 정보(출생·국적 등)는 선수(pid = spid % 1000000)마다 한 장이면 되므로,
+  // 받은 카드 중 nation_id가 하나도 없는 선수만 그 선수의 가장 큰 spid 한 장을 넣는다. 이미 대기·진행 중인 같은 선수 카드가 있으면 넣지 않는다.
+  requeueDetails: `with pick as (
+      select max(d.spid) as spid, d.spid % 1000000 as pid from datacenter_player d group by 2 having bool_and(d.nation_id is null))
+    update datacenter_queue q set status = 'pending', priority = ${DETAIL_PRIORITY}, collector = null, attempted_at = null, error = null
+    from pick
+    where q.spid = pick.spid and q.status = 'done'
+      and not exists (select 1 from datacenter_queue w where w.status in ('pending', 'running') and w.spid % 1000000 = pick.pid)`,
   requeueStale: `update datacenter_queue set status = 'pending', collector = null
     where status = 'running' and attempted_at < now() - interval '${STALE_MINUTES} minutes'`,
   claim: `update datacenter_queue set status = 'running', collector = $1, attempted_at = now(), error = null
@@ -65,7 +69,7 @@ export const SQL = {
   collectLog: "insert into collect_log (source, row_count, status, error, collector) values ($1, $2, $3, $4, $5)",
 } as const;
 
-/** 큐 채우기. 이미 받은 카드는 done. 다시 돌려도 진행 중·실패 상태는 건드리지 않고 우선순위만 고친다. 카드 정보가 빈 카드는 맨 뒤(DETAIL_PRIORITY)로 다시 넣는다. */
+/** 큐 채우기. 이미 받은 카드는 done. 다시 돌려도 진행 중·실패 상태는 건드리지 않고 우선순위만 고친다. 카드 정보가 없는 선수는 한 장씩 맨 뒤(DETAIL_PRIORITY)로 다시 넣는다. */
 export async function seed(db: Db) {
   await db.query(SQL.seed);
   await db.query(SQL.requeueDetails);
