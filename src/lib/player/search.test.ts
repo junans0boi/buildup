@@ -61,6 +61,29 @@ describe("buildSearchQuery", () => {
   });
 });
 
+describe("카드 정보 조건(리그·클럽·대륙·국적·출생·체격·개인기·명성)", () => {
+  it("값 정리: 모르는 체격·범위 밖 대륙·별 수는 버린다, 끝값 출생년도는 조건이 아니다", () => {
+    const p = parseSearchParams({ lg: "19", club: "21", ct: "9", nat: "14", byMin: "1930", byMax: "1995", bd: ["보통", "거대", "보통"], sm: "6", rep: " 레전더리 " });
+    expect(p).toMatchObject({ league: 19, club: 21, continent: null, nation: 14, birth: { min: null, max: 1995 }, physique: ["보통"], skill: null, reputation: "레전더리" });
+    expect(activeCount(p)).toBe(6);
+    expect(parseSearchParams({ ct: "4", sm: "3" })).toMatchObject({ continent: 4, skill: 3 });
+  });
+  it("고른 조건만 SQL에 들어간다(비어 있는 칼럼은 고르지 않으면 카드를 빼지 않는다)", () => {
+    expect(buildSearchQuery(base).sql).not.toMatch(/league_id|club_id|nation_id|birth|physique|skill_move|reputation/);
+    const { sql, values } = buildSearchQuery(parseSearchParams({ lg: "19", club: "21", ct: "2", nat: "14", byMin: "1990", bd: ["마름", "건장"], sm: "5", rep: "레전더리" }));
+    expect(sql).toContain("d.spid is not null");
+    expect(sql).toContain("d.league_id = $1");
+    expect(sql).toContain("d.club_id = $2");
+    expect(sql).toContain("d.nation_id in (select id from datacenter_nation where continent = $3)");
+    expect(sql).toContain("d.nation_id = $4");
+    expect(sql).toContain("extract(year from d.birth) >= $5");
+    expect(sql).toContain("split_part(d.physique, '(', 1) = any($6::text[])");
+    expect(sql).toContain("d.skill_move = $7");
+    expect(sql).toContain("d.reputation = $8");
+    expect(values.slice(0, 8)).toEqual([19, 21, 2, 14, 1990, ["마름", "건장"], 5, "레전더리"]);
+  });
+});
+
 describe("정렬·더 보기", () => {
   it("정렬 값과 SQL", () => {
     expect(parseSearchParams({ sort: "pay" }).sort).toBe("pay");
@@ -85,7 +108,8 @@ describe("보조 함수", () => {
     expect(pageHref({ ...base, q: "케인" }, 1)).toBe("/player?q=%EC%BC%80%EC%9D%B8");
     expect(pageHref(base, 1)).toBe("/player");
     expect(pageHref({ ...base, classIds: [300] }, 2)).toBe("/player?class=300&page=2");
-    const raw = { class: ["300", "814"], pos: ["ST", "GK"], lv: "9", a: "5", ovrMin: "120", ab2: "시야", ab2Max: "150", t1: "강철몸", nt2: "유리몸", hMax: "190", foot: "L", weak: "3", tc: "1010" };
+    const raw = { class: ["300", "814"], pos: ["ST", "GK"], lv: "9", a: "5", ovrMin: "120", ab2: "시야", ab2Max: "150", t1: "강철몸", nt2: "유리몸", hMax: "190", foot: "L", weak: "3", tc: "1010",
+      lg: "19", club: "21", ct: "2", nat: "14", byMin: "1985", byMax: "1999", bd: ["마름", "보통"], sm: "4", rep: "월드 클래스" };
     const p = parseSearchParams(raw);
     const u = new URLSearchParams(toQuery(p));
     expect(parseSearchParams(Object.fromEntries([...u.keys()].map((k) => [k, u.getAll(k)])))).toEqual(p);
