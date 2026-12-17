@@ -178,10 +178,11 @@ export function detailOptions(r: {
   leagues: { id: number; name: string | null; club: string | null }[];
   reputations: string[];
 }) {
-  const isClub = (id: number) => (id >= 1000 && id < 2000) || (id >= 40000 && id < 41000);
+  // 40xxx에는 클럽 말고 "23 Hard Worker" 같은 영문 특수 팀컬러도 섞여 있다. 클럽 이름은 모두 한글이 들어 있다
+  const isClub = (id: number, name: string) => ((id >= 1000 && id < 2000) || (id >= 40000 && id < 41000)) && /[가-힣]/.test(name);
   const leagueOf = new Map(r.clubLeagues.map((c) => [c.name, c.leagueId]));
   const ko = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "ko");
-  const clubs = r.belongs.filter((b) => isClub(b.id)).map((b) => ({ id: b.id, name: b.name, leagueId: leagueOf.get(b.name) ?? null })).sort(ko);
+  const clubs = r.belongs.filter((b) => isClub(b.id, b.name)).map((b) => ({ id: b.id, name: b.name, leagueId: leagueOf.get(b.name) ?? null })).sort(ko);
   const mapped = new Set(clubs.map((c) => c.leagueId));
   const byKey = new Map<string, string>();
   for (const n of [...r.belongs.filter((b) => b.id >= 2000 && b.id < 3000).map((b) => b.name), ...r.nations]) if (!byKey.has(nationKey(n))) byKey.set(nationKey(n), n);
