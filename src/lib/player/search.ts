@@ -1,6 +1,7 @@
 import type { StatName } from "../ovr";
 import { adaptBonus, MAX_ADAPT } from "../teamcolor/real";
 import { enhanceBonus, MAX_LV } from "./ability";
+import type { Continent } from "./continent";
 
 // 결과 카드마다 능력치 34개를 실어 실제 OVR을 화면에서 계산하므로 30에서 줄였다
 export const PAGE_SIZE = 20;
@@ -52,7 +53,9 @@ export const sortTraits = (ts: string[]) => {
 };
 
 /** 범위 필터: 공식 슬라이더 양끝 값. 끝값 그대로면 조건이 없는 것으로 본다. */
-export const RANGES = { ovr: [0, 200], pay: [4, 99], ab: [40, 200], h: [140, 250], w: [40, 200] } as const;
+export const RANGES = { ovr: [0, 200], pay: [4, 99], ab: [40, 200], h: [140, 250], w: [40, 200], by: [1930, 2010] } as const;
+/** 공식 "체격" 값. 넥슨 표기 "보통(고유)"의 괄호 앞과 맞춘다. */
+export const PHYSIQUES = ["마름", "보통", "건장"] as const;
 type Range = { min: number | null; max: number | null };
 
 export interface SearchParams {
@@ -76,6 +79,15 @@ export interface SearchParams {
   foot: "L" | "R" | null;
   weak: number | null;
   tc: number | null;
+  league: number | null;
+  club: number | null;
+  continent: Continent | null;
+  nation: number | null;
+  birth: Range;
+  physique: string[];
+  /** 개인기 별 수(그 수와 같은 카드). */
+  skill: number | null;
+  reputation: string | null;
 }
 
 /** 강화 + 적응도로 목록 OVR·능력치에 더할 값. 조건도 이만큼 옮겨 1강 값과 비교한다. */
@@ -123,13 +135,22 @@ export function parseSearchParams(raw: Raw): SearchParams {
     foot: foot === "L" || foot === "R" ? foot : null,
     weak: int(first(raw.weak), 1, 5),
     tc: int(first(raw.tc), 1, 1_000_000),
+    league: int(first(raw.lg), 0, 1_000_000),
+    club: int(first(raw.club), 0, 10_000_000),
+    continent: (int(first(raw.ct), 2, 7) as Continent | null) ?? null,
+    nation: int(first(raw.nat), 0, 1_000_000),
+    birth: range(raw, "by", RANGES.by),
+    physique: uniq(all(raw.bd).filter((x) => (PHYSIQUES as readonly string[]).includes(x))),
+    skill: int(first(raw.sm), 1, 5),
+    reputation: text(first(raw.rep)) || null,
   };
 }
 
 const on = (r: Range) => r.min !== null || r.max !== null;
 /** 데이터센터 수집 카드에만 걸리는 조건(이름·클래스·강화 말고 전부)이 몇 개 켜졌는지. 상세 검색 +N에도 쓴다. */
 export function filterCount(p: SearchParams) {
-  return [p.positions.length > 0, on(p.ovr), on(p.pay), on(p.height), on(p.weight), p.foot, p.weak, p.tc].filter(Boolean).length
+  return [p.positions.length > 0, on(p.ovr), on(p.pay), on(p.height), on(p.weight), p.foot, p.weak, p.tc,
+    p.league !== null, p.club !== null, p.continent, p.nation !== null, on(p.birth), p.physique.length > 0, p.skill, p.reputation].filter(Boolean).length
     + p.abilities.filter(on).length + p.traits.length + p.notTraits.length;
 }
 /** 상세 검색 +N: 이름 말고 켜진 조건 수. */
@@ -173,6 +194,15 @@ export function buildSearchQuery(params: SearchParams) {
   if (params.foot) add((n) => `d.foot = ${n}`, params.foot);
   if (params.weak !== null) add((n) => `(case when d.foot = 'L' then d.foot_right else d.foot_left end) = ${n}`, params.weak);
   if (params.tc !== null) add((n) => `d.team_colors @> jsonb_build_array(jsonb_build_object('id', ${n}::int))`, params.tc);
+  // 카드 정보(마이그레이션 200). 고른 조건만 넣어 칼럼이 비어 있어도 다른 검색은 그대로 된다.
+  if (params.league !== null) add((n) => `d.league_id = ${n}`, params.league);
+  if (params.club !== null) add((n) => `d.club_id = ${n}`, params.club);
+  if (params.continent) add((n) => `d.nation_id in (select id from datacenter_nation where continent = ${n})`, params.continent);
+  if (params.nation !== null) add((n) => `d.nation_id = ${n}`, params.nation);
+  between("extract(year from d.birth)", params.birth);
+  if (params.physique.length) add((n) => `split_part(d.physique, '(', 1) = any(${n}::text[])`, params.physique);
+  if (params.skill !== null) add((n) => `d.skill_move = ${n}`, params.skill);
+  if (params.reputation) add((n) => `d.reputation = ${n}`, params.reputation);
   if (params.q) add((n) => `p.name ilike ${n}`, `%${escapeLike(params.q)}%`);
   if (params.classIds.length) add((n) => `p.class_id = any(${n}::int[])`, params.classIds);
   const cond = where.length ? `where ${where.join(" and ")}` : "";
@@ -221,6 +251,14 @@ export function toQuery(p: SearchParams, page = 1) {
   if (p.foot) u.set("foot", p.foot);
   if (p.weak !== null) u.set("weak", String(p.weak));
   if (p.tc !== null) u.set("tc", String(p.tc));
+  if (p.league !== null) u.set("lg", String(p.league));
+  if (p.club !== null) u.set("club", String(p.club));
+  if (p.continent) u.set("ct", String(p.continent));
+  if (p.nation !== null) u.set("nat", String(p.nation));
+  r("by", p.birth);
+  for (const x of p.physique) u.append("bd", x);
+  if (p.skill !== null) u.set("sm", String(p.skill));
+  if (p.reputation) u.set("rep", p.reputation);
   if (p.sort !== "ovr") u.set("sort", p.sort);
   if (page > 1) u.set("page", String(page));
   return u.toString();

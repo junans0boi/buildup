@@ -3,11 +3,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { CompareTray } from "@/components/CompareBasket";
 import type { Position } from "@/lib/player/ability";
-import { abilityFilterMeta, listClasses, listTeamColors, searchPlayers } from "@/lib/player/queries";
+import { abilityFilterMeta, cardDetailMeta, listClasses, listTeamColors, searchPlayers } from "@/lib/player/queries";
 import { hasAbilityFilter, MAX_PAGES, pageHref, PAGE_SIZE, parseSearchParams, SORTS, type Sort } from "@/lib/player/search";
 import { groupClasses } from "@/lib/player/season";
 import { ResultList, type ListCard } from "./ResultList";
-import { SearchForm, type ColorOption } from "./SearchForm";
+import { SearchForm, type ColorOption, type DetailOptions } from "./SearchForm";
 import s from "./player.module.css";
 
 export const metadata = { title: "선수 찾기 - 빌드업" };
@@ -30,6 +30,12 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
   } catch {
     // 팀컬러 표를 못 읽어도 목록은 보여 준다(팀컬러 조건만 빠진다)
   }
+  let details: DetailOptions = { leagues: [], clubs: [], nations: [], reputations: [] };
+  try {
+    details = await cardDetailMeta();
+  } catch {
+    // 마이그레이션 200 전이어도 목록은 보여 준다(리그·클럽·국적·명성 목록만 빈다)
+  }
   const shown = Math.min(data.total, params.page * PAGE_SIZE);
   const cards: ListCard[] = data.rows.map((p) => ({
     spid: p.spid, name: p.name, className: p.className, classImg: p.classImg,
@@ -40,7 +46,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/player">["s
   return (
     <div className="grid gap-6">
       {/* key: 뒤로가기·초기화로 주소가 바뀌면 폼 입력도 주소 값으로 다시 맞춘다 */}
-      <SearchForm key={pageHref(params, 1)} init={params} classes={groupClasses(classes).flatMap((g) => g.items)} traits={meta.traits} colors={colors} />
+      <SearchForm key={pageHref(params, 1)} init={params} classes={groupClasses(classes).flatMap((g) => g.items)} traits={meta.traits} colors={colors} details={details} />
 
       <section aria-labelledby="result-title">
         <h2 id="result-title" className="text-[19px] font-extrabold">

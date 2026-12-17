@@ -5,17 +5,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { gbClass, MAX_LV } from "@/lib/player/ability";
 import { classAbbr } from "@/lib/player/season";
-import { ABILITY_OPTIONS, activeCount, parseSearchParams, POSITION_ROWS, RANGES, toQuery, type SearchParams } from "@/lib/player/search";
+import { CONTINENTS } from "@/lib/player/continent";
+import { ABILITY_OPTIONS, activeCount, parseSearchParams, PHYSIQUES, POSITION_ROWS, RANGES, toQuery, type SearchParams } from "@/lib/player/search";
 import s from "./search.module.css";
 
 export interface ClassOption { id: number; name: string | null; img: string | null }
 export interface ColorOption { id: number; name: string; category: "affiliation" | "feature" }
+/** 리그·클럽·국적·명성 목록(queries.ts cardDetailMeta). 카드 정보를 아직 못 모았으면 모두 빈 배열. */
+export interface DetailOptions {
+  leagues: { id: number; name: string }[];
+  clubs: { id: number; name: string; leagueId: number | null }[];
+  nations: { id: number; name: string; continent: number | null }[];
+  reputations: string[];
+}
 
 /**
- * 공식 데이터센터 선수 검색 필터와 같은 순서·이름·종류. 데이터가 없는 조건(리그·클럽·대륙·국적·선수 가치·출생년도·체격·개인기·명성)은 빼고 아래 한 줄로 알린다.
+ * 공식 데이터센터 선수 검색 필터와 같은 순서·이름·종류. 데이터가 없는 조건(클럽 경력·선수 가치)은 빼고 아래 한 줄로 알린다.
  * 보내기는 폼 값을 parseSearchParams → toQuery로 한 번 거쳐 기본값을 빼고 /player?… 로 옮긴다(공유·뒤로가기).
  */
-export function SearchForm({ init, classes, traits, colors }: { init: SearchParams; classes: ClassOption[]; traits: string[]; colors: ColorOption[] }) {
+export function SearchForm({ init, classes, traits, colors, details }: { init: SearchParams; classes: ClassOption[]; traits: string[]; colors: ColorOption[]; details: DetailOptions }) {
   const router = useRouter();
   const count = activeCount(init);
   // 처음엔 펼쳐 두고(공식), 검색한 뒤에는 접어서 결과가 바로 보이게 한다(fc-info 결과 화면·fcgg·토마스 스튜디오)
@@ -47,6 +55,9 @@ export function SearchForm({ init, classes, traits, colors }: { init: SearchPara
       </div>
 
       <div id="detail" hidden={!open} className={s.detail}>
+        <LeagueClub details={details} init={init} />
+        <ContinentNation nations={details.nations} init={init} />
+
         <Row label="팀컬러"><TeamColor colors={colors} init={init.tc} /></Row>
 
         <Row label="클래스">
@@ -120,10 +131,20 @@ export function SearchForm({ init, classes, traits, colors }: { init: SearchPara
           </Row>
         ))}
 
+        <Row label="출생년도"><RangeInput name="by" bounds={RANGES.by} init={init.birth} label="출생년도" /></Row>
+
         <div className={s.pair}>
           <Row label="키"><RangeInput name="h" bounds={RANGES.h} init={init.height} label="키" /></Row>
           <Row label="몸무게"><RangeInput name="w" bounds={RANGES.w} init={init.weight} label="몸무게" /></Row>
         </div>
+
+        <Row label="체격">
+          <div className={s.posrow}>
+            {PHYSIQUES.map((x) => (
+              <label key={x} className={s.chk}><input type="checkbox" name="bd" value={x} defaultChecked={init.physique.includes(x)} />{x}</label>
+            ))}
+          </div>
+        </Row>
 
         <Row label="주발">
           <div className={s.two}>
@@ -141,8 +162,31 @@ export function SearchForm({ init, classes, traits, colors }: { init: SearchPara
           </div>
         </Row>
 
+        <Row label="개인기">
+          <div role="radiogroup" aria-label="개인기" className={s.grades}>
+            {[0, 1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className={`${s.grade} ${n ? s.stars : ""}`}>
+                <input type="radio" name="sm" value={n || ""} defaultChecked={(init.skill ?? 0) === n} className="sr-only" />
+                {n ? <><span aria-hidden="true">{"★".repeat(n)}</span><span className="sr-only">별 {n}개</span></> : "-"}
+              </label>
+            ))}
+          </div>
+        </Row>
+
+        <Row label="명성">
+          <div className={s.two}>
+            <label><span className="sr-only">명성</span>
+              <select name="rep" defaultValue={init.reputation ?? ""} className={s.sel}>
+                <option value="">명성 전체</option>
+                {(init.reputation && !details.reputations.includes(init.reputation) ? [init.reputation, ...details.reputations] : details.reputations)
+                  .map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </label>
+          </div>
+        </Row>
+
         <p className={s.missing}>
-          리그·클럽·대륙·국적·선수 가치(BP)·출생년도·체격·개인기·명성 조건은 아직 그 데이터를 모으지 않아 뺐어요.
+          클럽 경력·선수 가치(BP) 조건은 아직 그 데이터를 모으지 않아 뺐어요. 리그·클럽·국적·출생년도·체격·개인기·명성은 모으는 중이라 아직 빠진 카드가 있어요.
           세부 조건은 데이터센터에서 능력치를 모은 카드에만 걸려요.
         </p>
 
@@ -187,6 +231,60 @@ function TeamColor({ colors, init }: { colors: ColorOption[]; init: number | nul
       <label><span className="sr-only">팀컬러명</span>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="팀컬러명을 입력해주세요." className={s.sel} />
       </label>
+    </div>
+  );
+}
+
+/** 리그를 고르면 클럽 목록을 그 리그로 좁힌다(공식 SetTeamOption). 보내는 값은 lg·club. */
+function LeagueClub({ details, init }: { details: DetailOptions; init: SearchParams }) {
+  const [lg, setLg] = useState(init.league !== null ? String(init.league) : "");
+  const [club, setClub] = useState(init.club !== null ? String(init.club) : "");
+  const clubs = details.clubs.filter((c) => !lg || String(c.leagueId) === lg || String(c.id) === club);
+  return (
+    <div className={s.pair}>
+      <Row label="리그">
+        <label><span className="sr-only">리그</span>
+          <select name="lg" value={lg} onChange={(e) => { setLg(e.target.value); setClub(""); }} className={s.sel}>
+            <option value="">리그 전체</option>
+            {details.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        </label>
+      </Row>
+      <Row label="클럽">
+        <label><span className="sr-only">클럽</span>
+          <select name="club" value={club} onChange={(e) => setClub(e.target.value)} className={s.sel}>
+            <option value="">클럽 전체 ({clubs.length.toLocaleString()})</option>
+            {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+      </Row>
+    </div>
+  );
+}
+
+/** 대륙을 고르면 국적 목록을 그 대륙으로 좁힌다(공식 SetNationOption). 보내는 값은 ct·nat. */
+function ContinentNation({ nations, init }: { nations: DetailOptions["nations"]; init: SearchParams }) {
+  const [ct, setCt] = useState(init.continent ? String(init.continent) : "");
+  const [nat, setNat] = useState(init.nation !== null ? String(init.nation) : "");
+  const list = nations.filter((n) => !ct || String(n.continent) === ct || String(n.id) === nat);
+  return (
+    <div className={s.pair}>
+      <Row label="대륙">
+        <label><span className="sr-only">대륙</span>
+          <select name="ct" value={ct} onChange={(e) => { setCt(e.target.value); setNat(""); }} className={s.sel}>
+            <option value="">대륙 전체</option>
+            {Object.entries(CONTINENTS).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+          </select>
+        </label>
+      </Row>
+      <Row label="국적">
+        <label><span className="sr-only">국적</span>
+          <select name="nat" value={nat} onChange={(e) => setNat(e.target.value)} className={s.sel}>
+            <option value="">국적 전체 ({list.length.toLocaleString()})</option>
+            {list.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+          </select>
+        </label>
+      </Row>
     </div>
   );
 }

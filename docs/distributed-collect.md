@@ -174,3 +174,13 @@ COLLECTOR_NAME=B-m1
    ```
 4. 나머지는 하루 상한 안에서 우선순위 1, 2 순으로 같은 문장(`q.priority = 1` …)을 돌린다.
 5. 남은 수 확인: `select count(*) from datacenter_player where team_colors is null;`
+
+## 6. 카드 정보 채우기(리그·클럽·국적·출생·체격·개인기·명성)
+
+마이그레이션 200의 칼럼도 그 뒤에 받은 카드만 채워진다. 요청 수·간격·하루 상한은 그대로다.
+
+1. 운영 DB에 200이 들어갔는지 먼저 확인한다. 새 수집기 코드는 이 칼럼과 `datacenter_league`·`datacenter_club`·`datacenter_nation`에 쓰므로 200 없이 돌리면 저장에서 실패하고 그 기기가 멈춘다.
+2. 모든 기기를 새 코드로 바꾼다.
+3. A에서 `pnpm collect:dc:seed`. 받은 카드 중 `birth`·`skill_move`·`nation_id`가 모두 빈 카드를 우선순위 4(맨 뒤)로 되돌린다. 새 카드(0~2)와 팀컬러 대표 카드(3)가 먼저 나간다. seed를 다시 돌려도 남은 카드만 다시 4로 잡힌다.
+4. 리그 이름은 응답에 없어 `datacenter_league.name`이 비어 있다. 필터에는 "리그 19 (대표 클럽)"으로 보인다. 이름을 알면 사람이 채운다.
+5. 대륙은 국적 이름으로 정한다(`src/lib/player/continent.ts`). 빠진 국적 확인: `select * from datacenter_nation where continent is null;`

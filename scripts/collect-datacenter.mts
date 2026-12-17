@@ -10,12 +10,13 @@ import { createPool } from "../src/db/pool.ts";
 // 사용(docs/distributed-collect.md):
 //   pnpm collect:datacenter:probe [spid ...]   spid 1~3개(기본 해리 케인)의 원본 응답을 .cache/datacenter-samples/에 저장. DB 안 씀
 //   pnpm collect:datacenter:probe --price [spid] [강화]  시세(PlayerPriceGraph)와 그 강화의 PlayerInfo 원본 저장. DB 안 씀
-//   pnpm collect:dc:seed                       큐 채우기(A에서 1회). 넥슨에 요청하지 않음
+//   pnpm collect:dc:seed                       큐 채우기(A에서 1회). 카드 정보가 빈 옛 카드는 우선순위 4로 다시 넣음. 넥슨에 요청하지 않음
 //   pnpm collect:dc:worker [--max=2000]        큐에서 가져와 수집. COLLECTOR_NAME 필요. --max는 이 기기의 하루 상한
 //   pnpm collect:dc:status                     기기별 오늘 처리 수, 큐, 중지 플래그, 최근 오류. 넥슨에 요청하지 않음
 //   pnpm collect:dc:clear-stop                 전역 중지 플래그 끄기. 원인을 확인한 사람만
 // 실행은 사람이 직접 한다. 막히면 모든 기기가 멈추고 자동으로 다시 돌지 않는다.
 const args = process.argv.slice(2);
+const PRIORITY_LABEL = ["랭커", "최신 시즌", "나머지", "팀컬러 대표", "카드 정보 다시"];
 const has = (flag: string) => args.includes(flag);
 
 if (has("--probe") && has("--price")) {
@@ -59,7 +60,7 @@ if (has("--probe") && has("--price")) {
   const pool = createPool();
   try {
     if (has("--seed")) {
-      const LABEL = ["랭커", "최신 시즌", "나머지"];
+      const LABEL = PRIORITY_LABEL;
       for (const r of await seed(pool)) console.log(`${LABEL[r.priority]}\t${r.status}\t${r.n}장`);
     } else if (has("--clear-stop")) {
       const rows = await clearStop(pool);
@@ -72,7 +73,7 @@ if (has("--probe") && has("--price")) {
       if (!s.today.length) console.log("  없음");
       console.log("\n큐");
       for (const r of s.queue) console.log(`  ${r.status}\t${r.n}장`);
-      console.log(`  대기 우선순위별: ${s.pendingByPriority.map((r) => `${["랭커", "최신 시즌", "나머지"][r.priority as number]} ${r.n}`).join(", ") || "없음"}`);
+      console.log(`  대기 우선순위별: ${s.pendingByPriority.map((r) => `${PRIORITY_LABEL[r.priority as number]} ${r.n}`).join(", ") || "없음"}`);
       console.log("\n최근 오류");
       for (const r of s.errors) console.log(`  ${(r.at as Date).toISOString()}\t${r.collector}\tspid ${r.spid}\t${r.status ?? "-"}\t${r.result}\t${r.detail ?? ""}`);
       if (!s.errors.length) console.log("  없음");

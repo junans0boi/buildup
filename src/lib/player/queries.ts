@@ -157,3 +157,28 @@ export const cheaperBetter = (spid: number, position: string, pay: number, ovr: 
     )).rows;
     return rows.map((r) => ({ ...toRow(r), pay: r.pay as number, ovr: r.ovr as number }));
   });
+
+/**
+ * 필터 화면용: 리그·클럽·국적·명성 목록(마이그레이션 200). 리그는 이름이 응답에 없어 카드가 가장 많은 클럽 이름을 곁들인다.
+ * 클럽의 리그는 그 클럽 카드에 가장 많이 나온 리그. 명성은 평균 OVR 높은 순(레전더리가 앞).
+ */
+export const cardDetailMeta = () =>
+  withPool(async (query) => {
+    const [leagues, clubs, nations, reps] = await Promise.all([
+      query(`select l.id, l.name, (select c.name from datacenter_player d join datacenter_club c on c.id = d.club_id
+               where d.league_id = l.id group by c.name order by count(*) desc, c.name limit 1) as club
+             from datacenter_league l order by l.name nulls last, l.id`),
+      query(`select distinct on (d.club_id) d.club_id as id, c.name, d.league_id from datacenter_player d join datacenter_club c on c.id = d.club_id
+             group by d.club_id, c.name, d.league_id order by d.club_id, count(*) desc`),
+      query("select id, name, continent from datacenter_nation order by name, id"),
+      query(`select reputation as r from datacenter_player where reputation is not null group by 1
+             order by avg((position_ovr ->> position)::int) desc nulls last`),
+    ]);
+    return {
+      leagues: leagues.rows.map((r) => ({ id: r.id as number, name: (r.name as string | null) ?? `리그 ${r.id}${r.club ? ` (${r.club})` : ""}` })),
+      clubs: clubs.rows.map((r) => ({ id: r.id as number, name: r.name as string, leagueId: (r.league_id as number | null) ?? null })).sort((a, b) => a.name.localeCompare(b.name, "ko")),
+      nations: nations.rows as { id: number; name: string; continent: number | null }[],
+      reputations: reps.rows.map((r) => r.r as string),
+    };
+  });
+export type CardDetailMeta = Awaited<ReturnType<typeof cardDetailMeta>>;
