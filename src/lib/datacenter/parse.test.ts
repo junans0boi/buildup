@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAT_NAMES } from "../ovr";
 import { abilityHtml } from "./fixtures";
-import { blockReason, FormatError, parsePlayerAbility, parsePlayerInfo, parseTeamColors } from "./parse";
+import { blockReason, FormatError, parseCardDetails, parsePlayerAbility, parsePlayerInfo, parseTeamColors } from "./parse";
 
 // 실제 샘플(.cache/datacenter-samples/PlayerInfo-866202126.html, 저장소에 넣지 않음)에서 필요한 부분만 옮겼다.
 const INFO = `<script>DataCenter.GetPlayerAbility(866202126, 1, 0, 0, 0, 0, 0, 0, 0);</script>
@@ -71,11 +71,56 @@ describe("parsePlayerAbility", () => {
     ]);
     expect(parseTeamColors(abilityHtml(() => "70"))).toBeNull();
   });
+  it("카드 정보: 출생·체격·개인기·명성·리그·클럽·국적. 없으면 null", () => {
+    // 케인 샘플(2026-12-10)에서 그대로 옮겼다.
+    const info = `<div class="playerCardInfoSort">
+  <div class="nation">
+<img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/countries/smallflags/14.png" alt=""></div>
+<div class="league">
+<img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/league/dark/ca/d19.png" alt=""></div>
+<div class="team">
+<img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/crests/dark/small/d21.png" alt=""></div>
+</div>
+<div class="info_line info_etc">
+    <span class="etc birth">1993.07.28</span>
+    <span class="etc physical">보통(고유)</span>
+    <span class="etc skill">
+        <span>★★★</span>☆☆☆
+    </span>
+    <span class="etc season">레전더리</span>
+</div>
+<div class="info_line info_team">
+    <div class="etc team">
+            <span class="img">
+                <img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/crests/light/small/l21.png"
+                     alt="">
+            </span>
+        <span class="txt">바이에른 뮌헨</span>
+    </div>
+    <div class="etc nation">
+        <span class="img">
+            <img src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/countries/smallflags/14.png"
+                 alt="">
+        </span>
+        <span class="txt">
+            잉글랜드
+        </span>
+    </div>
+</div>`;
+    const want = { birth: "1993-07-28", physique: "보통(고유)", skillMove: 3, reputation: "레전더리", leagueId: 19, club: { id: 21, name: "바이에른 뮌헨" }, nation: { id: 14, name: "잉글랜드" } };
+    expect(parsePlayerAbility(abilityHtml((i) => String(60 + i), info), 1).details).toEqual(want);
+    expect(parseCardDetails(abilityHtml(() => "70"))).toEqual({ birth: null, physique: null, skillMove: null, reputation: null, leagueId: null, club: null, nation: null });
+  });
   const real = "/Volumes/WorkSpace/Project/buildup/.cache/datacenter-samples/PlayerAbility-866202126.html";
   it.skipIf(!existsSync(real))("로컬 원본 샘플: 팀컬러 소속 6개·관계 13개", () => {
     const t = parseTeamColors(readFileSync(real, "utf8"))!;
     expect(t.filter((x) => x.kind === "belong").map((x) => x.id)).toEqual([2006, 1010, 90000000, 1002, 1007, 30018]);
     expect(t.filter((x) => x.kind === "relation")).toHaveLength(13);
+  });
+  it.skipIf(!existsSync(real))("로컬 원본 샘플: 카드 정보", () => {
+    expect(parseCardDetails(readFileSync(real, "utf8"))).toEqual({
+      birth: "1993-07-28", physique: "보통(고유)", skillMove: 3, reputation: "레전더리", leagueId: 19, club: { id: 21, name: "바이에른 뮌헨" }, nation: { id: 14, name: "잉글랜드" },
+    });
   });
   it.skipIf(!existsSync(real))("로컬 원본 샘플: 우리 OVR 공식이 넥슨 포지션별 OVR과 같다(SW 제외)", async () => {
     const { calcOvr, VERIFIED_POSITIONS } = await import("../ovr");

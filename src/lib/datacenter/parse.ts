@@ -52,6 +52,45 @@ export interface PlayerAbility {
   traits: string[];
   /** 이 카드가 속한 팀컬러(넥슨 id·이름). 소속(tdefault: 클럽·국가·단일팀 등), 관계(tspecial: 연도별·콤비). 팀컬러 영역이 없으면 null. */
   teamColors: TeamColor[] | null;
+  /** 카드 정보 줄(info_etc·info_team·playerCardInfoSort). 없으면 null. */
+  details: CardDetails;
+}
+
+/** 리그는 엠블럼 그림 번호(id)만 있고 이름이 응답에 없다. 클럽·국적은 그림 번호(id)와 이름이 함께 있다. */
+export interface CardDetails {
+  /** "1993-07-28" */
+  birth: string | null;
+  /** 넥슨 표기 그대로, 예: "보통(고유)". 공식 필터 값은 괄호 앞(마름·보통·건장). */
+  physique: string | null;
+  /** 개인기 별 수(꽉 찬 ★). */
+  skillMove: number | null;
+  /** 명성, 예: "레전더리". */
+  reputation: string | null;
+  leagueId: number | null;
+  club: { id: number; name: string } | null;
+  nation: { id: number; name: string } | null;
+}
+
+/** 클럽(crests/…/l21.png)·국적(smallflags/14.png) 칸: 그림 번호와 이름. */
+const idName = (block: string | null) => {
+  const id = block && /(\d+)\.png/.exec(block)?.[1];
+  const name = block && /<span class="txt">\s*([^<]*?)\s*<\/span>/.exec(block)?.[1];
+  return id && name ? { id: Number(id), name: decode(name) } : null;
+};
+
+export function parseCardDetails(html: string): CardDetails {
+  const b = /<span class="etc birth">\s*(\d{4})\.(\d{2})\.(\d{2})/.exec(html);
+  const stars = /<span class="etc skill">\s*<span>(★*)<\/span>/.exec(html)?.[1];
+  const league = one(/<div class="league">\s*<img src="[^"]*\/league\/[^"]*?(\d+)\.png"/, html);
+  return {
+    birth: b ? `${b[1]}-${b[2]}-${b[3]}` : null,
+    physique: one(/<span class="etc physical">([^<]+)</, html),
+    skillMove: stars === undefined ? null : stars.length,
+    reputation: one(/<span class="etc season">([^<]+)</, html),
+    leagueId: league ? Number(league) : null,
+    club: idName(one(/<div class="etc team">([\s\S]*?)<\/div>/, html)),
+    nation: idName(one(/<div class="etc nation">([\s\S]*?)<\/div>/, html)),
+  };
 }
 
 export interface TeamColor { id: number; name: string; kind: "belong" | "relation" }
@@ -105,7 +144,7 @@ export function parsePlayerAbility(html: string, spid: number): PlayerAbility {
   const foot = f ? { left: Number(f[1]), right: Number(f[2]), main: (/<strong>\s*L/.test(footBlock) ? "L" : "R") as "L" | "R" } : null;
   const skill = one(/<div class="skill_wrap">([\s\S]*?)<\/div>\s*<\/div>/, html) ?? one(/<div class="skill_wrap">([\s\S]*)/, html) ?? "";
   const traits = [...skill.matchAll(/<span class="desc">([^<]+)<\/span>/g)].map((m) => decode(m[1].trim()));
-  return { stats, positionOvr, position, pay, height: num("height"), weight: num("weight"), foot, traits, teamColors: parseTeamColors(html) };
+  return { stats, positionOvr, position, pay, height: num("height"), weight: num("weight"), foot, traits, teamColors: parseTeamColors(html), details: parseCardDetails(html) };
 }
 
 /**
