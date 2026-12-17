@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FormatError } from "../datacenter/parse";
-import { parseRankSearch } from "./parse";
+import { parsePopProfile, parseProfilePopup, parseRankSearch, popupSn } from "./parse";
 
 // 실제 응답(2026-12-17): 공식 랭킹 1위 공개 구단주 검색, 없는 구단주명 검색
 const TOP1 = readFileSync(new URL("./testdata/rank_inner-top1.html", import.meta.url), "utf8");
@@ -32,5 +32,31 @@ describe("parseRankSearch 형식 오류", () => {
   it("엠블럼이 없으면 등급만 null", () => {
     const html = TOP1.replace(/<span class="ico_rank"><img src="[^"]*ico_rank0\.png"><\/span>/, "");
     expect(parseRankSearch(html, "KT세비어")).toEqual({ division: null, rank: 1, points: 3963.29 });
+  });
+});
+
+// 실제 응답(2026-12-17): 랭킹 밖 구단주(감독모드 엠블럼)와 1위 구단주의 프로필 팝업, 없는 구단주명의 프로필 찾기
+const MANAGER = readFileSync(new URL("./testdata/profile_popup-manager.html", import.meta.url), "utf8");
+const POPTOP = readFileSync(new URL("./testdata/profile_popup-top1.html", import.meta.url), "utf8");
+const POPNONE = readFileSync(new URL("./testdata/PopProfile-none.html", import.meta.url), "utf8");
+
+describe("프로필 등급", () => {
+  it("302 Location에서 프로필 번호", () => {
+    expect(popupSn("/profile/squad/popup/133120556")).toBe(133120556);
+    expect(popupSn("https://fconline.nexon.com/profile/squad/popup/32165766")).toBe(32165766);
+    expect(popupSn("/login?returnUrl=/profile/squad/popup/1")).toBeNull();
+    expect(popupSn(null)).toBeNull();
+  });
+  it("없는 구단주면 null, 다른 본문은 FormatError", () => {
+    expect(parsePopProfile(POPNONE)).toBeNull();
+    expect(() => parsePopProfile("<html>점검 중</html>")).toThrow(FormatError);
+  });
+  it("_m은 감독모드 등급", () => {
+    expect(parseProfilePopup(MANAGER)).toEqual({ division: 1100, manager: true });
+    expect(parseProfilePopup(POPTOP)).toEqual({ division: 800, manager: false });
+  });
+  it("엠블럼이 없거나 모르는 번호면 FormatError", () => {
+    expect(() => parseProfilePopup("<html></html>")).toThrow(FormatError);
+    expect(() => parseProfilePopup(POPTOP.replace("ico_rank0.png", "ico_rank99.png"))).toThrow(/ico_rank99/);
   });
 });
