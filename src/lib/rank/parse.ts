@@ -1,0 +1,37 @@
+import { FormatError } from "../datacenter/parse";
+import { DIVISIONS } from "../record/division";
+
+// 넥슨 공식 랭킹 검색(GET /datacenter/rank_inner?rt=1vs1&strCharacterName=…) 응답 HTML 읽기. 공식경기(1vs1)만.
+// 구단주명이 정확히 같은 줄만 준다(2026-12-17 확인). 랭킹은 1~10,000위까지라 그 밖이면 "tr empty" 한 줄.
+
+export const RANK_SOURCE = "넥슨 공식 랭킹";
+
+/** division은 지금 등급(division.json id). 엠블럼이 없으면 null. points는 랭킹점수(ELO). */
+export interface OfficialRank { division: number | null; rank: number; points: number }
+
+const decode = (s: string) =>
+  s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+
+/** 순위 안이면 그 줄, 1만 위 밖이면 null. 표가 없거나 줄을 못 읽으면 FormatError. */
+export function parseRankSearch(html: string, nickname: string): OfficialRank | null {
+  const body = html.split('<div class="tbody">')[1];
+  if (!html.includes("datacenter_rank_list") || body === undefined) throw new FormatError("랭킹 표(tbody)가 없음");
+  const want = nickname.trim().toLowerCase();
+  for (const row of body.split('<div class="tr">').slice(1)) {
+    const name = row.match(/class="name profile_pointer"[^>]*>([^<]*)</)?.[1];
+    if (name === undefined) throw new FormatError("랭킹 줄에 구단주명이 없음");
+    if (decode(name).toLowerCase() !== want) continue;
+    const rank = Number(row.match(/class="td rank_no">\s*([\d,]+)\s*</)?.[1]?.replace(/,/g, ""));
+    const points = Number(row.match(/class="td rank_r_win_point">\s*([\d.,]+)\s*</)?.[1]?.replace(/,/g, ""));
+    if (!(rank >= 1) || !Number.isFinite(points)) throw new FormatError("랭킹 줄에 순위·점수가 없음");
+    // 구단주 칸의 엠블럼이 지금 등급. 뒤쪽 rank_best 칸은 역대/이전 최고라 쓰지 않는다
+    const coach = row.split('class="td rank_r_win_point"')[0];
+    const n = coach.match(/ico_rank(\d+)\.png/)?.[1];
+    if (n !== undefined && !DIVISIONS[Number(n)]) throw new FormatError(`모르는 등급 이미지 ico_rank${n}`);
+    return { division: n === undefined ? null : DIVISIONS[Number(n)][0], rank, points };
+  }
+  if (body.includes('class="tr empty"')) return null;
+  // 줄은 있는데 이름이 다르면 검색 규칙이 바뀐 것: 남의 등급을 보여 주지 않는다
+  if (body.includes('class="name profile_pointer"')) return null;
+  throw new FormatError("랭킹 결과도, 순위 밖 안내도 없음");
+}

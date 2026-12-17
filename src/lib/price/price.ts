@@ -25,7 +25,7 @@ export interface PriceFail { price: null; reason: string; wait?: true; all?: tru
 export type PriceResult = PriceOk | PriceFail;
 
 export interface Slot { nextAt: number; day: string; n: number; ver: number }
-export interface LogRow { spid: number; status: number | null; bytes: number | null; ms: number | null; result: "ok" | "block" | "format" | "slow" | "error"; detail: string }
+export interface LogRow { spid: number | null; status: number | null; bytes: number | null; ms: number | null; result: "ok" | "block" | "format" | "slow" | "error"; detail: string }
 
 /** DB에 하는 일. 운영은 pgStore, 테스트는 메모리 가짜. */
 export interface Store {
