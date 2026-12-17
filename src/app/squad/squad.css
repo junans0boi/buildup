@@ -38,6 +38,8 @@
 .sqm .sq-pop-grid button:disabled { opacity: .4; }
 .sqm .sq-pop-grid button.warn { color: var(--warn); }
 @media (max-width: 639px) {
+  /* 폰에서는 이름·시세 글자가 최소 크기에 걸려 카드보다 덜 줄어든다. 경기장을 세로로 늘려 줄끼리 덜 겹치게 */
+  .sqm .sq-pitch { aspect-ratio: 5 / 8; }
   .sqm .sq-pop { position: fixed; z-index: 55; left: 0 !important; right: 0; top: auto !important; bottom: 0 !important; width: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; max-height: 80dvh; overflow-y: auto; }
 }
 
@@ -66,7 +68,7 @@
 
 /* 후보 7칸 */
 .sqm .sq-bench { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 6px; margin-top: 6px; }
-.sqm .sq-bench button { flex: none; width: 64px; height: 92px; border-radius: 8px; border: 1px dashed #3A4A61; display: grid; place-items: center; font-size: 13px; color: var(--mute); position: relative; }
+.sqm .sq-bench button { flex: none; width: 64px; height: 100px; border-radius: 8px; border: 1px dashed #3A4A61; display: grid; place-items: center; font-size: 13px; color: var(--mute); position: relative; }
 .sqm .sq-bench button:hover { border-color: var(--amber); color: var(--amber); }
 .sqm .sq-bench button.f { border-style: solid; border-color: var(--rule); background: var(--stand); align-content: end; padding-bottom: 2px; }
 .sqm .sq-bench button.f .pc { position: absolute; top: 6px; left: 7px; }

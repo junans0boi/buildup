@@ -25,6 +25,8 @@ export const FORMATIONS: Record<string, Slot[]> = {
     { pos: "ST", x: 50, y: 5 }, { pos: "LW", x: 15, y: 20 }, { pos: "CAM", x: 50, y: 26 }, { pos: "RW", x: 85, y: 20 },
     { pos: "CDM", x: 34, y: 46 }, { pos: "CDM", x: 66, y: 46 }, ...BACK4, GK,
   ],
+  // 게임의 넓은 4-2-3-1(LM·CAM·RM). 줄 구분으로는 4-2-2-1-1이라 없으면 전적·닉네임 불러오기가 막힌다
+  "4-2-2-1-1": [{ pos: "ST", x: 50, y: 5 }, { pos: "LM", x: 12, y: 30 }, { pos: "CAM", x: 50, y: 24 }, { pos: "RM", x: 88, y: 30 }, ...CDM2, ...BACK4, GK],
   "4-1-2-3": [...FRONT3, { pos: "CM", x: 25, y: 38 }, { pos: "CM", x: 75, y: 38 }, { pos: "CDM", x: 50, y: 48 }, ...BACK4, GK],
   "4-3-3": [...FRONT3, ...CM3, ...BACK4, GK],
   "4-4-2": [...ST2, ...MID4, ...BACK4, GK],
