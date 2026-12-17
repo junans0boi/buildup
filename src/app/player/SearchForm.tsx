@@ -244,15 +244,15 @@ function LeagueClub({ details, init }: { details: DetailOptions; init: SearchPar
     <div className={s.pair}>
       <Row label="리그">
         <label><span className="sr-only">리그</span>
-          <select name="lg" value={lg} onChange={(e) => { setLg(e.target.value); setClub(""); }} className={s.sel}>
-            <option value="">리그 전체</option>
+          <select name="lg" value={lg} onChange={(e) => { setLg(e.target.value); setClub(""); }} className={s.sel} disabled={!details.leagues.length}>
+            <option value="">{details.leagues.length ? "리그 전체" : "리그 정보 수집 전"}</option>
             {details.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         </label>
       </Row>
       <Row label="클럽">
         <label><span className="sr-only">클럽</span>
-          <select name="club" value={club} onChange={(e) => setClub(e.target.value)} className={s.sel}>
+          <select name="club" value={club} onChange={(e) => setClub(e.target.value)} className={s.sel} disabled={!details.clubs.length}>
             <option value="">클럽 전체 ({clubs.length.toLocaleString()})</option>
             {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -279,7 +279,7 @@ function ContinentNation({ nations, init }: { nations: DetailOptions["nations"];
       </Row>
       <Row label="국적">
         <label><span className="sr-only">국적</span>
-          <select name="nat" value={nat} onChange={(e) => setNat(e.target.value)} className={s.sel}>
+          <select name="nat" value={nat} onChange={(e) => setNat(e.target.value)} className={s.sel} disabled={!nations.length}>
             <option value="">국적 전체 ({list.length.toLocaleString()})</option>
             {list.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
           </select>
