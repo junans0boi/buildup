@@ -74,6 +74,26 @@ export function parseSquad(raw: Record<string, string | string[] | undefined>): 
 export const playersParam = (sq: Squad) =>
   sq.players.map((x) => (x ? (x.lv > 1 ? `${x.spid}.${x.lv}` : `${x.spid}`) : "")).join(",").replace(/,+$/, "");
 
+/**
+ * 이 브라우저의 마지막 스쿼드(쿠키). 주소에 스쿼드가 없으면 스쿼드메이커는 이 브라우저에 남은 스쿼드를 되살리는데,
+ * 서버가 그걸 알아야 이름·카드·시세를 첫 화면에 같이 내려 준다. 값은 주소 꼴(f, p, b = 후보 spid).
+ */
+export const SQUAD_COOKIE = "buildup_squad";
+export const squadCookie = (sq: Squad, bench: (Placed | null)[]) => {
+  const u = new URLSearchParams({ f: sq.formation, p: playersParam(sq) });
+  const b = bench.flatMap((x) => (x ? [x.spid] : [])).join(",");
+  if (b) u.set("b", b);
+  return u.toString();
+};
+export function readSquadCookie(v: string | undefined): { squad: Squad; bench: number[] } | null {
+  if (!v) return null;
+  const u = new URLSearchParams(v);
+  return {
+    squad: parseSquad({ f: u.get("f") ?? "", p: u.get("p") ?? "" }),
+    bench: (u.get("b") ?? "").split(",").filter((s) => /^\d{6,10}$/.test(s)).slice(0, 7).map(Number),
+  };
+}
+
 /** 스쿼드 → /squad 주소. s는 고른 자리 번호, q는 검색어. 빈 값은 넣지 않는다. */
 export function squadHref(sq: Squad, extra: { s?: number | null; q?: string } = {}) {
   const u = new URLSearchParams();
