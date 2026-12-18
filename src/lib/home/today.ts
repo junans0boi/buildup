@@ -73,12 +73,14 @@ export interface HotPost { id: number; title: string; formation: string | null; 
 /** 최근 30일 글 중 추천·댓글이 많은 4개. */
 export async function hotPosts(): Promise<HotPost[]> {
   const { rows } = await sharedPool().query(
-    `select p.id, p.title, p.formation,
-            (select count(*)::int from community_comment c where c.post_id = p.id and c.hidden_at is null) as comments,
-            (select count(*)::int from community_like l where l.post_id = p.id) as likes
-     from community_post p
-     where p.hidden_at is null and p.created_at > now() - interval '30 days'
-     order by likes * 2 + comments desc, p.created_at desc limit 4`,
+    `select id, title, formation, comments, likes from (
+       select p.id, p.title, p.formation, p.created_at,
+              (select count(*)::int from community_comment c where c.post_id = p.id and c.hidden_at is null) as comments,
+              (select count(*)::int from community_like l where l.post_id = p.id) as likes
+       from community_post p
+       where p.hidden_at is null and p.created_at > now() - interval '30 days'
+     ) t
+     order by likes * 2 + comments desc, created_at desc limit 4`,
   );
   return rows;
 }
