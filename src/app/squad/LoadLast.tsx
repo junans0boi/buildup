@@ -18,7 +18,7 @@ export function LoadLast({ dirty, apply }: { dirty: boolean; apply: (r: Ok) => v
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [pending, setPending] = useState<Ok | null>(null);
-  const done = (r: Ok) => { apply(r); setPending(null); setMsg(`마지막 경기(${when(r.date)})의 선발이에요. 경기 기록은 2시간쯤 늦게 반영돼요.`); };
+  const done = (r: Ok) => { apply(r); setPending(null); setMsg(`마지막 경기(${when(r.date)})의 선발이에요.${r.played !== r.formation ? ` ${r.played}는 스쿼드메이커에 없어 가장 비슷한 ${r.formation}로 놓았어요.` : ""} 경기 기록은 2시간쯤 늦게 반영돼요.`); };
   return (
     <div className="mt-4 rounded-lg border border-rule bg-stand p-3">
       <form

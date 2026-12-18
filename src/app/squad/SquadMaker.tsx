@@ -13,7 +13,7 @@ import { communityHref, FORMATIONS, PAY_CAP, parseSquad, playersParam, squadHref
 import { trainingSlots } from "@/lib/squad/training";
 import { choose, colorIdsOf, effectsFor, judge } from "@/lib/teamcolor/active";
 import { adaptBonus, colorDelta, MAX_ADAPT, OWN_ADAPT, type ColorRow } from "@/lib/teamcolor/real";
-import { cardOf, teamColorRows } from "./actions";
+import { cardsOf, teamColorRows } from "./actions";
 import { LoadLast } from "./LoadLast";
 import { PickModal } from "./PickModal";
 import { PlayerModal, type Patch, type Tab } from "./PlayerModal";
@@ -80,6 +80,8 @@ function Maker(props: Props) {
   const [adapt, setAdapt] = useStored("buildup.squad.adapt", OWN_ADAPT, isAdapt);
   const [copied, setCopied] = useState(false);
   const [pop, setPop] = useState(false);
+  /** 자리 바꾸기: 고른 선수. 다음에 누른 자리(선발·후보, 빈 자리 포함)와 맞바꾼다. */
+  const [swapFrom, setSwapFrom] = useState<{ where: Where; i: number } | null>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const slots = FORMATIONS[formation];
   // 시세는 선발 11명만 받는다(구단가치 합계도 선발 기준)
@@ -103,12 +105,13 @@ function Maker(props: Props) {
   useEffect(() => {
     let on = true;
     const need = [...players, ...bench].filter((m): m is Member => !!m && !cards[m.spid]).map((m) => m.spid);
-    // 못 찾은 카드(null)만 오면 상태를 안 바꾼다: 바꾸면 cards가 새로 생겨 이 효과가 끝없이 다시 돈다
-    Promise.all(need.map(cardOf)).then((cs) => { const got = cs.filter((x): x is SquadCard => !!x); if (on && got.length) setCards((c) => ({ ...c, ...Object.fromEntries(got.map((x) => [x.spid, x])) })); });
+    if (!need.length) return;
+    // 못 찾은 카드만 오면 상태를 안 바꾼다: 바꾸면 cards가 새로 생겨 이 효과가 끝없이 다시 돈다
+    cardsOf(need).then((got) => { if (on && got.length) setCards((c) => ({ ...c, ...Object.fromEntries(got.map((x) => [x.spid, x])) })); }).catch(() => {});
     return () => { on = false; };
   }, [players, bench, cards]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (modal) closeModal(); else if (pop) { setPop(false); setLvOpen(false); } else { setSel(null); setLvOpen(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (swapFrom) setSwapFrom(null); else if (modal) closeModal(); else if (pop) { setPop(false); setLvOpen(false); } else { setSel(null); setLvOpen(false); } };
     // 카드 메뉴 바깥을 누르면 메뉴만 닫는다(오른쪽 추천 패널은 그대로)
     const onDown = (e: PointerEvent) => { const t = e.target as Element; if (pop && !modal && !popRef.current?.contains(t) && !t.closest(".sq-slot")) { setPop(false); setLvOpen(false); } };
     document.addEventListener("keydown", onKey);
@@ -153,6 +156,19 @@ function Maker(props: Props) {
   };
   const select = (i: number | null) => { setSel(i); setPop(i !== null); setLvOpen(false); setFlash(""); };
   const openPlayer = (i: number, tab: Tab) => { setSel(i); setPop(false); setLvOpen(false); setFlash(""); setModal({ kind: "player", i, tab }); };
+  const startSwap = (i: number) => { setSwapFrom({ where: "xi", i }); setPop(false); setLvOpen(false); };
+  /** swapFrom 선수와 (where, i) 자리를 맞바꾼다. 세팅은 선수를 따라간다. */
+  const swapTo = (where: Where, i: number) => {
+    const a = swapFrom!;
+    setSwapFrom(null);
+    if (a.where === where && a.i === i) return;
+    const get = (w: Where, j: number) => (w === "xi" ? players : bench)[j];
+    const ma = get(a.where, a.i), mb = get(where, i);
+    const put = (w: Where, j: number, m: Member | null) => (w === "xi" ? setPlayers : setBench)((ps) => ps.map((x, k) => (k === j ? m : x)));
+    put(a.where, a.i, mb);
+    put(where, i, ma);
+    setSel(where === "xi" && ma ? i : null);
+  };
   const removeAt = (i: number) => { setPlayers((ps) => ps.map((m, j) => (j === i ? null : m))); setSel(null); setPop(false); };
   const bulk = (mode: TrainMode | "clear") => setPlayers((ps) => ps.map((m, i) => (m ? { ...m, train: mode === "clear" ? {} : planFor(posOf(i), m.lv, mode) } : m)));
   const changeFormation = (f: string) => { setFormation(f); setSel(null); setPlayers((ps) => FORMATIONS[f].map((_, i) => ps[i] ?? null)); };
@@ -165,8 +181,8 @@ function Maker(props: Props) {
 
   return (
     <div className="sqm">
-      <div className="max-w-page mx-auto px-5 pt-6 pb-12 max-sm:px-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="sq-page max-w-page mx-auto px-5 pt-6 pb-12 max-sm:px-4">
+        <div className="sq-head flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <h1 className="font-num text-[34px] font-extrabold leading-tight">스쿼드메이커</h1>
             <p className="text-mute">
@@ -215,6 +231,12 @@ function Maker(props: Props) {
 
         <div className="sq-grid mt-5">
           <section aria-label="내 스쿼드" className="min-w-0">
+            {swapFrom && (
+              <p className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber px-3 py-2" role="status">
+                <b>{cards[(swapFrom.where === "xi" ? players : bench)[swapFrom.i]?.spid ?? 0]?.name ?? "선수"}</b>와 맞바꿀 자리를 눌러 주세요(후보·빈 자리도 돼요).
+                <button type="button" className="btn ghost min-h-11 ml-auto" onClick={() => setSwapFrom(null)}>취소</button>
+              </p>
+            )}
             <div className="sq-pitchbox">
             <div className={`sq-pitch ${show.lv ? "" : "sq-nolv"}`}>
               <div className="sq-turf" aria-hidden="true">
@@ -240,15 +262,15 @@ function Maker(props: Props) {
                   const m = players[i], c = m ? cards[m.spid] : undefined;
                   const style = { left: `${s.x}%`, top: `${disp(s.y)}%`, zIndex: 100 - Math.round(disp(s.y)), "--s": depth(s.y) } as React.CSSProperties;
                   if (!m) return (
-                    <button type="button" key={i} style={style} className="sq-empty" aria-label={`${s.pos} 빈 자리, 선수 고르기`} onClick={() => { select(null); setModal({ kind: "pick", where: "xi", i }); }}>
+                    <button type="button" key={i} style={style} className="sq-empty" aria-label={`${s.pos} 빈 자리, 선수 고르기`} onClick={() => { if (swapFrom) return swapTo("xi", i); select(null); setModal({ kind: "pick", where: "xi", i }); }}>
                       <b>{s.pos}</b><span>+ 선수</span>
                     </button>
                   );
                   const o = ovr(i), n = usedSlots(m.train), v = priceOf(m);
                   return (
-                    <button type="button" key={i} style={style} className="sq-slot" aria-pressed={sel === i}
+                    <button type="button" key={i} style={style} className={`sq-slot ${swapFrom?.where === "xi" && swapFrom.i === i ? "sq-swapping" : ""}`} aria-pressed={sel === i}
                       aria-label={`${s.pos} ${c?.name ?? ""} ${m.lv}강 OVR ${o ?? "-"}, 세팅 ${setCount(m)}개, 집중훈련 ${n}칸, 추천 보기`}
-                      onClick={() => select(sel === i && pop ? null : i)}>
+                      onClick={() => (swapFrom ? swapTo("xi", i) : select(sel === i && pop ? null : i))}>
                       <PlayerCard decorative spid={m.face ?? m.spid} name={c?.name ?? ""} pos={s.pos} ovr={o ?? 0} lv={m.lv} pay={show.pay ? c?.ability?.pay ?? null : null} season={season(c)} />
                       <span className="sq-name">{short(c?.name ?? "")}</span>
                       <span className={`sq-price ${v.price === null ? "no" : ""}`} title={v.price === null ? `${m.lv}강 시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{priceLabel(v)}</span>
@@ -286,6 +308,7 @@ function Maker(props: Props) {
                       <button type="button" key={t} disabled={!sc} onClick={() => openPlayer(sel, t)}>{l}</button>
                     ))}
                     <button type="button" onClick={() => { setPop(false); setModal({ kind: "pick", where: "xi", i: sel }); }}>바꾸기</button>
+                    <button type="button" onClick={() => startSwap(sel)}>자리 이동</button>
                     <button type="button" className="warn" onClick={() => removeAt(sel)}>빼기</button>
                   </div>
                   {!sc && <p className="mt-2 text-[13px] text-mute">능력치를 아직 모으지 않은 카드라 세팅을 열 수 없어요.</p>}
@@ -303,10 +326,10 @@ function Maker(props: Props) {
               <div className="sq-bench">
                 {bench.map((m, i) => {
                   const c = m ? cards[m.spid] : undefined, a = c?.ability;
-                  if (!m) return <button type="button" key={i} aria-label={`후보 ${i + 1} 빈 자리, 선수 고르기`} onClick={() => setModal({ kind: "pick", where: "bench", i })}>후보 {i + 1}</button>;
+                  if (!m) return <button type="button" key={i} aria-label={`후보 ${i + 1} 빈 자리, ${swapFrom ? "여기로 옮기기" : "선수 고르기"}`} onClick={() => (swapFrom ? swapTo("bench", i) : setModal({ kind: "pick", where: "bench", i }))}>후보 {i + 1}</button>;
                   const o = a?.position ? ovrOf(c, m, a.position as OvrPosition, false, adaptBonus(adapt)) : null;
                   return (
-                    <button type="button" key={i} className="f" aria-label={`후보 ${c?.name ?? ""} ${m.lv}강, 바꾸기`} onClick={() => setModal({ kind: "pick", where: "bench", i })}>
+                    <button type="button" key={i} className="f" aria-label={`후보 ${c?.name ?? ""} ${m.lv}강, ${swapFrom ? "자리 맞바꾸기" : "바꾸기"}`} onClick={() => (swapFrom ? swapTo("bench", i) : setModal({ kind: "pick", where: "bench", i }))}>
                       <PlayerCard decorative size="xs" spid={m.spid} name={c?.name ?? ""} pos={a?.position ?? "-"} ovr={o ?? 0} lv={m.lv} season={season(c)} />
                       <em>{short(c?.name ?? "")}</em>
                     </button>
@@ -385,7 +408,7 @@ function Maker(props: Props) {
                 <Reco pref={pref} setPref={setPref} m={selM} card={selCard} price={priceOf(selM)} pos={posOf(sel)} ovr={ovr(sel)} extra={extraOf(sel)} lvOpen={lvOpen} flash={flash}
                   toggleLv={() => setLvOpen((v) => !v)} setLv={(n) => setLv(sel, n)} open={(t) => openPlayer(sel, t)}
                   train={(train) => setMember(sel, (x) => ({ ...x, train }))} patch={(q) => { setFlash(""); setMember(sel, (x) => ({ ...x, ...(typeof q === "function" ? q(x) : q) })); }}
-                  swap={() => setModal({ kind: "pick", where: "xi", i: sel })} remove={() => removeAt(sel)} close={() => setSel(null)} />
+                  swap={() => setModal({ kind: "pick", where: "xi", i: sel })} move={() => startSwap(sel)} remove={() => removeAt(sel)} close={() => setSel(null)} />
               ) : (
                 <>
                   <h2 className="font-bold text-[19px]">선수 추천</h2>
@@ -417,7 +440,7 @@ function Maker(props: Props) {
       )}
       {modal?.kind === "pick" && (
         <PickModal pos={modal.where === "xi" ? posOf(modal.i) : null} label={modal.where === "xi" ? posOf(modal.i) : "후보"} payLeft={modal.where === "xi" ? left + (players[modal.i] ? cards[players[modal.i]!.spid]?.ability?.pay ?? 0 : 0) : 999}
-          taken={taken} filled={!!(modal.where === "xi" ? players[modal.i] : bench[modal.i])} close={closeModal}
+          taken={taken} filled={!!(modal.where === "xi" ? players[modal.i] : bench[modal.i])} current={(modal.where === "xi" ? players : bench)[modal.i] ?? undefined} close={closeModal}
           remove={() => { (modal.where === "xi" ? setPlayers : setBench)((ps) => ps.map((m, j) => (j === modal.i ? null : m))); closeModal(); }}
           pick={(c, lv) => {
             setCards((cs) => ({ ...cs, [c.spid]: c }));
@@ -432,7 +455,7 @@ function Maker(props: Props) {
 
 interface RecoProps {
   pref: Pref; setPref: (v: Pref) => void; m: Member; card: SquadCard; price: PriceView; pos: OvrPosition; ovr: number | null; extra: number; lvOpen: boolean; flash: string;
-  toggleLv: () => void; setLv: (n: number) => void; open: (t: Tab) => void; train: (t: Setup["train"]) => void; patch: Patch; swap: () => void; remove: () => void; close: () => void;
+  toggleLv: () => void; setLv: (n: number) => void; open: (t: Tab) => void; train: (t: Setup["train"]) => void; patch: Patch; swap: () => void; move: () => void; remove: () => void; close: () => void;
 }
 
 const Cell = ({ v, title, lock }: { v: string | null; title: string; lock: boolean }) => v
@@ -472,6 +495,7 @@ function Reco(p: RecoProps) {
           <button type="button" key={t} disabled={!a} onClick={() => p.open(t)}>{l}</button>
         ))}
         <button type="button" onClick={p.swap}>바꾸기</button>
+        <button type="button" onClick={p.move}>자리 이동</button>
         <button type="button" className="warn" onClick={p.remove}>빼기</button>
       </div>
       {!a && <p className="mt-2 text-[14px] text-mute">이 카드는 능력치를 아직 모으지 않아서 설정을 열 수 없어요.</p>}

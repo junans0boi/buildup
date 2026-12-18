@@ -26,9 +26,10 @@ export async function pickCandidates(pos: string, q: string): Promise<SquadCard[
   return [...(await squadCards(spids)).values()].filter((c) => c.ability);
 }
 
-/** 고른 자리에 놓을 카드 한 장(능력치 포함). */
-export async function cardOf(spid: number): Promise<SquadCard | null> {
-  return isSpid(spid) ? ((await squadCards([spid])).get(spid) ?? null) : null;
+/** 서버가 모르는 카드들(후보·되살린 스쿼드)을 한 번에. 서버 액션은 하나씩 차례로 돌아서 카드마다 부르면 느리다. */
+export async function cardsOf(spids: number[]): Promise<SquadCard[]> {
+  const ok = Array.isArray(spids) ? [...new Set(spids.filter(isSpid))].slice(0, 40) : [];
+  return [...(await squadCards(ok)).values()];
 }
 
 export async function cardFaces(spid: number) {
@@ -47,7 +48,7 @@ export async function teamColorRows(ids: number[]): Promise<ColorRow[]> {
 }
 
 export type LastMatch =
-  | { ok: true; date: string; formation: string; players: (Placed | null)[]; bench: Placed[]; cards: Record<number, SquadCard> }
+  | { ok: true; date: string; /** 경기에서 쓴 포메이션(줄 구분). formation과 다르면 가장 비슷한 것으로 바꿨다. */ played: string; formation: string; players: (Placed | null)[]; bench: Placed[]; cards: Record<number, SquadCard> }
   | { ok: false; error: string };
 
 /**
@@ -72,10 +73,10 @@ export async function lastMatchSquad(nickname: string, type: number): Promise<La
       // 몰수 등 끝까지 하지 않은 경기는 선수 기록이 비어 건너뛴다
       const got = me && me.endType === 0 ? matchSquad(me.players, (p) => names.get(p) ?? "") : null;
       if (!got) continue;
-      if (!got.squad) return { ok: false, error: `마지막 경기 포메이션(${got.formation ?? "알 수 없음"})은 스쿼드메이커에 없어 불러올 수 없어요.` };
+      if (!got.squad) return { ok: false, error: "마지막 경기 포메이션을 알 수 없어 불러올 수 없어요." };
       const bench = got.bench.slice(0, 7);
       const cards = await squadCards([...got.squad.players.flatMap((p) => (p ? [p.spid] : [])), ...bench.map((p) => p.spid)]);
-      return { ok: true, date: m.date, formation: got.squad.formation, players: got.squad.players, bench, cards: Object.fromEntries(cards) };
+      return { ok: true, date: m.date, played: got.formation ?? got.squad.formation, formation: got.squad.formation, players: got.squad.players, bench, cards: Object.fromEntries(cards) };
     }
     return { ok: false, error: `최근 ${label} 경기가 끝까지 진행되지 않아 선발을 알 수 없어요. 한 판 더 한 뒤 2시간쯤 지나 다시 불러와 주세요.` };
   } catch (e) {

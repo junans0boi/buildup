@@ -38,9 +38,22 @@ export function squadLink(formation: string | undefined, starters: Pick<PlayerLi
   return sq && squadHref(sq);
 }
 
+/** 선발 OVR 자리 목록과 자리가 가장 많이 겹치는 포메이션. played = 경기에서 쓴 포메이션(줄 구분). */
+export function nearestFormation(pos: (string | null)[], played = ""): string {
+  // 맞는 자리 수가 같으면 수비 인원(첫 숫자)이 경기와 같은 쪽
+  const back = played.split("-")[0];
+  const score = (f: string) => {
+    const left = FORMATIONS[f].map((s) => s.pos as string);
+    return pos.filter((p) => { const i = p ? left.indexOf(p) : -1; if (i >= 0) left.splice(i, 1); return i >= 0; }).length + (f.split("-")[0] === back ? 0.5 : 0);
+  };
+  return Object.keys(FORMATIONS).reduce((best, f) => (score(f) > score(best) ? f : best));
+}
+
 /** squadLink의 스쿼드 자체. 스쿼드메이커 닉네임 불러오기도 같은 배치를 쓴다. */
-export function squadFrom(formation: string | undefined, starters: Pick<PlayerLine, "spId" | "position" | "grade">[], positionName: (p: number) => string): Squad | null {
-  if (!formation || !Object.hasOwn(FORMATIONS, formation)) return null;
+export function squadFrom(given: string | undefined, starters: Pick<PlayerLine, "spId" | "position" | "grade">[], positionName: (p: number) => string): Squad | null {
+  if (!given) return null;
+  // 스쿼드메이커에 없는 포메이션이면 선발 자리가 가장 많이 맞는 포메이션으로(같으면 목록 앞쪽)
+  const formation = Object.hasOwn(FORMATIONS, given) ? given : nearestFormation(starters.map((p) => ovrPos(positionName(p.position))), given);
   const slots = FORMATIONS[formation];
   const placed = placeStarters(starters);
   if (placed.length !== slots.length) return null;
@@ -59,7 +72,7 @@ export function squadFrom(formation: string | undefined, starters: Pick<PlayerLi
 
 /**
  * 경기 한 판의 내 선수 기록 → 스쿼드메이커에 채울 포메이션·선발·후보. 선발이 11명이 아니면(몰수 등) null.
- * squad가 null이면 스쿼드메이커에 없는 포메이션이다. 후보는 교체 명단 순서 그대로.
+ * squad.formation이 formation과 다르면 스쿼드메이커에 없어 가장 비슷한 포메이션으로 바꾼 것이다. 후보는 교체 명단 순서 그대로.
  */
 export function matchSquad(players: Pick<PlayerLine, "spId" | "position" | "grade">[], positionName: (p: number) => string): { formation: string | null; squad: Squad | null; bench: Placed[] } | null {
   const starters = players.filter((p) => p.position !== SUB);
