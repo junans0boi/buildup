@@ -7,8 +7,7 @@ import { NavLinks, NavList } from "./NavLinks";
 const MENU = [
   { href: "/player", label: "선수 검색" },
   { href: "/squad", label: "스쿼드메이커" },
-  { href: "/record", label: "전적 검색" },
-  { href: "/analysis", label: "플레이 분석" },
+  { href: "/record", label: "전적·분석" },
   { href: "/tier", label: "선수 티어" },
   { href: "/enhance", label: "육성 계산기" },
   { href: "/shop", label: "현질 계산" },
