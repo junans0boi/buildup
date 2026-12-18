@@ -8,10 +8,10 @@ import { pgStore as rankStore, step, type RankResult, type StepDeps, type StepSt
 
 // 홈 스트리머 탭: 넥슨 메인의 '인플루언서 랭킹'(크리에이터·프로게이머 각 30명, 2026-12-18 확인).
 // 메인 GET으로 위조 방지 토큰·쿠키를 받고 POST /Main/GetSideCreatorRank(tab=2 크리에이터, 1 프로게이머)를 보낸다 → 요청 3번.
-// 구단주 등급 검색(src/lib/rank)과 같은 차례·하루 상한·중지·형식 쉼·로그를 쓰고, 10분 캐시(api_cache), 실패하면 지난 값.
+// 구단주 등급 검색(src/lib/rank)과 같은 차례·하루 상한·중지·형식 쉼·로그를 쓰고, 30분 캐시(api_cache), 실패하면 지난 값.
 // 넥슨이 게임 닉네임은 주지 않아, creator 표(db/migrations/260_creator.sql)에 사람별(사진 파일 이름 C005) 닉네임·방송국을 둔다.
 
-export const LIST_TTL_MS = 10 * 60_000;
+export const LIST_TTL_MS = 30 * 60_000; // 한 번에 3회 요청, 30분이면 하루 최대 144회(시세 몫 지키기)
 export const PLATFORMS = { soop: "SOOP", chzzk: "치지직" } as const;
 export type Platform = keyof typeof PLATFORMS;
 export const TABS = { creator: 2, pro: 1 } as const;
@@ -143,7 +143,7 @@ export function createCreatorService(d: Deps) {
     return { ok: true, list, fetchedAt: new Date(d.now()) };
   }
 
-  /** 10분 안이면 캐시. 아니면 fresh: false일 때 지난 값을 바로 주고(stale), true면 받아 온다. 같은 때 요청은 한 번만. */
+  /** 30분 안이면 캐시. 아니면 fresh: false일 때 지난 값을 바로 주고(stale), true면 받아 온다. 같은 때 요청은 한 번만. */
   async function get(): Promise<ListResult & { due?: true }> {
     const hit = await d.store.readList();
     if (hit && d.now() - hit.fetchedAt.getTime() < LIST_TTL_MS) return { ok: true, ...hit };

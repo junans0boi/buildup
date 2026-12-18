@@ -13,7 +13,7 @@ export async function creatorBoard() {
   return { r, people };
 }
 
-/** 응답 뒤(after)에: 10분 지났으면 새로 받고, 닉네임 찾기 한 걸음. 한 프로세스에서 한 번에 하나만. */
+/** 응답 뒤(after)에: 30분 지났으면 새로 받고, 닉네임 찾기 한 걸음. 한 프로세스에서 한 번에 하나만. */
 export async function creatorChores(list: CreatorList | null, due: boolean) {
   if (g.__buildupCreatorBusy) return;
   g.__buildupCreatorBusy = true;

@@ -82,7 +82,7 @@ function setup(post: () => string = () => reply([item()]), page = "") {
 }
 
 describe("인플루언서 랭킹 받기", () => {
-  it("토큰·쿠키를 받아 두 탭을 묻고, 10분 동안은 캐시", async () => {
+  it("토큰·쿠키를 받아 두 탭을 묻고, 30분 동안은 캐시", async () => {
     const t = setup();
     const r = await t.svc.get();
     expect(r).toMatchObject({ ok: true, list: { creator: [{ key: "C005" }], pro: [{ key: "C005" }] } });
@@ -95,7 +95,7 @@ describe("인플루언서 랭킹 받기", () => {
     expect(t.sent).toHaveLength(3);
   });
 
-  it("10분 지나면 지난 값을 바로 주고(due), 새로 받다 실패하면 지난 값", async () => {
+  it("30분 지나면 지난 값을 바로 주고(due), 새로 받다 실패하면 지난 값", async () => {
     let body = reply([item()]);
     const t = setup(() => body);
     await t.svc.get();
