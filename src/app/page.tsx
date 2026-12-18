@@ -5,7 +5,7 @@ import { authReady, currentMember } from "@/auth";
 import { bigNum } from "@/lib/format";
 import { listClubs } from "@/lib/home/queries";
 import type { ClubSummary } from "@/lib/home/club";
-import { bestByPosition, formationShare, hotCards, hotPosts, rankTop } from "@/lib/home/today";
+import { formationShare, hotPosts, rankerToday, rankTop, type BestAt, type HotCard } from "@/lib/home/today";
 import { divisionIcon, divisionName } from "@/lib/record/division";
 import type { RankMode } from "@/lib/rank/top";
 import { MyClub, type ClubView } from "./home/MyClub";
@@ -233,7 +233,7 @@ async function TodayCard() {
   await connection();
   const modes = [50, 52] as const;
   const data = await Promise.all(modes.map(async (mt) => {
-    const [cards, best, top] = await Promise.all([hotCards(mt).catch(() => []), bestByPosition(mt).catch(() => []), rankTop(mt === 52 ? "manager" : "1vs1")]);
+    const [{ cards, best }, top] = await Promise.all([rankerToday(mt).catch(() => ({ cards: [], best: [] })), rankTop(mt === 52 ? "manager" : "1vs1")]);
     return { mt, cards, best, forms: top.ok ? formationShare(top.page.rows.map((x) => x.formation)) : [], n: top.ok ? top.page.rows.length : 0 };
   }));
   return (
@@ -247,7 +247,7 @@ async function TodayCard() {
   );
 }
 
-function TodayPanel({ mt, cards, best, forms, n }: { mt: 50 | 52; cards: Awaited<ReturnType<typeof hotCards>>; best: Awaited<ReturnType<typeof bestByPosition>>; forms: { name: string; pct: number }[]; n: number }) {
+function TodayPanel({ mt, cards, best, forms, n }: { mt: 50 | 52; cards: HotCard[]; best: BestAt[]; forms: { name: string; pct: number }[]; n: number }) {
   const max = Math.max(1, ...forms.map((f) => f.pct));
   return (
     <>
