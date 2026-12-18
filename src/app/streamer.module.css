@@ -1,25 +1,30 @@
 /* 홈 랭킹 카드 '스트리머' 탭(StreamerTab). 모양은 목업 랭킹 탭(.podium/.rows)과 같다. */
-.meta { color: var(--mute); font-size: 12px; margin-bottom: 8px; }
-.podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; align-items: end; margin-bottom: 10px; }
-.pod { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; padding: 12px 6px 10px; border-radius: 10px; background: var(--stand2); border: 1px solid var(--rule); }
+.meta { color: var(--mute); font-size: 12px; margin-top: 8px; text-align: right; }
+.podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; align-items: end; margin: 10px 0; }
+.pod { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0; padding: 12px 6px 10px; border-radius: 10px; background: var(--stand2); border: 1px solid var(--rule); }
 .first { padding-top: 16px; border-color: rgba(255, 178, 63, .55); background: linear-gradient(180deg, rgba(255, 178, 63, .12), var(--stand2) 60%); }
-.pod :global(.dicon) { margin-bottom: 4px; }
 .place { font-family: var(--cond); font-weight: 700; font-size: 20px; color: var(--mute); line-height: 1; margin-bottom: 4px; }
 .first .place { color: var(--amber); font-size: 26px; }
-.name { display: block; max-width: 100%; font-weight: 800; font-size: 14px; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--chalk); }
+.faceWrap { position: relative; }
+.face { display: block; border-radius: 50%; object-fit: cover; background: var(--rule); flex: none; }
+.tier { position: absolute; right: -10px; bottom: -4px; }
+.name { display: block; max-width: 100%; font-weight: 800; font-size: 14px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--chalk); }
 a.name:hover { text-decoration: underline; }
-.sub { color: var(--mute); font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pf { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; vertical-align: 1px; color: var(--night); }
-.soop { background: #5AA9FF; }
-.chzzk { background: #00FFA3; }
-.youtube { background: #FF5A5F; color: var(--chalk); }
-.noicon { display: inline-block; border-radius: 50%; background: var(--rule); flex: none; }
+.sub { color: var(--mute); font-size: 12px; }
+.badges { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.pf { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--rule); color: var(--chalk); white-space: nowrap; }
+a.pf { min-height: 24px; display: inline-flex; align-items: center; }
+a.pf:hover, a.pf:focus-visible { outline: 2px solid var(--amber); }
+.soop { background: #5AA9FF; color: var(--night); }
+.chzzk { background: #00FFA3; color: var(--night); }
+.live { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--warn); color: var(--chalk); white-space: nowrap; }
 .rows { list-style: none; padding: 0; }
-.rows li { display: grid; grid-template-columns: 28px 28px 1fr auto auto; gap: 10px; align-items: center; min-height: 40px; border-top: 1px solid var(--rule); font-size: 14px; }
-.rows .name { margin-top: 0; font-weight: 700; font-size: 14px; }
+.rows li { display: grid; grid-template-columns: 24px 26px 26px 1fr auto auto; gap: 8px; align-items: center; min-height: 44px; border-top: 1px solid var(--rule); font-size: 14px; }
+.rows .name { margin-top: 0; font-weight: 700; }
+.who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.who .badges { flex-wrap: nowrap; }
 .rk { font-family: var(--cond); font-weight: 700; font-size: 16px; color: var(--mute); text-align: center; }
-.nick { color: var(--mute); font-size: 12px; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pt { font-family: var(--cond); font-weight: 700; font-size: 15px; text-align: right; min-width: 64px; }
-.more { display: block; text-align: right; margin-top: 10px; font-size: 13px; color: var(--mute); }
+.wr { color: var(--mute); font-size: 12px; }
+.pt { font-family: var(--cond); font-weight: 700; font-size: 15px; text-align: right; min-width: 48px; }
 .empty { display: grid; place-items: center; text-align: center; min-height: 300px; color: var(--mute); padding: 20px; }
 .empty b { display: block; color: var(--chalk); font-size: 16px; margin-bottom: 4px; }
