@@ -41,11 +41,14 @@ export async function savePost(_: FormState, fd: FormData): Promise<FormState> {
   if (id) {
     if (!canModify(member!.id, (await owner("community_post", id)) ?? -1)) return { error: "본인이 쓴 글만 고칠 수 있어요.", values };
     await pool.query("update community_post set title=$1, body=$2, formation=$3, spids=$4, updated_at=now() where id=$5 and user_id=$6", [title, body, formation, spids, id, member!.id]);
+    revalidatePath("/community");
+    revalidatePath(`/community/${id}`);
     redirect(`/community/${id}`);
   }
   const wait = waitSeconds(await lastWrittenAt("community_post", member!.id), new Date(), GAP_SECONDS.post);
   if (wait) return { error: `글은 ${GAP_SECONDS.post}초에 한 번 쓸 수 있어요. ${wait}초 뒤에 다시 해 주세요.`, values };
   const { rows } = await pool.query("insert into community_post (user_id, title, body, formation, spids) values ($1,$2,$3,$4,$5) returning id", [member!.id, title, body, formation, spids]);
+  revalidatePath("/community");
   redirect(`/community/${rows[0].id}`);
 }
 
@@ -54,6 +57,7 @@ export async function deletePost(fd: FormData) {
   const id = parseId(fd.get("id"));
   if (!id || !canModify(member?.id, (await owner("community_post", id)) ?? -1)) return;
   await sharedPool().query("delete from community_post where id=$1 and user_id=$2", [id, member!.id]);
+  revalidatePath("/community");
   redirect("/community");
 }
 
@@ -69,6 +73,7 @@ export async function addComment(_: FormState, fd: FormData): Promise<FormState>
   const wait = waitSeconds(await lastWrittenAt("community_comment", member!.id), new Date(), GAP_SECONDS.comment);
   if (wait) return { error: `댓글은 ${GAP_SECONDS.comment}초에 한 번 쓸 수 있어요. ${wait}초 뒤에 다시 해 주세요.`, values };
   await sharedPool().query("insert into community_comment (post_id, user_id, body) values ($1,$2,$3)", [postId, member!.id, v.value]);
+  revalidatePath("/community"); // 목록의 댓글 수
   revalidatePath(`/community/${postId}`);
   return {};
 }
@@ -78,6 +83,7 @@ export async function deleteComment(fd: FormData) {
   const id = parseId(fd.get("id"));
   if (!id || !canModify(member?.id, (await owner("community_comment", id)) ?? -1)) return;
   await sharedPool().query("delete from community_comment where id=$1 and user_id=$2", [id, member!.id]);
+  revalidatePath("/community");
   revalidatePath(`/community/${str(fd, "postId")}`);
 }
 
