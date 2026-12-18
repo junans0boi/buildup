@@ -15,6 +15,11 @@ export function photoFallback(el: HTMLImageElement, spid: number) {
 export const photoRef = (spid: number) => (el: HTMLImageElement | null) => {
   if (el && el.complete && el.naturalWidth === 0 && !el.dataset.f) photoFallback(el, spid);
 };
+/** 서버 화면에서도 쓰는 시즌 사진(없으면 기본 얼굴). */
+export function SeasonPhoto({ spid, className }: { spid: number; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={photoRef(spid)} className={className} src={ACTION(spid)} alt="" loading="lazy" onError={(e) => photoFallback(e.currentTarget, spid)} />;
+}
 
 export const metalOf = (lv: number) => (lv >= 11 ? "plat" : lv >= 8 ? "gold" : lv >= 5 ? "silver" : lv >= 2 ? "bronze" : "");
 

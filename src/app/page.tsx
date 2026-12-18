@@ -6,7 +6,7 @@ import { bigNum } from "@/lib/format";
 import { listClubs } from "@/lib/home/queries";
 import type { ClubSummary } from "@/lib/home/club";
 import { formationShare, hotPosts, rankerToday, rankTop, type BestAt, type HotCard } from "@/lib/home/today";
-import { playerImageUrl } from "@/lib/player/search";
+import { SeasonPhoto } from "@/components/PlayerCard";
 import { divisionIcon, divisionName } from "@/lib/record/division";
 import type { RankMode } from "@/lib/rank/top";
 import { MyClub, type ClubView } from "./home/MyClub";
@@ -258,8 +258,7 @@ function TodayPanel({ mt, cards, best, forms, n }: { mt: 50 | 52; cards: HotCard
           {cards.map((c) => (
             <Link key={c.spid} className={s.pc} href={`/player/${c.spid}`}>
               <span className={s.top}><span className={`${s.pos} ${c.group ? POS_CLASS[c.group] : ""}`}>{c.pos}</span><span className={s.ovr}>{c.ovr ?? ""}</span></span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className={s.face} src={playerImageUrl(c.spid)} alt="" loading="lazy" />
+              <SeasonPhoto className={s.face} spid={c.spid} />
               <span className={s.nm}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {c.classImg && <img className={s.cls} src={c.classImg} alt={c.className ?? ""} />}
