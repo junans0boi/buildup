@@ -36,6 +36,31 @@ export function parseRankSearch(html: string, nickname: string): OfficialRank | 
   throw new FormatError("랭킹 결과도, 순위 밖 안내도 없음");
 }
 
+// 랭킹 첫 쪽(GET /datacenter/rank_inner?rt=1vs1|manager&n4seasonno=0&n4pageno=1, 20줄. 2026-12-18 확인).
+// 감독모드(rt=manager)도 같은 표이고 엠블럼만 ico_rank{n}_m.png다.
+
+export interface TopRow { rank: number; nickname: string; division: number | null; points: number; winRate: number | null; formation: string | null }
+/** 줄들과 넥슨이 밝힌 기준 시각("2026-12-18 15:00:00", 못 읽으면 null). */
+export interface RankPage { rows: TopRow[]; asOf: string | null }
+
+export function parseRankPage(html: string): RankPage {
+  const body = html.split('<div class="tbody">')[1];
+  if (!html.includes("datacenter_rank_list") || body === undefined) throw new FormatError("랭킹 표(tbody)가 없음");
+  const rows = body.split('<div class="tr">').slice(1).map((row): TopRow => {
+    const name = row.match(/class="name profile_pointer"[^>]*>([^<]*)</)?.[1];
+    const rank = Number(row.match(/class="td rank_no">\s*([\d,]+)\s*</)?.[1]?.replace(/,/g, ""));
+    const points = Number(row.match(/class="td rank_r_win_point">\s*([\d.,]+)\s*</)?.[1]?.replace(/,/g, ""));
+    if (name === undefined || !(rank >= 1) || !Number.isFinite(points)) throw new FormatError("랭킹 줄에 구단주명·순위·점수가 없음");
+    const n = row.split('class="td rank_r_win_point"')[0].match(/ico_rank(\d+)(?:_m)?\.png/)?.[1];
+    if (n !== undefined && !DIVISIONS[Number(n)]) throw new FormatError(`모르는 등급 이미지 ico_rank${n}`);
+    const wr = row.match(/class="td rank_before">\s*<span class="top">\s*([\d.]+)%/)?.[1];
+    const formation = row.match(/class="td formation">\s*([\d-]+)\s*</)?.[1] ?? null;
+    return { rank, nickname: decode(name), division: n === undefined ? null : DIVISIONS[Number(n)][0], points, winRate: wr === undefined ? null : Number(wr), formation };
+  });
+  if (rows.length === 0) throw new FormatError("랭킹 첫 쪽에 줄이 없음");
+  return { rows, asOf: html.match(/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\d{2} 기준/)?.[1] ?? null };
+}
+
 // 랭킹 밖 구단주는 프로필 팝업에서 지금 등급만 읽는다(2026-12-17 확인, 로그인 불필요).
 // GET /profile/common/PopProfile?strCharacterName=… → 있으면 302 Location /profile/squad/popup/{번호}, 없으면 200 + alert.
 // GET /profile/squad/popup/{번호} → 머리 <div class="rank"> 안 ico_rank{n}[_m].png 하나. _m은 감독모드 엠블럼.
