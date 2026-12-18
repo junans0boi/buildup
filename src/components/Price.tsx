@@ -17,10 +17,12 @@ const MAX_ROUNDS = 40;
 /**
  * 화면에 놓인 카드들의 시세. 서버에 한 번에 묻고, 아직 받는 중(wait)인 카드만 잠시 뒤 다시 묻는다.
  * 실패한 카드는 다시 묻지 않는다(차단 뒤 자동 재시도 금지). 새로 고치면 다시 묻는다.
+ * 서버 액션은 한 번에 하나씩 차례로 돈다: 시세 요청이 길면 같은 화면의 다른 액션이 그 뒤에 선다.
  */
-export function usePrices(keys: [number, number][]): PriceMap {
-  const [map, setMap] = useState<PriceMap>({});
-  const asked = useRef(new Set<string>());
+export function usePrices(keys: [number, number][], initial: PriceMap = {}): PriceMap {
+  // initial = 서버가 첫 화면에 같이 내려 준 오늘 캐시. 다시 묻지 않는다
+  const [map, setMap] = useState<PriceMap>(initial);
+  const asked = useRef(new Set(Object.keys(initial)));
   const sig = [...new Set(keys.map(([s, g]) => priceKey(s, g)))].sort().join(",");
   useEffect(() => {
     const todo = sig.split(",").filter((k) => k && !asked.current.has(k));

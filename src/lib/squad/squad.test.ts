@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseFormation, parseSpids } from "../community/rules";
-import { communityHref, FORMATIONS, nexonPositions, parseSquad, squadHref, withFormation, withSlot } from "./squad";
+import { communityHref, FORMATIONS, nexonPositions, parseSquad, readSquadCookie, squadCookie, squadHref, withFormation, withSlot } from "./squad";
 
 describe("FORMATIONS", () => {
   it.each(Object.keys(FORMATIONS))("%s는 11자리, GK 1명, 커뮤니티 형식에 맞는다", (f) => {
@@ -62,5 +62,19 @@ describe("nexonPositions", () => {
   it("좌우 구분 포지션을 묶는다", () => {
     expect(nexonPositions("CB")).toEqual(["CB", "LCB", "RCB"]);
     expect(nexonPositions("LW")).toEqual(["LW"]);
+  });
+});
+
+describe("squadCookie / readSquadCookie", () => {
+  it("포메이션·선발·후보 spid를 되읽는다", () => {
+    const sq = withSlot(parseSquad({ f: "4-4-2" }), 3, { spid: 866202126, lv: 8 });
+    const v = squadCookie(sq, [null, { spid: 101000001, lv: 5 }]);
+    expect(readSquadCookie(v)).toEqual({ squad: sq, bench: [101000001] });
+    // 서버가 받는 값이 한 번 더 풀려 있어도 같다
+    expect(readSquadCookie(decodeURIComponent(v))).toEqual({ squad: sq, bench: [101000001] });
+  });
+  it("없거나 틀린 값", () => {
+    expect(readSquadCookie(undefined)).toBeNull();
+    expect(readSquadCookie("b=abc,1")).toEqual({ squad: parseSquad({}), bench: [] });
   });
 });

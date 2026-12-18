@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { LOADING, priceKey, priceLabel, PriceSource, usePrices } from "@/components/Price";
+import { LOADING, priceKey, priceLabel, PriceSource, usePrices, type PriceMap } from "@/components/Price";
 import { PlayerCard } from "@/components/PlayerCard";
 import { bigNum } from "@/lib/format";
 import type { OvrPosition } from "@/lib/ovr";
 import type { PriceView } from "@/lib/price/actions";
 import type { SquadCard } from "@/lib/squad/queries";
 import { blankSetup, coachPatch, enforce, planFor, sameTrain, setCount, setMax, TRAIN_MODES, TRAIT_DESC, unlock11, usedSlots, type Setup, type TrainMode } from "@/lib/squad/setup";
-import { communityHref, FORMATIONS, PAY_CAP, parseSquad, playersParam, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
+import { communityHref, FORMATIONS, PAY_CAP, parseSquad, playersParam, SQUAD_COOKIE, squadCookie, squadHref, type Placed, type Squad } from "@/lib/squad/squad";
 import { trainingSlots } from "@/lib/squad/training";
 import { choose, colorIdsOf, effectsFor, judge } from "@/lib/teamcolor/active";
 import { adaptBonus, colorDelta, MAX_ADAPT, OWN_ADAPT, type ColorRow } from "@/lib/teamcolor/real";
@@ -38,7 +38,7 @@ const rowsOf = (key: string) => {
   return colorCache.get(key)!;
 };
 
-interface Props { formation: string; players: (Placed | null)[]; cards: Record<number, SquadCard> }
+interface Props { formation: string; players: (Placed | null)[]; cards: Record<number, SquadCard>; prices: PriceMap }
 
 const Loading = () => <div className="sqm min-h-[70vh]"><p className="max-w-page mx-auto px-5 py-10 text-mute">불러오는 중이에요.</p></div>;
 
@@ -84,8 +84,18 @@ function Maker(props: Props) {
   const [swapFrom, setSwapFrom] = useState<{ where: Where; i: number } | null>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const slots = FORMATIONS[formation];
-  // 시세는 선발 11명만 받는다(구단가치 합계도 선발 기준)
-  const prices = usePrices(players.flatMap((m) => (m ? [[m.spid, m.lv] as [number, number]] : [])));
+  // 서버가 모르는 카드(쿠키가 없던 첫 방문의 되살린 스쿼드 등)만 따로 불러온다.
+  // 시세보다 먼저 둔다: 서버 액션은 하나씩 차례로 돌아서, 뒤에 서면 시세를 다 받을 때까지 이름이 비어 있다
+  useEffect(() => {
+    let on = true;
+    const need = [...players, ...bench].filter((m): m is Member => !!m && !cards[m.spid]).map((m) => m.spid);
+    if (!need.length) return;
+    // 못 찾은 카드만 오면 상태를 안 바꾼다: 바꾸면 cards가 새로 생겨 이 효과가 끝없이 다시 돈다
+    cardsOf(need).then((got) => { if (on && got.length) setCards((c) => ({ ...c, ...Object.fromEntries(got.map((x) => [x.spid, x])) })); }).catch(() => {});
+    return () => { on = false; };
+  }, [players, bench, cards]);
+  // 시세는 선발 11명만 받는다(구단가치 합계도 선발 기준). 오늘 캐시는 서버가 처음부터 넘겨 준다
+  const prices = usePrices(players.flatMap((m) => (m ? [[m.spid, m.lv] as [number, number]] : [])), props.prices);
   const priceOf = (m: Member): PriceView => prices[priceKey(m.spid, m.lv)] ?? LOADING;
 
   const closeModal = () => { setModal(null); setFlash(""); setLvOpen(false); };
@@ -101,15 +111,10 @@ function Maker(props: Props) {
     localStorage.setItem(SETUPS_KEY, JSON.stringify(saved));
   }, [formation, players]);
   useEffect(() => { localStorage.setItem(BENCH_KEY, JSON.stringify(bench.map((m) => (m ? { spid: m.spid, lv: m.lv } : null)))); }, [bench]);
-  // 후보와 되살린 스쿼드의 카드는 서버가 모르므로 따로 불러온다
   useEffect(() => {
-    let on = true;
-    const need = [...players, ...bench].filter((m): m is Member => !!m && !cards[m.spid]).map((m) => m.spid);
-    if (!need.length) return;
-    // 못 찾은 카드만 오면 상태를 안 바꾼다: 바꾸면 cards가 새로 생겨 이 효과가 끝없이 다시 돈다
-    cardsOf(need).then((got) => { if (on && got.length) setCards((c) => ({ ...c, ...Object.fromEntries(got.map((x) => [x.spid, x])) })); }).catch(() => {});
-    return () => { on = false; };
-  }, [players, bench, cards]);
+    const sq: Squad = { formation, players: players.map((m) => (m ? { spid: m.spid, lv: m.lv } : null)) };
+    document.cookie = `${SQUAD_COOKIE}=${squadCookie(sq, bench)}; path=/squad; max-age=31536000; samesite=lax`;
+  }, [formation, players, bench]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (swapFrom) setSwapFrom(null); else if (modal) closeModal(); else if (pop) { setPop(false); setLvOpen(false); } else { setSel(null); setLvOpen(false); } };
     // 카드 메뉴 바깥을 누르면 메뉴만 닫는다(오른쪽 추천 패널은 그대로)
@@ -273,7 +278,7 @@ function Maker(props: Props) {
                       onClick={() => (swapFrom ? swapTo("xi", i) : select(sel === i && pop ? null : i))}>
                       <PlayerCard decorative spid={m.face ?? m.spid} name={c?.name ?? ""} pos={s.pos} ovr={o ?? 0} lv={m.lv} pay={show.pay ? c?.ability?.pay ?? null : null} season={season(c)} />
                       <span className="sq-name">{short(c?.name ?? "")}</span>
-                      <span className={`sq-price ${v.price === null ? "no" : ""}`} title={v.price === null ? `${m.lv}강 시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{priceLabel(v)}</span>
+                      <span className={`sq-price ${v.price === null ? "no" : ""}`} title={v.price === null ? `${m.lv}강 시세 없음: ${v.reason}` : `${m.lv}강 시세 ${bigNum(v.price)} BP`}>{v.price === null && v.wait ? "시세 확인 중" : priceLabel(v)}</span>
                       {(show.set && setCount(m) > 0) || n > 0 ? (
                         <span className="sq-chips">
                           {show.set && setCount(m) > 0 && <span title={`세팅 ${setCount(m)}/${setMax(m.lv)}`}>세팅 {setCount(m)}/{setMax(m.lv)}</span>}
