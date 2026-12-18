@@ -18,6 +18,7 @@
     "collect:dc:status": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-datacenter.mts --status",
     "collect:dc:fill-tc": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/fill-team-colors.mts",
     "collect:teamcolor": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-team-colors.mts",
+    "collect:streamer": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/refresh-streamers.mts",
     "collect:dc:clear-stop": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/collect-datacenter.mts --clear-stop"
   },
   "dependencies": {
