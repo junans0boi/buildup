@@ -40,17 +40,17 @@ export function TeamColorPicker({ storageKey, judged, chosen, inUrl }: {
   const tf = chosen.feature ?? 0;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <label className="flex items-center gap-2">
-        <span className="font-bold">소속 팀컬러</span>
-        <select className="min-h-11" value={tc} onChange={(e) => go({ tc: Number(e.target.value), tf }, true)}>
+      <label className="flex min-w-0 max-w-full items-center gap-2">
+        <span className="font-bold shrink-0 whitespace-nowrap">소속 팀컬러</span>
+        <select className="min-h-11 min-w-0" value={tc} onChange={(e) => go({ tc: Number(e.target.value), tf }, true)}>
           {judged.affiliation.map((a) => <option key={a.id} value={a.id}>{a.name} {levelText(a)}</option>)}
           <option value={0}>{judged.affiliation.length ? "끄기" : "켜지는 소속 팀컬러 없음"}</option>
         </select>
       </label>
       {judged.feature.length > 0 && (
-        <label className="flex items-center gap-2">
-          <span className="font-bold">특성 팀컬러</span>
-          <select className="min-h-11" value={tf} onChange={(e) => go({ tc, tf: Number(e.target.value) }, true)}>
+        <label className="flex min-w-0 max-w-full items-center gap-2">
+          <span className="font-bold shrink-0 whitespace-nowrap">특성 팀컬러</span>
+          <select className="min-h-11 min-w-0" value={tf} onChange={(e) => go({ tc, tf: Number(e.target.value) }, true)}>
             <option value={0}>끄기</option>
             {judged.feature.map((a) => <option key={a.id} value={a.id}>{a.name} {levelText(a)}</option>)}
           </select>
