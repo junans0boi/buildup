@@ -1,7 +1,7 @@
-import { DivisionIcon } from "@/components/DivisionIcon";
 import { divisionName } from "@/lib/record/division";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkPending } from "@/components/LinkPending";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Term } from "@/components/Term";
@@ -25,6 +25,7 @@ import { NowCard, SwapCandidates } from "./SwapCandidates";
 import { LOAD_NOTE, LookupHelp, loadSeconds } from "../../record/LookupHelp";
 import { PlayerTable } from "../../record/PlayerTable";
 import { SearchForm } from "../../record/SearchForm";
+import { NowDivision } from "../../record/NowDivision";
 import { WinRateCalc } from "../WinRateCalc";
 import "../../record/record.css";
 
@@ -167,11 +168,11 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
       <SearchForm defaultValue={nickname} base="/analysis" button="분석하기" suffix={mode === "manager" ? "?mode=manager" : ""} />
       <nav className="mt-6 flex flex-wrap gap-2" aria-label="경기 종류">
         {(Object.keys(MODES) as Mode[]).map((m) => (
-          <Link key={m} href={`/analysis/${encodeURIComponent(nickname)}${query(count, m)}`} className={`btn ${m === mode ? "pri" : "ghost"}`} aria-current={m === mode ? "page" : undefined}>{MODES[m].label}</Link>
+          <Link key={m} href={`/analysis/${encodeURIComponent(nickname)}${query(count, m)}`} className={`btn ${m === mode ? "pri" : "ghost"}`} aria-current={m === mode ? "page" : undefined}>{MODES[m].label}<LinkPending /></Link>
         ))}
       </nav>
       <div className="rc-l3 mt-6">
-        {division && <DivisionIcon id={division.division} matchType={division.matchType} px={72} />}
+        <NowDivision nickname={profile.nickname} best={division} px={72} />
         <div className="rc-l3-k"><span className="num">LV {profile.level}</span><small>구단주 레벨</small></div>
         <div className="rc-l3-b">
           <h1>{profile.nickname}<span className="sr-only">의 플레이 분석</span></h1>
@@ -187,8 +188,8 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
         <li>4. 승률 계산해 보기</li>
       </ol>
       <p className="mt-5 flex flex-wrap gap-2">
-        <Link href={`/record/${nick}`} className="btn ghost">경기별 전적</Link>
-        <Link href={`/analysis/${nick}/history`} className="btn ghost">스쿼드 히스토리</Link>
+        <Link href={`/record/${nick}`} className="btn ghost">경기별 전적<LinkPending /></Link>
+        <Link href={`/analysis/${nick}/history`} className="btn ghost">스쿼드 히스토리<LinkPending /></Link>
       </p>
 
       <div className="mt-8 space-y-8">
@@ -199,7 +200,7 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
         {more.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {more.map((n) => (
-              <Link key={n} href={`/analysis/${nick}${query(n, mode)}`} className="btn ghost">{label} {n}판으로 보기</Link>
+              <Link key={n} href={`/analysis/${nick}${query(n, mode)}`} className="btn ghost">{label} {n}판으로 보기<LinkPending /></Link>
             ))}
             <p className="text-mute">판이 많을수록 우연이 줄어요. 처음 여는 판은 한 판씩 불러와서 {more.map((n) => `${n}판은 최대 약 ${loadSeconds(n)}초`).join(", ")} 걸려요.</p>
           </div>

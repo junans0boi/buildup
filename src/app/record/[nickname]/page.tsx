@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { colorIdsOf } from "@/lib/teamcolor/active";
 import { colorRows } from "@/lib/teamcolor/queries";
 import Link from "next/link";
+import { LinkPending } from "@/components/LinkPending";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { DivisionIcon } from "@/components/DivisionIcon";
@@ -23,6 +24,7 @@ import { PitchPrices, SquadValue } from "../PitchPrice";
 import { PlayerTable } from "../PlayerTable";
 import { SearchForm } from "../SearchForm";
 import { CurrentRank } from "../CurrentRank";
+import { NowDivision } from "../NowDivision";
 import { ShotMap } from "../ShotMap";
 import { countShots, ShotKey, ShotPitch } from "../ShotPitch";
 
@@ -144,7 +146,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
       <SearchForm defaultValue={nickname} />
 
       <header className="box rc-prof mt-6">
-        {head ? <DivisionIcon id={head.division} matchType={head.matchType} px={72} /> : <span className="rc-prof-none" aria-hidden="true" />}
+        <NowDivision nickname={profile.nickname} best={head} px={72} empty={<span className="rc-prof-none" aria-hidden="true" />} />
         <div className="min-w-0">
           <h1>{profile.nickname}</h1>
           <p className="text-mute">
@@ -165,8 +167,8 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
           })}
         </dl>
         <p className="rc-prof-act">
-          <Link href={`/analysis/${nick}`} className="btn pri">약점 진단</Link>
-          <Link href={`/analysis/${nick}/history?type=${type}`} className="btn ghost">스쿼드 히스토리</Link>
+          <Link href={`/analysis/${nick}`} className="btn pri">약점 진단<LinkPending /></Link>
+          <Link href={`/analysis/${nick}/history?type=${type}`} className="btn ghost">스쿼드 히스토리<LinkPending /></Link>
         </p>
       </header>
 
@@ -174,6 +176,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
         {TYPES.map((t) => (
           <Link key={t.id} href={`/record/${nick}?type=${t.id}${count !== MATCH_COUNTS[0] ? `&n=${count}` : ""}`} aria-current={t.id === type ? "page" : undefined}>
             {t.label}
+            <LinkPending />
           </Link>
         ))}
       </nav>
@@ -208,7 +211,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
                 {more.length > 0 && (
                   <p className="flex flex-wrap gap-2 px-4 pb-4">
                     {more.map((n) => (
-                      <Link key={n} href={`/record/${nick}?type=${type}&n=${n}`} className="chip" title={`처음 여는 판은 최대 약 ${loadSeconds(n)}초 걸려요`}>최근 {n}판</Link>
+                      <Link key={n} href={`/record/${nick}?type=${type}&n=${n}`} className="chip" title={`처음 여는 판은 최대 약 ${loadSeconds(n)}초 걸려요`}>최근 {n}판<LinkPending /></Link>
                     ))}
                   </p>
                 )}

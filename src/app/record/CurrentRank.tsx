@@ -1,37 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { DivisionIcon } from "@/components/DivisionIcon";
 import { divisionName } from "@/lib/record/division";
-import { officialRankOf } from "@/lib/rank/actions";
-import type { RankResult } from "@/lib/rank/rank";
 import { RANK_SOURCE } from "@/lib/rank/parse";
-
-const AGAIN_MS = 2500;
-const MAX_ROUNDS = 20;
+import { useCurrentRank } from "./useCurrentRank";
 
 /**
  * 전적 머리 띠의 "공식경기 지금" 칸. 넥슨 공식 랭킹에서 이 구단주 한 명만 화면이 열린 뒤 받는다(페이지를 막지 않는다).
- * 1만 위 밖이면 프로필의 지금 등급(감독모드일 수 있음). 받는 중이면 잠시 뒤 다시 묻고, 실패하면 칸을 숨겨 옆의 역대 최고만 남긴다(차단 뒤 자동 재시도 없음).
+ * 1만 위 밖이면 프로필의 지금 등급(감독모드일 수 있음). 받는 중이면 잠시 뒤 다시 묻고(머리 엠블럼과 같은 답을 나눠 씀), 실패하면 칸을 숨겨 옆의 역대 최고만 남긴다(차단 뒤 자동 재시도 없음).
  */
 export function CurrentRank({ nickname }: { nickname: string }) {
-  const [r, setR] = useState<RankResult | null>(null);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let live = true;
-    const ask = async (round: number) => {
-      const v = await officialRankOf(nickname).catch((): RankResult => ({ ok: false, reason: "" }));
-      if (!live) return;
-      if (!v.ok && v.wait && round < MAX_ROUNDS) timer = setTimeout(() => ask(round + 1), AGAIN_MS);
-      else setR(v.ok || !v.wait ? v : { ok: false, reason: "" });
-    };
-    ask(1);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [nickname]);
-
+  const r = useCurrentRank(nickname);
   if (r && !r.ok) return null;
   return (
     <div className="rc-prof-now" aria-busy={!r}>

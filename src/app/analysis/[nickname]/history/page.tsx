@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { colorIdsOf } from "@/lib/teamcolor/active";
 import { colorRows } from "@/lib/teamcolor/queries";
 import Link from "next/link";
+import { LinkPending } from "@/components/LinkPending";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Term } from "@/components/Term";
@@ -131,6 +132,7 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
         {MATCH_TYPES.map((t) => (
           <Link key={t.id} href={`/analysis/${encodeURIComponent(nickname)}/history?type=${t.id}`} className="chip" aria-current={t.id === type ? "page" : undefined}>
             {t.label}
+            <LinkPending />
           </Link>
         ))}
       </nav>
@@ -138,8 +140,8 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
         상대 닉네임을 넣으면 상대가 요즘 세우는 선발과 <Term name="포메이션" />을 미리 볼 수 있어요.
       </p>
       <p className="mt-4 flex flex-wrap gap-2">
-        <Link href={`/analysis/${encodeURIComponent(nickname)}`} className="btn ghost">플레이 분석</Link>
-        <Link href={`/record/${encodeURIComponent(nickname)}?type=${type}`} className="btn ghost">경기별 전적</Link>
+        <Link href={`/analysis/${encodeURIComponent(nickname)}`} className="btn ghost">플레이 분석<LinkPending /></Link>
+        <Link href={`/record/${encodeURIComponent(nickname)}?type=${type}`} className="btn ghost">경기별 전적<LinkPending /></Link>
       </p>
 
       <div className="mt-8 space-y-8">

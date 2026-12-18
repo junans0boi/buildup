@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { LinkPending } from "@/components/LinkPending";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ClassBadge } from "@/components/ClassBadge";
@@ -283,6 +284,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/player/[sp
             <li key={c.spid}>
               <Link href={`/player/${c.spid}`} aria-current={c.spid === player.spid ? "page" : undefined} className="chip">
                 <ClassBadge name={c.className} img={c.classImg} />
+                <LinkPending />
               </Link>
             </li>
           ))}
