@@ -109,14 +109,14 @@ function Summary({ s0, nick }: { s0: ClubSummary | null; nick: string }) {
       <div className={`${s.tile} ${s.links}`}>
         <h3>바로 가기</h3>
         <div className={s.sq}>
-          <Link href={`/record/${nick}`}>경기별 전적 ›</Link>
+          <Link href={`/record/${nick}`}>전적·분석 ›</Link>
+          <Link href={`/record/${nick}#games`}>최근 경기 ›</Link>
           <Link href={`/analysis/${nick}/history`}>스쿼드 히스토리 ›</Link>
-          <Link href={`/analysis/${nick}`}>플레이 분석 ›</Link>
         </div>
       </div>
       <div className={`${s.tile} ${s.tip}`}>
         <p>{weak ? weak.headline : "아직 뚜렷한 약점을 찾지 못했어요"}<small>{weak ? `최근 공식경기 기준 · ${weak.tip}` : "공식경기를 5판 넘게 하면 같은 경기 상대들과 비교해 드려요"}</small></p>
-        <Link href={`/analysis/${nick}`}>약점 진단 보기</Link>
+        <Link href={`/record/${nick}#fix`}>약점 진단 보기</Link>
       </div>
     </div>
   );

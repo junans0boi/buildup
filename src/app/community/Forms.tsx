@@ -41,7 +41,7 @@ export function PostForm({ draft, formations }: { draft: PostDraft; formations: 
         <datalist id="p-form-list">{formations.map((f) => <option key={f} value={f} />)}</datalist>
         <label htmlFor="p-spids" className="mt-4 block font-semibold">선수 번호(spid), 쉼표로 최대 {LIMITS.players}명</label>
         <textarea id="p-spids" name="spids" rows={2} defaultValue={v.spids} className={`${input} num`} aria-describedby="p-spids-h" />
-        <p id="p-spids-h" className="text-[15px] text-mute">선수 상세 주소(/player/번호)의 번호예요. 플레이 분석 → 스쿼드 히스토리의 &quot;커뮤니티에 공유&quot;를 누르면 지금 선발이 채워져요.</p>
+        <p id="p-spids-h" className="text-[15px] text-mute">선수 상세 주소(/player/번호)의 번호예요. 전적·분석 → 스쿼드 히스토리의 &quot;커뮤니티에 공유&quot;를 누르면 지금 선발이 채워져요.</p>
       </fieldset>
       <FormError state={state} />
       <button disabled={pending} className={submit}>{draft.id ? "고친 내용 저장" : "스쿼드 공유하기"}</button>

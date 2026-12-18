@@ -3,6 +3,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // 플레이 분석은 전적 화면(/record/[닉네임])으로 합쳤다. 예전 주소는 쿼리(n·tc·tf)를 그대로 넘기고, mode=manager만 type=52로 바꾼다.
+  async redirects() {
+    return [
+      { source: "/analysis", destination: "/record", permanent: true },
+      { source: "/analysis/:nickname", has: [{ type: "query", key: "mode", value: "manager" }], destination: "/record/:nickname?type=52", permanent: true },
+      { source: "/analysis/:nickname", destination: "/record/:nickname", permanent: true },
+    ];
+  },
   partialPrefetching: true,
   experimental: {
     // 한 번 본 동적 화면(전적·분석·검색 결과)을 5분 동안 브라우저에서 다시 쓴다. 메뉴를 오가도 서버·넥슨을 다시 부르지 않는다.

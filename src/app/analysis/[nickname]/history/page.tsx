@@ -142,8 +142,7 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
         상대 닉네임을 넣으면 상대가 요즘 세우는 선발과 <Term name="포메이션" />을 미리 볼 수 있어요.
       </p>
       <p className="mt-4 flex flex-wrap gap-2">
-        <Link href={`/analysis/${encodeURIComponent(nickname)}`} className="btn ghost">플레이 분석<LinkPending /></Link>
-        <Link href={`/record/${encodeURIComponent(nickname)}?type=${type}`} className="btn ghost">경기별 전적<LinkPending /></Link>
+        <Link href={`/record/${encodeURIComponent(nickname)}?type=${type}`} className="btn ghost">전적·분석<LinkPending /></Link>
       </p>
 
       <div className="mt-8 space-y-8">
