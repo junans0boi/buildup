@@ -79,7 +79,7 @@ describe("몬테카를로와 해석해 일치 (시드 고정)", () => {
       for (let i = 0; i < N; i++) sum += simulate(s, g, cfg, rng);
       const exact = expectedAttempts(s, g, cfg);
       expect(Math.abs(sum / N - exact) / exact).toBeLessThan(0.04);
-    });
+    }, 30_000); // 4만 번 시뮬레이션이라 컴퓨터가 바쁘면 기본 5초를 넘긴다
   }
   it("분위수: 50% 보호 + 이벤트 35%에서도 중앙값·90% 분위수가 시뮬레이션과 맞다", () => {
     const cfg: EnhanceConfig = { material: 0, gauge: 50, protect: 0.5, event: 35 };
