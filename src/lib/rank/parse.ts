@@ -80,8 +80,10 @@ export function parsePopProfile(body: string): null {
   throw new FormatError("프로필 찾기 응답이 리다이렉트도, 없는 구단주 안내도 아님");
 }
 
-export function parseProfilePopup(html: string): ProfileRank {
+export function parseProfilePopup(html: string): ProfileRank | null {
   const box = html.match(/<div class="rank">\s*<div class="img"><img src="[^"]*\/ico_rank(\d+)(_m)?\.png"/);
+  // 구단주 정보 머리(coach_info)는 있는데 엠블럼만 없으면 이번 시즌 등급이 없는 구단주다(형식이 바뀐 게 아님).
+  if (!box && html.includes('class="coach_info"')) return null;
   if (!box) throw new FormatError("프로필에 등급 엠블럼(div.rank)이 없음");
   const d = DIVISIONS[Number(box[1])];
   if (!d) throw new FormatError(`모르는 등급 이미지 ico_rank${box[1]}`);

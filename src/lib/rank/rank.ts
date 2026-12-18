@@ -132,9 +132,9 @@ export function createRankService(d: Deps) {
       p.sn = r.v;
       p.at = d.now();
     }
-    const r = await step(d, "프로필 등급", popupRequest(p.sn), (x) => parseProfilePopup(x.body), (v) => `${v.manager ? "감독모드 " : ""}${divisionName(v.division)}`);
+    const r = await step(d, "프로필 등급", popupRequest(p.sn), (x) => parseProfilePopup(x.body), (v) => (v ? `${v.manager ? "감독모드 " : ""}${divisionName(v.division)}` : "등급 없음"));
     if (!("v" in r)) return outOnly(k, r);
-    return done(k, { ranked: false, profile: r.v });
+    return done(k, r.v ? { ranked: false, profile: r.v } : { ranked: false });
   }
 
   /** 1시간 안 캐시면 그것, 아니면 차례가 될 때 넥슨에 묻는다. 같은 이름 동시 요청은 한 번만. */

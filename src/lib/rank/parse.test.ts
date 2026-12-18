@@ -55,6 +55,9 @@ describe("프로필 등급", () => {
     expect(parseProfilePopup(MANAGER)).toEqual({ division: 1100, manager: true });
     expect(parseProfilePopup(POPTOP)).toEqual({ division: 800, manager: false });
   });
+  it("구단주 정보는 있는데 엠블럼만 없으면 등급 없음(null)", () => {
+    expect(parseProfilePopup(MANAGER.replace(/<div class="rank">[\s\S]*?<\/div>\s*<\/div>/, ""))).toBeNull();
+  });
   it("엠블럼이 없거나 모르는 번호면 FormatError", () => {
     expect(() => parseProfilePopup("<html></html>")).toThrow(FormatError);
     expect(() => parseProfilePopup(POPTOP.replace("ico_rank0.png", "ico_rank99.png"))).toThrow(/ico_rank99/);
