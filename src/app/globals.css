@@ -240,3 +240,11 @@ a.pc { cursor: pointer; }
 .ticon.tnone { display: inline-grid; place-items: center; background: var(--rule); color: var(--chalk); font-weight: 700; font-size: 13px; border-radius: 50%; }
 .dicon { flex: none; object-fit: contain; }
 .dicon.dnone { display: inline-grid; place-items: center; padding: 2px 6px; background: var(--rule); color: var(--chalk); font-weight: 700; font-size: 12px; line-height: 1.2; border-radius: 8px; text-align: center; }
+
+/* 서버에서 오래 걸리는 화면으로 가는 버튼: 누르면 바로 "조회 중"으로 덮는다(components/LinkPending). 강화 고르기처럼 링크가 아닌 곳은 relative 상자 안에 같은 span을 둔다. */
+a:has(> .link-pending) { position: relative; cursor: progress; }
+.link-pending { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: inherit; background: var(--stand2); color: var(--chalk); font-weight: 700; white-space: nowrap; overflow: hidden; cursor: progress; }
+.link-pending::before { content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* 지금 등급을 받는 중이거나 몰라 대신 보이는 역대 최고 */
+.dicon-dim { opacity: .35; filter: grayscale(.6); }
