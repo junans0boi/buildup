@@ -6,6 +6,7 @@ import { bigNum } from "@/lib/format";
 import { listClubs } from "@/lib/home/queries";
 import type { ClubSummary } from "@/lib/home/club";
 import { formationShare, hotPosts, rankerToday, rankTop, type BestAt, type HotCard } from "@/lib/home/today";
+import { playerImageUrl } from "@/lib/player/search";
 import { divisionIcon, divisionName } from "@/lib/record/division";
 import type { RankMode } from "@/lib/rank/top";
 import { MyClub, type ClubView } from "./home/MyClub";
@@ -258,8 +259,12 @@ function TodayPanel({ mt, cards, best, forms, n }: { mt: 50 | 52; cards: HotCard
             <Link key={c.spid} className={s.pc} href={`/player/${c.spid}`}>
               <span className={s.top}><span className={`${s.pos} ${c.group ? POS_CLASS[c.group] : ""}`}>{c.pos}</span><span className={s.ovr}>{c.ovr ?? ""}</span></span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {c.classImg ? <img className={s.cls} src={c.classImg} alt={c.className ?? ""} /> : <span className={s.cls} />}
-              <span className={s.nm}>{c.name}</span>
+              <img className={s.face} src={playerImageUrl(c.spid)} alt="" loading="lazy" />
+              <span className={s.nm}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {c.classImg && <img className={s.cls} src={c.classImg} alt={c.className ?? ""} />}
+                <span>{c.name}</span>
+              </span>
               <span className={s.use}>랭커 {c.games}경기</span>
               <span className={s.price}>{c.price === null ? "시세 –" : bigNum(c.price)}</span>
             </Link>

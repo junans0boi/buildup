@@ -140,8 +140,10 @@
 .pc:hover { border-color: var(--amber); }
 .top { display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); }
 .ovr { font-family: var(--cond); font-weight: 700; font-size: 18px; color: var(--chalk); }
-.cls { display: block; width: 40px; height: 40px; object-fit: contain; margin: 4px auto 6px; }
-.pc .nm { display: block; font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.face { display: block; width: 64px; height: 64px; object-fit: cover; object-position: top; margin: 4px auto 6px; }
+.pc .nm { display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 800; font-size: 13px; min-width: 0; }
+.pc .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cls { flex: none; width: 20px; height: 16px; object-fit: contain; }
 .use { display: block; font-size: 12px; color: var(--amber); font-weight: 700; }
 .price { display: block; font-size: 12px; color: var(--mute); }
 .pos { font-family: var(--cond); font-weight: 700; }
