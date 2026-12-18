@@ -25,6 +25,8 @@ describe("parse", () => {
     expect(() => parseCreatorRank("<html>")).toThrow("JSON");
     expect(() => parseCreatorRank(JSON.stringify({ ResultCode: -1 }))).toThrow("ResultCode");
     expect(() => parseCreatorRank(reply([item({ imageUrl: null })]))).toThrow("사진");
+    // 등급 없는 사람은 순위·점수가 '-'로 와서 빠진다(형식 오류 아님)
+    expect(parseCreatorRank(reply([item(), item({ rank: "-", imageUrl: "https://x/P023.png", elo: "-", winRate: "-" })]))).toHaveLength(1);
   });
   it("방송국 주소", () => {
     expect(channelOf("https://play.sooplive.com/billowman")).toBe("https://ch.sooplive.co.kr/billowman");

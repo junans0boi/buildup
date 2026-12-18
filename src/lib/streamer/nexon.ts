@@ -50,19 +50,21 @@ export function parseCreatorRank(body: string): Creator[] {
     throw new FormatError("인플루언서 랭킹이 JSON이 아님");
   }
   if (j.ResultCode !== 1 || !Array.isArray(j.Data?.listRank)) throw new FormatError("인플루언서 랭킹 ResultCode·listRank가 없음");
-  return (j.Data.listRank as Record<string, unknown>[]).map((x): Creator => {
+  return (j.Data.listRank as Record<string, unknown>[]).flatMap((x): Creator[] => {
     const img = https(x.imageUrl);
     const key = img?.match(/\/([A-Za-z0-9_-]+)\.(?:png|jpe?g|gif|webp)(?:\?|$)/)?.[1];
+    if (!key || typeof x.name !== "string") throw new FormatError("인플루언서 줄에 사진·이름이 없음");
     const rank = Number(x.rank), elo = Number(x.elo), winRate = Number(x.winRate);
-    if (!key || typeof x.name !== "string" || !(rank >= 1) || !Number.isFinite(elo) || !Number.isFinite(winRate)) throw new FormatError("인플루언서 줄에 사진·이름·순위·점수가 없음");
+    // 이번 시즌 공식경기를 안 한 사람은 순위·점수가 '-'로 온다(2026-12-18 프로게이머 Clutch). 형식 오류가 아니라 목록에서 뺀다.
+    if (!(rank >= 1) || !Number.isFinite(elo) || !Number.isFinite(winRate)) return [];
     const n = String(x.tierimg ?? "").match(/ico_rank(\d+)(?:_m)?\.png/)?.[1];
-    return {
+    return [{
       key, rank, name: x.name, img, elo, winRate,
       division: n === undefined ? null : (DIVISIONS[Number(n)]?.[0] ?? null),
       platform: x.channel === 1 ? "soop" : x.channel === 2 ? "chzzk" : null,
       live: x.isLive === true,
       liveUrl: x.isLive === true ? https(x.liveUrl) : null,
-    };
+    }];
   });
 }
 
