@@ -248,3 +248,8 @@ a:has(> .link-pending) { position: relative; cursor: progress; }
 @keyframes spin { to { transform: rotate(360deg); } }
 /* 지금 등급을 받는 중이거나 몰라 대신 보이는 역대 최고 */
 .dicon-dim { opacity: .35; filter: grayscale(.6); }
+/* 같은 화면에서 경기 종류·판 수를 바꾸는 동안의 내용 자리(components/ModeSwitch) */
+.switch-body { position: relative; }
+.switch-body[data-pending] > :not(.switch-note) { opacity: .35; pointer-events: none; transition: opacity .15s; }
+.switch-note { position: sticky; top: 12px; z-index: 2; display: flex; width: fit-content; align-items: center; gap: 8px; margin: 16px auto -52px; padding: 10px 18px; border-radius: 999px; background: var(--stand2); border: 1px solid var(--rule); color: var(--chalk); font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.switch-note::before { content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }

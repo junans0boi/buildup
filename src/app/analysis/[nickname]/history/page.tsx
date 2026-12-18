@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { colorIdsOf } from "@/lib/teamcolor/active";
 import { colorRows } from "@/lib/teamcolor/queries";
 import Link from "next/link";
+import { SwitchArea, SwitchBody, SwitchLink } from "@/components/ModeSwitch";
 import { LinkPending } from "@/components/LinkPending";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -128,14 +129,15 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
         <div className="rc-l3-t">스쿼드 히스토리</div>
       </div>
       <p className="rc-lead mt-6 max-w-3xl">{headline}</p>
+      <SwitchArea current={String(type)}>
       <nav className="mt-5 flex flex-wrap gap-2" aria-label="경기 종류">
         {MATCH_TYPES.map((t) => (
-          <Link key={t.id} href={`/analysis/${encodeURIComponent(nickname)}/history?type=${t.id}`} className="chip" aria-current={t.id === type ? "page" : undefined}>
+          <SwitchLink key={t.id} k={String(t.id)} href={`/analysis/${encodeURIComponent(nickname)}/history?type=${t.id}`} on="chip" pendingLabel={`${t.label} 스쿼드 조회 중…`}>
             {t.label}
-            <LinkPending />
-          </Link>
+          </SwitchLink>
         ))}
       </nav>
+      <SwitchBody>
       <p className="mt-4 text-mute">
         상대 닉네임을 넣으면 상대가 요즘 세우는 선발과 <Term name="포메이션" />을 미리 볼 수 있어요.
       </p>
@@ -254,6 +256,8 @@ function History({ nickname, type, data }: { nickname: string; type: number; dat
           </ul>
         </section>
       </div>
+      </SwitchBody>
+      </SwitchArea>
     </>
   );
 }
