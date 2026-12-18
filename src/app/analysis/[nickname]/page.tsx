@@ -1,6 +1,7 @@
 import { divisionName } from "@/lib/record/division";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SwitchArea, SwitchBody, SwitchLink } from "@/components/ModeSwitch";
 import { LinkPending } from "@/components/LinkPending";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -166,11 +167,13 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
   return (
     <>
       <SearchForm defaultValue={nickname} base="/analysis" button="분석하기" suffix={mode === "manager" ? "?mode=manager" : ""} />
+      <SwitchArea current={`${mode}-${count}`}>
       <nav className="mt-6 flex flex-wrap gap-2" aria-label="경기 종류">
         {(Object.keys(MODES) as Mode[]).map((m) => (
-          <Link key={m} href={`/analysis/${encodeURIComponent(nickname)}${query(count, m)}`} className={`btn ${m === mode ? "pri" : "ghost"}`} aria-current={m === mode ? "page" : undefined}>{MODES[m].label}<LinkPending /></Link>
+          <SwitchLink key={m} k={`${m}-${count}`} href={`/analysis/${encodeURIComponent(nickname)}${query(count, m)}`} on="btn pri" off="btn ghost" pendingLabel={`${MODES[m].label} 분석 중…`}>{MODES[m].label}</SwitchLink>
         ))}
       </nav>
+      <SwitchBody>
       <div className="rc-l3 mt-6">
         <NowDivision nickname={profile.nickname} best={division} px={72} />
         <div className="rc-l3-k"><span className="num">LV {profile.level}</span><small>구단주 레벨</small></div>
@@ -200,7 +203,7 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
         {more.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {more.map((n) => (
-              <Link key={n} href={`/analysis/${nick}${query(n, mode)}`} className="btn ghost">{label} {n}판으로 보기<LinkPending /></Link>
+              <SwitchLink key={n} k={`${mode}-${n}`} href={`/analysis/${nick}${query(n, mode)}`} on="btn ghost" pendingLabel={`${label} ${n}판으로 분석 중…`}>{label} {n}판으로 보기</SwitchLink>
             ))}
             <p className="text-mute">판이 많을수록 우연이 줄어요. 처음 여는 판은 한 판씩 불러와서 {more.map((n) => `${n}판은 최대 약 ${loadSeconds(n)}초`).join(", ")} 걸려요.</p>
           </div>
@@ -376,6 +379,8 @@ function Analysis({ nickname, count, mode, data }: { nickname: string; count: nu
           </ul>
         </section>
       </div>
+      </SwitchBody>
+      </SwitchArea>
     </>
   );
 }

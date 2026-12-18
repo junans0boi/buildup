@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { colorIdsOf } from "@/lib/teamcolor/active";
 import { colorRows } from "@/lib/teamcolor/queries";
 import Link from "next/link";
+import { SwitchArea, SwitchBody, SwitchLink } from "@/components/ModeSwitch";
 import { LinkPending } from "@/components/LinkPending";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -172,14 +173,15 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
         </p>
       </header>
 
+      <SwitchArea current={`${type}-${count}`}>
       <nav className="rc-tabs mt-4" aria-label="경기 종류">
         {TYPES.map((t) => (
-          <Link key={t.id} href={`/record/${nick}?type=${t.id}${count !== MATCH_COUNTS[0] ? `&n=${count}` : ""}`} aria-current={t.id === type ? "page" : undefined}>
+          <SwitchLink key={t.id} k={`${t.id}-${count}`} href={`/record/${nick}?type=${t.id}${count !== MATCH_COUNTS[0] ? `&n=${count}` : ""}`} pendingLabel={`${t.label} 기록 조회 중…`}>
             {t.label}
-            <LinkPending />
-          </Link>
+          </SwitchLink>
         ))}
       </nav>
+      <SwitchBody>
       <p className="mt-2 text-[14px] text-mute">기록은 2시간 늦게 반영돼요.</p>
 
       {played.length === 0 ? (
@@ -211,7 +213,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
                 {more.length > 0 && (
                   <p className="flex flex-wrap gap-2 px-4 pb-4">
                     {more.map((n) => (
-                      <Link key={n} href={`/record/${nick}?type=${type}&n=${n}`} className="chip" title={`처음 여는 판은 최대 약 ${loadSeconds(n)}초 걸려요`}>최근 {n}판<LinkPending /></Link>
+                      <SwitchLink key={n} k={`${type}-${n}`} href={`/record/${nick}?type=${type}&n=${n}`} on="chip" title={`처음 여는 판은 최대 약 ${loadSeconds(n)}초 걸려요`} pendingLabel={`최근 ${n}판 기록 조회 중…`}>최근 {n}판</SwitchLink>
                     ))}
                   </p>
                 )}
@@ -318,6 +320,8 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
           </section>
         </>
       )}
+      </SwitchBody>
+      </SwitchArea>
     </>
   );
 }
