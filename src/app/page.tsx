@@ -12,6 +12,7 @@ import { MyClub, type ClubView } from "./home/MyClub";
 import { NEWS, SEASON_ENDS } from "./home/news";
 import { Tabs } from "./home/Tabs";
 import { NickSearch } from "./NickSearch";
+import { StreamerTab } from "./StreamerTab";
 import s from "./home.module.css";
 
 const SHORTCUTS = [
@@ -174,8 +175,7 @@ async function RankCard() {
       <Tabs label="랭킹 종류" tabs={[
         { label: "공식경기", panel: <RankPanel r={one} mode="1vs1" mine={mine} /> },
         { label: "감독모드", panel: <RankPanel r={man} mode="manager" mine={mine} /> },
-        // 스트리머 탭은 streamer-rank 세션의 StreamerTab.tsx가 merge된 뒤 메인이 연결한다
-        { label: <>스트리머 <span className={s.soon}>준비 중</span></>, panel: <Soon title="스트리머 랭킹은 준비 중이에요">넥슨이 공개하는 스트리머 목록을 찾으면 여기에 같은 모양으로 보여 드려요.</Soon> },
+        { label: "스트리머", panel: <Suspense fallback={<Soon title="스트리머 랭킹을 불러오는 중이에요">잠시만 기다려 주세요.</Soon>}><StreamerTab /></Suspense> },
       ]} />
       <a className={s.moreEnd} href="https://fconline.nexon.com/datacenter/rank" target="_blank" rel="noreferrer">넥슨 랭킹 전체 보기 ›</a>
     </>
