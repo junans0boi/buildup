@@ -51,50 +51,56 @@ const PROGRESS_MS = 5 * 60_000;
 
 interface Reply { status: number; location: string | null; body: string }
 
+/** 요청 한 번에 필요한 것만(구단주 등급 캐시 읽기·쓰기는 빼고). 랭킹 첫 쪽(./top.ts)도 같은 차례·중지·로그를 쓴다. */
+export type StepStore = Omit<Store, "read" | "write">;
+export interface StepDeps { store: StepStore; fetch: Deps["fetch"]; now: Deps["now"] }
+
+// 요청 하나: 중지·형식 쉼·차례 확인, 보내고, 차단·형식 오류면 기록하고 실패. 로그·중지 사유에 구단주명은 남기지 않는다
+export async function step<T>(
+  d: StepDeps,
+  label: string, req: [string, RequestInit], read: (r: Reply) => T, detail: (v: T) => string, redirectOk?: (r: Reply) => boolean): Promise<{ v: T } | RankResult> {
+  if (await d.store.stopReason()) return { ok: false, reason: FAIL };
+  const fmt = await d.store.lastFormatError();
+  if (fmt && d.now() - fmt.getTime() < FORMAT_PAUSE_MS) return { ok: false, reason: FAIL };
+  const turn = await takeTurn(d.store, d.now);
+  if (turn === "wait") return WAIT;
+  if (turn === "cap") return { ok: false, reason: FAIL };
+
+  const t0 = d.now();
+  let r: Reply;
+  try {
+    const res = await d.fetch(...req);
+    r = { status: res.status, location: res.headers.get("location"), body: await res.text() };
+  } catch (e) {
+    const timeout = (e as Error).name === "TimeoutError";
+    await d.store.log({ spid: null, status: null, bytes: null, ms: null, result: timeout ? "slow" : "error", detail: `${label} ${(e as Error).message}` });
+    if (timeout) await d.store.setStop(`${label}: ${TIMEOUT_MS / 1000}초 안에 응답 없음`);
+    return { ok: false, reason: FAIL };
+  }
+  const ms = d.now() - t0, bytes = Buffer.byteLength(r.body);
+  const block = redirectOk?.(r) ? null : blockReason(r.status, r.body);
+  if (block) {
+    await d.store.log({ spid: null, status: r.status, bytes, ms, result: "block", detail: `${label} ${block}` });
+    await d.store.setStop(`${label}: ${block}`);
+    return { ok: false, reason: FAIL };
+  }
+  let v: T;
+  try {
+    v = read(r);
+  } catch (e) {
+    if (!(e instanceof FormatError)) throw e;
+    await d.store.log({ spid: null, status: r.status, bytes, ms, result: "format", detail: `${label} ${e.message}` });
+    return { ok: false, reason: FAIL };
+  }
+  await d.store.log({ spid: null, status: r.status, bytes, ms, result: "ok", detail: `${label} ${detail(v)}` });
+  return { v };
+}
+
 export function createRankService(d: Deps) {
   const inflight = new Map<string, Promise<RankResult>>();
   // 랭킹 밖으로 확인된 구단주의 남은 단계(sn이 있으면 팝업만 남음). 요청마다 차례를 받아 한 번에 하나씩만 보낸다
   // shortcut: 한 프로세스 메모리에 둔다. 서버를 여러 대로 늘리면 DB로 옮긴다.
   const progress = new Map<string, { at: number; sn?: number }>();
-
-  // 요청 하나: 중지·형식 쉼·차례 확인, 보내고, 차단·형식 오류면 기록하고 실패. 로그·중지 사유에 구단주명은 남기지 않는다
-  async function step<T>(label: string, req: [string, RequestInit], read: (r: Reply) => T, detail: (v: T) => string, redirectOk?: (r: Reply) => boolean): Promise<{ v: T } | RankResult> {
-    if (await d.store.stopReason()) return { ok: false, reason: FAIL };
-    const fmt = await d.store.lastFormatError();
-    if (fmt && d.now() - fmt.getTime() < FORMAT_PAUSE_MS) return { ok: false, reason: FAIL };
-    const turn = await takeTurn(d.store, d.now);
-    if (turn === "wait") return WAIT;
-    if (turn === "cap") return { ok: false, reason: FAIL };
-
-    const t0 = d.now();
-    let r: Reply;
-    try {
-      const res = await d.fetch(...req);
-      r = { status: res.status, location: res.headers.get("location"), body: await res.text() };
-    } catch (e) {
-      const timeout = (e as Error).name === "TimeoutError";
-      await d.store.log({ spid: null, status: null, bytes: null, ms: null, result: timeout ? "slow" : "error", detail: `${label} ${(e as Error).message}` });
-      if (timeout) await d.store.setStop(`${label}: ${TIMEOUT_MS / 1000}초 안에 응답 없음`);
-      return { ok: false, reason: FAIL };
-    }
-    const ms = d.now() - t0, bytes = Buffer.byteLength(r.body);
-    const block = redirectOk?.(r) ? null : blockReason(r.status, r.body);
-    if (block) {
-      await d.store.log({ spid: null, status: r.status, bytes, ms, result: "block", detail: `${label} ${block}` });
-      await d.store.setStop(`${label}: ${block}`);
-      return { ok: false, reason: FAIL };
-    }
-    let v: T;
-    try {
-      v = read(r);
-    } catch (e) {
-      if (!(e instanceof FormatError)) throw e;
-      await d.store.log({ spid: null, status: r.status, bytes, ms, result: "format", detail: `${label} ${e.message}` });
-      return { ok: false, reason: FAIL };
-    }
-    await d.store.log({ spid: null, status: r.status, bytes, ms, result: "ok", detail: `${label} ${detail(v)}` });
-    return { v };
-  }
 
   const done = async (k: string, data: Found): Promise<RankResult> => {
     progress.delete(k);
@@ -113,20 +119,20 @@ export function createRankService(d: Deps) {
     let p = progress.get(k);
     if (p && d.now() - p.at > PROGRESS_MS) p = undefined;
     if (!p) {
-      const r = await step("랭킹 검색", rankRequest(nickname), (x) => parseRankSearch(x.body, nickname), (v) => (v ? `${v.rank}위` : "순위 밖"));
+      const r = await step(d, "랭킹 검색", rankRequest(nickname), (x) => parseRankSearch(x.body, nickname), (v) => (v ? `${v.rank}위` : "순위 밖"));
       if (!("v" in r)) return r;
       if (r.v) return done(k, { ranked: true, data: r.v });
       progress.set(k, (p = { at: d.now() }));
     }
     if (p.sn === undefined) {
-      const r = await step("프로필 찾기", profileRequest(nickname), (x) => (x.status === 302 ? popupSn(x.location)! : parsePopProfile(x.body)),
+      const r = await step(d, "프로필 찾기", profileRequest(nickname), (x) => (x.status === 302 ? popupSn(x.location)! : parsePopProfile(x.body)),
         (v) => (v === null ? "없음" : "있음"), (x) => x.status === 302 && popupSn(x.location) !== null);
       if (!("v" in r)) return outOnly(k, r);
       if (r.v === null) return done(k, { ranked: false });
       p.sn = r.v;
       p.at = d.now();
     }
-    const r = await step("프로필 등급", popupRequest(p.sn), (x) => parseProfilePopup(x.body), (v) => `${v.manager ? "감독모드 " : ""}${divisionName(v.division)}`);
+    const r = await step(d, "프로필 등급", popupRequest(p.sn), (x) => parseProfilePopup(x.body), (v) => `${v.manager ? "감독모드 " : ""}${divisionName(v.division)}`);
     if (!("v" in r)) return outOnly(k, r);
     return done(k, { ranked: false, profile: r.v });
   }

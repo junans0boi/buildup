@@ -3,12 +3,11 @@ import { PitchLines } from "@/components/PitchLines";
 import { Term } from "@/components/Term";
 import { PlayerCard } from "@/components/PlayerCard";
 import { SlotPrice } from "./PitchPrice";
-import { enhanceBonus } from "@/lib/player/ability";
 import type { PlayerLine } from "@/lib/nexon/record";
-import { ovrPos, placeStarters, squadLink } from "@/lib/record/lineup";
+import { squadLink } from "@/lib/record/lineup";
+import { squadBoard } from "@/lib/record/board";
 import type { SquadCard } from "@/lib/squad/queries";
-import { choose, effectsFor, judge } from "@/lib/teamcolor/active";
-import { adaptBonus, colorDelta, OWN_ADAPT, type ColorRow } from "@/lib/teamcolor/real";
+import { adaptBonus, OWN_ADAPT, type ColorRow } from "@/lib/teamcolor/real";
 
 /** 포지션 번호 → 색 계열. 0 GK, 1~8 수비, 9~19 미드, 20~27 공격. */
 export const posClass = (p: number) => (p === 0 ? "gk" : p <= 8 ? "df" : p <= 19 ? "mf" : "fw");
@@ -24,20 +23,9 @@ const short = (n: string) => (n.length > 6 ? n.split(" ").slice(-1)[0] : n);
  * 모으지 않은 카드는 OVR을 비운다(지어내지 않음). 적응도는 Open API에 없어 지금 쓰는 선수 기본값(OWN_ADAPT, 5단계)으로 본다.
  */
 export function Pitch({ starters, name, positionNames, cards, formation, colorRows = new Map(), price = false }: { starters: PlayerLine[]; name: (spId: number) => string; positionNames: Map<number, string>; cards: Map<number, SquadCard>; formation?: string; colorRows?: Map<number, ColorRow>; /** 카드 아래 시세 배지. PitchPrices 안에서만 켠다. */ price?: boolean }) {
-  const choice = choose(judge(starters.map((s) => ({ spid: s.spId, grade: s.grade, teamColors: cards.get(s.spId)?.teamColors ?? null })), colorRows));
+  const { choice, placed, avg: mean, pay } = squadBoard(starters, positionNames, cards, colorRows);
   const colors = [choice.affiliation, choice.enhance].flatMap((a) => (a ? [`${a.name} ${a.effect.level}단계`] : []));
-  const placed = placeStarters(starters).map((p) => {
-    const posName = positionNames.get(p.position) ?? String(p.position);
-    const c = cards.get(p.spId);
-    const at = ovrPos(posName);
-    const base = at ? c?.ability?.positionOvr[at] : undefined;
-    const tc = at && c?.ability ? colorDelta(c.ability.stats, at, p.grade, effectsFor(c, p.grade, choice), OWN_ADAPT) : 0;
-    return { ...p, posName, at, card: c, ovr: base === undefined ? null : base + enhanceBonus(p.grade) + adaptBonus(OWN_ADAPT) + tc };
-  });
-  const known = placed.filter((p) => p.ovr !== null);
-  const avg = known.length ? (known.reduce((a, p) => a + p.ovr!, 0) / known.length).toFixed(1) : "-";
-  const pays = placed.map((p) => p.card?.ability?.pay);
-  const pay = pays.every((v) => typeof v === "number") ? pays.reduce((a, v) => a! + v!, 0) : null;
+  const avg = mean === null ? "-" : mean.toFixed(1);
   return (
     <div className="rc-stadium">
       <div className="rc-turf" aria-hidden="true">

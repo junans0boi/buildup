@@ -22,8 +22,8 @@ export interface TierRow {
 /** 랭커 카드(공식경기)가 가진 팀컬러와 그 카드 수. 소속 먼저, 카드가 많은 순. */
 export interface TeamColorOption { id: number; name: string; kind: TeamColor["kind"]; cards: number }
 
-/** teamColor를 주면 그 팀컬러를 가진 카드만. */
-export async function listRankerStats(group: GroupKey, teamColor: number | null = null) {
+/** teamColor를 주면 그 팀컬러를 가진 카드만. matchType 50 공식경기, 52 감독모드. */
+export async function listRankerStats(group: GroupKey, teamColor: number | null = null, matchType: 50 | 52 = 50) {
   const pool = createPool();
   try {
     const [list, meta, colors] = await Promise.all([
@@ -34,19 +34,20 @@ export async function listRankerStats(group: GroupKey, teamColor: number | null 
          left join meta_class c on c.id = p.class_id
          join meta_position mp on mp.id = r.position
          left join datacenter_player d on d.spid = r.spid
-         where r.match_type = 50 and r.position = any($1::int[])
+         where r.match_type = $3 and r.position = any($1::int[])
            and ($2::jsonb is null or d.team_colors @> $2::jsonb)
          order by r.spid, r.position`,
-        [GROUPS[group].positions, teamColor === null ? null : JSON.stringify([{ id: teamColor }])],
+        [GROUPS[group].positions, teamColor === null ? null : JSON.stringify([{ id: teamColor }]), matchType],
       ),
-      pool.query("select count(*)::int as total, max(create_date) as create_date, max(collected_at) as collected_at from ranker_stat where match_type = 50"),
+      pool.query("select count(*)::int as total, max(create_date) as create_date, max(collected_at) as collected_at from ranker_stat where match_type = $1", [matchType]),
       pool.query(
         `select (t->>'id')::int as id, t->>'name' as name, t->>'kind' as kind, count(distinct r.spid)::int as cards
          from ranker_stat r
          join datacenter_player d on d.spid = r.spid, jsonb_array_elements(d.team_colors) t
-         where r.match_type = 50
+         where r.match_type = $1
          group by 1, 2, 3
          order by kind, cards desc, name`,
+        [matchType],
       ),
     ]);
     const m = meta.rows[0];

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FormatError } from "../datacenter/parse";
-import { parsePopProfile, parseProfilePopup, parseRankSearch, popupSn } from "./parse";
+import { parsePopProfile, parseProfilePopup, parseRankPage, parseRankSearch, popupSn } from "./parse";
 
 // 실제 응답(2026-12-17): 공식 랭킹 1위 공개 구단주 검색, 없는 구단주명 검색
 const TOP1 = readFileSync(new URL("./testdata/rank_inner-top1.html", import.meta.url), "utf8");
@@ -58,5 +58,26 @@ describe("프로필 등급", () => {
   it("엠블럼이 없거나 모르는 번호면 FormatError", () => {
     expect(() => parseProfilePopup("<html></html>")).toThrow(FormatError);
     expect(() => parseProfilePopup(POPTOP.replace("ico_rank0.png", "ico_rank99.png"))).toThrow(/ico_rank99/);
+  });
+});
+
+// 실제 응답(2026-12-18) 랭킹 첫 쪽에서 두 줄만 남기고 구단주명을 예시로 바꿈
+const PAGE1 = readFileSync(new URL("./testdata/rank_inner-page1.html", import.meta.url), "utf8");
+const MPAGE1 = readFileSync(new URL("./testdata/rank_inner-manager-page1.html", import.meta.url), "utf8");
+
+describe("parseRankPage 랭킹 첫 쪽", () => {
+  it("공식경기 줄마다 순위·이름·등급·점수·승률·포메이션과 기준 시각을 읽는다", () => {
+    const p = parseRankPage(PAGE1);
+    expect(p.rows).toHaveLength(2);
+    expect(p.rows[0]).toMatchObject({ rank: 1, nickname: "KT세비어", division: 800, winRate: expect.any(Number), formation: expect.stringMatching(/^\d(-\d)+$/) });
+    expect(p.rows[1]).toMatchObject({ rank: 2, nickname: "CanIrelyTrustYou" });
+    expect(p.asOf).toMatch(/^2026-12-18 \d{2}:00$/);
+  });
+  it("감독모드 엠블럼(_m)도 같은 등급으로 읽는다", () => {
+    expect(parseRankPage(MPAGE1).rows[0]).toMatchObject({ rank: 1, nickname: "CanIrelyTrustYou", division: 800, points: 4622.23, winRate: 53.7, formation: "4-1-2-3" });
+  });
+  it("표가 없거나 줄이 없으면 FormatError", () => {
+    expect(() => parseRankPage("<html>점검</html>")).toThrow(FormatError);
+    expect(() => parseRankPage(NONE)).toThrow(FormatError);
   });
 });
