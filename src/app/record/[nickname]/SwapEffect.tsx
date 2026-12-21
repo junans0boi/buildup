@@ -19,7 +19,8 @@ const short = (n: string) => (n.length > 6 ? n.split(" ").at(-1)! : n);
  */
 export function SwapEffect({ swaps, names, positionNames, games }: { swaps: Swap[]; names: Record<number, string>; positionNames: Record<number, string>; games: number }) {
   const [cur, setCur] = useState(swaps[0]?.position);
-  const s = swaps.find((x) => x.position === cur);
+  // 경기 종류·판 수를 바꾸면 컴포넌트는 그대로 남아 예전에 고른 자리가 새 목록에 없을 수 있다 → 맨 앞 자리로
+  const s = swaps.find((x) => x.position === cur) ?? swaps[0];
   if (!s) return <p className="box p-6 text-lg font-bold">최근 {games}판 동안 선발이 바뀐 자리가 없어요.</p>;
   const name = (spId: number) => names[spId] ?? `선수 ${spId}`;
   const pos = (p: number) => <span className={`pos ${zone(p)}`}>{positionNames[p] ?? p}</span>;
