@@ -1,0 +1,11 @@
+# 넥슨 팩 순위는 "개봉일 0~1시 사이 기준가"라 자정 직후에 받는다. 서버 시간대와 상관없이 한국 시각으로 고정.
+[Unit]
+Description=BuildUp 현질 계산 수집 매일 00:10 KST
+
+[Timer]
+OnCalendar=*-*-* 00:10:00 Asia/Seoul
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

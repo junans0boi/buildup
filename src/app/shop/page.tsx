@@ -1,23 +1,30 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { sharedPool } from "@/db/pool";
+import { loadShop } from "@/lib/shop/load";
 import { ShopCalc } from "./ShopCalc";
 
 export const metadata: Metadata = { title: "현질 계산 - 빌드업" };
 
+// 승인 목업: .claude/mockups/shop-v3.html (12-21). 값은 매일 00:10 KST 수집기(pnpm collect:shop)가 채운 표만 읽는다.
 export default function ShopPage() {
   return (
-    <main className="max-w-page mx-auto px-5 pt-8 pb-16">
-      <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">현질 계산</h1>
-      <p className="mt-1.5 mute max-w-[44em]">
-        가진 FC를 넣으면, 지금 웹 상점 상품 중 평균(기댓값)이 가장 크게 나오는 조합을 계산해요. 확률은 넥슨이 공개한 값을 그대로 써요.
-      </p>
-      <ol className="steps mt-5 max-w-2xl max-sm:flex-col" aria-label="할 일">
-        <li>1. 가진 FC 넣기</li>
-        <li>2. 추천 조합 보기</li>
-        <li>3. 확률표 자세히</li>
-      </ol>
-      <div className="mt-6 space-y-8">
-        <ShopCalc />
-      </div>
+    <main className="max-w-[880px] mx-auto px-4 pt-6 pb-16">
+      <Suspense fallback={<ShopCalc items={[]} na={[]} now={null} />}>
+        <Shop />
+      </Suspense>
     </main>
   );
+}
+
+async function Shop() {
+  await connection();
+  let data: Awaited<ReturnType<typeof loadShop>> = { items: [], na: [] };
+  try {
+    data = await loadShop(sharedPool());
+  } catch (e) {
+    console.error("현질 계산 값 읽기 실패", e); // 표가 아직 없거나 DB가 멈춤 → '값을 받는 중'으로 보인다
+  }
+  return <ShopCalc items={data.items} na={data.na} now={new Date().toISOString()} />;
 }

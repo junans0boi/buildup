@@ -1,0 +1,18 @@
+# 현질 계산 수집기(scripts/collect-shop.mts). scripts/buildup-shop.timer가 매일 00:10 KST에 한 번 띄운다.
+# 설치(서버에서, 메인 세션이): sudo cp scripts/buildup-shop.service scripts/buildup-shop.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now buildup-shop.timer
+# 확인: systemctl list-timers buildup-shop.timer / journalctl -u buildup-shop -n 50 / DB collect_log where source = 'shop'
+[Unit]
+Description=BuildUp 현질 계산 수집(웹샵 목록·확률표·데이터센터 선수 가치)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/srv/buildup/current
+EnvironmentFile=/srv/buildup/shared/.env
+ExecStart=/usr/bin/env corepack pnpm collect:shop
+# 요청은 하나씩 2.5초 간격, 데이터센터 하루 120회 상한이라 5분 안팎. 넉넉히 끊는다.
+TimeoutStartSec=30min
+StandardOutput=append:/srv/buildup/logs/shop.log
+StandardError=append:/srv/buildup/logs/shop.log
