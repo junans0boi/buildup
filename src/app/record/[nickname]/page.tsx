@@ -9,7 +9,6 @@ import { connection } from "next/server";
 import { DivisionIcon } from "@/components/DivisionIcon";
 import { Term } from "@/components/Term";
 import { divisionName } from "@/lib/record/division";
-import type { MaxDivision } from "@/lib/nexon/record";
 import { createPool } from "@/db/pool";
 import { DailyLimitError } from "@/lib/nexon/client";
 import type { RankerStats } from "@/lib/nexon/ranker";
@@ -22,7 +21,7 @@ import { FULL_SAMPLE } from "@/lib/tier/tier";
 import { MATCH_COUNTS, NicknameNotFoundError, createRecordApi, type PassStat } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
 import { gbClass } from "@/lib/player/ability";
-import { MATCH_TYPES, formatAchieved, formatMatchDate, goalMinute, goalTypes, mainController, passRate, pickSides, playerStats, SHOT, shotTypeShare, summarizeShots, timelineEnd, type Played } from "@/lib/record/stats";
+import { MATCH_TYPES, formatMatchDate, goalMinute, goalTypes, mainController, passRate, pickSides, playerStats, SHOT, shotTypeShare, summarizeShots, timelineEnd, type Played } from "@/lib/record/stats";
 import { LOAD_NOTE, LookupHelp, loadSeconds } from "../LookupHelp";
 import { LineupLinks, Pitch, posClass } from "../Pitch";
 import { PitchPrices, SquadValue } from "../PitchPrice";
@@ -238,6 +237,18 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
         <>
           <div className="rc-sect !mt-6 !justify-start"><h2>한눈에 보기</h2><span className="text-mute">최근 {typeLabel} {sum.total}판</span></div>
           <div className="rc-glance mt-2">
+            {now && (
+              <section className="box rc-card" aria-labelledby="now-h">
+                <h2 id="now-h">지금 쓰는 스쿼드 <small>{formatMatchDate(now.to)} 선발 · <Term name="포메이션" /> 추정</small></h2>
+                <div className="p-4">
+                  <PitchPrices keys={now.starters.map((s) => [s.spId, s.grade])}>
+                    <SquadValue />
+                    <Pitch starters={now.starters} name={name} positionNames={positionNames} cards={nowCards} colorRows={nowColors} formation={now.formations[0]?.name} price />
+                  </PitchPrices>
+                  <LineupLinks now={now} positionNames={positionNames} />
+                </div>
+              </section>
+            )}
             <section className="box rc-card" aria-labelledby="sum-h">
               <h2 id="sum-h">승률 <small className="rc-meta">왼쪽이 최근</small></h2>
               <div className="rc-sumcard">
@@ -261,8 +272,6 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
             </section>
 
             <DiagnosisCard d={d} />
-
-            <DivisionCard main={maxDiv(mainT)} mainT={mainT} sub={maxDiv(subT)} subT={subT} />
           </div>
 
           <SectionTabs
@@ -293,18 +302,6 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
                 body: (
                   <div className="space-y-4">
                     <div className="rc-grid">
-                      {now && (
-                        <section className="box rc-card" aria-labelledby="now-h">
-                          <h2 id="now-h">지금 쓰는 스쿼드 <small>{formatMatchDate(now.to)} 선발 · <Term name="포메이션" /> 추정</small></h2>
-                          <div className="p-4">
-                            <PitchPrices keys={now.starters.map((s) => [s.spId, s.grade])}>
-                              <SquadValue />
-                              <Pitch starters={now.starters} name={name} positionNames={positionNames} cards={nowCards} colorRows={nowColors} formation={now.formations[0]?.name} price />
-                            </PitchPrices>
-                            <LineupLinks now={now} positionNames={positionNames} />
-                          </div>
-                        </section>
-                      )}
                       {top5.length > 0 && (
                         <section className="box rc-card" aria-labelledby="top-h">
                           <h2 id="top-h">주력 선수 TOP5 <small>공격포인트 순</small></h2>
@@ -600,27 +597,4 @@ function PassLine({ label, rate, tries }: { label: React.ReactNode; rate: number
   );
 }
 
-
 const MODE_LABEL: Record<number, "공식경기" | "감독모드"> = { 50: "공식경기", 52: "감독모드" };
-
-/** 등급 정보 카드. Open API(user/maxdivision)는 모드별 역대 최고 등급과 달성일만 준다. 지금 공식경기 등급은 머리 띠(CurrentRank). */
-function DivisionCard({ main, mainT, sub, subT }: { main?: MaxDivision; mainT: number; sub?: MaxDivision; subT: number }) {
-  return (
-    <section className="box rc-card rc-div" aria-labelledby="rc-div-h">
-      <h2 id="rc-div-h"><Term name="등급" /> <small className="rc-meta">역대 최고</small></h2>
-      <div className="rc-div-main">
-        {main ? <DivisionIcon id={main.division} matchType={mainT} px={56} /> : null}
-        <div>
-          <b>{main ? divisionName(main.division) : "기록 없음"}</b>
-          <p className="text-mute"><Term name={MODE_LABEL[mainT]} />{main && <span className="num"> · {formatAchieved(main.achievementDate)}</span>}</p>
-        </div>
-      </div>
-      <p className="rc-div-row">
-        <span><Term name={MODE_LABEL[subT]} /></span>
-        {sub && <DivisionIcon id={sub.division} matchType={subT} px={28} />}
-        <b>{sub ? divisionName(sub.division) : "기록 없음"}</b>
-        {sub && <span className="num">{formatAchieved(sub.achievementDate)}</span>}
-      </p>
-    </section>
-  );
-}

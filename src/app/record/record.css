@@ -135,12 +135,6 @@
 .rc-noovr .pc-ovr { visibility: hidden; }
 
 /* 등급 정보 카드(레퍼런스 #2 구성: 큰 엠블럼·등급·모드 칩, 아래 칸에 역대 최고·달성일, 다른 모드 한 줄) */
-.rc-div-main { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
-.rc-div-main b { font-size: 20px; font-weight: 800; white-space: nowrap; }
-.rc-div-row b, .rc-div-row .num { white-space: nowrap; }
-.rc-div-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 18px 12px; padding: 10px 14px; border-radius: 8px; background: var(--night); }
-.rc-div-row > span:first-child { color: var(--mute); min-width: 64px; }
-.rc-div-row .num { margin-left: auto; color: var(--mute); }
 
 /* 전적 카드 격자(레퍼런스 3곳 공통: 프로필 → 모드 탭 → 승률 | 스쿼드 2단 → 나머지 카드) */
 .rc-card { min-width: 0; }
@@ -219,8 +213,8 @@
 @media (max-width: 719px) { .rc-prof-div { flex-wrap: wrap; } .rc-prof-div > .rc-prof-now { flex-basis: 100%; } }
 
 /* 전적·분석 한 페이지: 한눈에 보기 3칸 + 자세히 탭 */
-.rc-glance { display: grid; gap: 16px; align-items: start; }
-@media (min-width: 1024px) { .rc-glance { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); } }
+.rc-glance { display: grid; gap: 16px; }
+@media (min-width: 1024px) { .rc-glance { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr); } }
 .rc-pill { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--rule); }
 .rc-pill > b { flex: none; padding: 1px 8px; border-radius: 6px; font-size: 13px; background: #3A2C0F; color: var(--amber); }
 .rc-pill > b.bad { background: #3A1416; color: var(--warn); }

@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { LAST_NICK } from "../record/SearchForm";
 import { lastMatchSquad, type LastMatch } from "./actions";
+import { toKst } from "@/lib/record/stats";
 
 type Ok = Extract<LastMatch, { ok: true }>;
-/** 응답 날짜("2026-12-05T18:14:13", 한국 시각) → "12/5 18:14". */
+/** 응답 날짜(넥슨 UTC) → 한국 시각 "12/5 18:14". */
 const when = (d: string) => {
-  const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(d);
+  const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(toKst(d));
   return m ? `${Number(m[1])}/${Number(m[2])} ${m[3]}:${m[4]}` : d;
 };
 

@@ -109,13 +109,14 @@ export function mainController(list: Played[]): "keyboard" | "pad" | null {
 export const passRate = (p: { try: number; success: number }) => pct(p.success, p.try);
 
 /** 경기 날짜 문자열(2026-12-05T18:14:13)을 "12월 5일 18:14"로. 시간대 변환은 하지 않고 응답 그대로 쓴다. */
-export function formatMatchDate(iso: string): string {
-  const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
-  return m ? `${Number(m[1])}월 ${Number(m[2])}일 ${m[3]}:${m[4]}` : iso;
+/** 넥슨 matchDate는 시간대 없는 UTC다(2026-12-21 확인: 오전 8:54 경기가 "…20T23:54"). 한국 시각 문자열로 바꾼다. */
+export function toKst(iso: string): string {
+  const t = Date.parse(`${iso.slice(0, 19)}Z`);
+  return Number.isNaN(t) ? iso : new Date(t + 9 * 3600_000).toISOString().slice(0, 19);
 }
-export function formatAchieved(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  return m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일 달성` : iso;
+export function formatMatchDate(iso: string): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(toKst(iso));
+  return m ? `${Number(m[1])}월 ${Number(m[2])}일 ${m[3]}:${m[4]}` : iso;
 }
 
 /** 타임라인 끝(분). 연장 골이 있으면 연장 후반 끝(120분)까지 늘린다. 승부차기는 120분에 놓인다. */

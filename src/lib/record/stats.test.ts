@@ -58,7 +58,8 @@ describe("summarize", () => {
 });
 
 it("날짜 표시", () => {
-  expect(formatMatchDate("2026-12-05T18:14:13")).toBe("12월 5일 18:14");
+  expect(formatMatchDate("2026-12-05T09:14:13")).toBe("12월 5일 18:14");
+  expect(formatMatchDate("2026-12-20T23:54:07")).toBe("12월 21일 08:54"); // UTC → 한국 시각, 날짜 넘김
 });
 
 describe("shotTypeLabel", () => {
