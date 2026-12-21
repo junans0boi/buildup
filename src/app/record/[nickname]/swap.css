@@ -13,12 +13,13 @@
 .sw-badge.same, .sw-badge.wait { background: #26313F; color: var(--mute); }
 
 .sw-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
-.sw-hero > div { padding: 14px 18px; border-radius: 10px; background: var(--night); min-width: 0; }
+.sw-hero > div { padding: 14px 18px; border-radius: 10px; background: var(--night); min-width: 0; container-type: inline-size; }
 .sw-hero dt { font-size: 15px; font-weight: 700; color: var(--mute); }
 .sw-goal { margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 12px; background: #3A2C0F; color: var(--amber); vertical-align: 2px; }
-.sw-hero dd { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
-.sw-hero .old { font-size: 28px; color: var(--mute); }
-.sw-hero .new { font-size: 48px; line-height: 1; color: var(--amber); }
+.sw-hero dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; }
+/* 칸 폭에 맞춰 줄인다: 좁은 화면 '100% → 100%'가 칸 밖으로 나가지 않게 */
+.sw-hero .old { font-size: min(28px, 14cqw); color: var(--mute); }
+.sw-hero .new { font-size: min(48px, 24cqw); line-height: 1; color: var(--amber); }
 
 .sw-vs { margin: 20px auto 0; max-width: 720px; }
 .sw-vs-h, .sw-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); align-items: center; gap: 12px; }
@@ -48,6 +49,7 @@
 .sw-other td.num { white-space: nowrap; }
 .sw-other td b { color: var(--amber); }
 .sw-other td:last-child, .sw-other th:last-child { text-align: right; padding-right: 0; }
+.sw-thin { opacity: .5; }
 .sw-link { min-height: 44px; text-align: left; text-underline-offset: 4px; }
 .sw-link:hover { text-decoration: underline; }
 
@@ -56,9 +58,7 @@
   .sw-top h2 { font-size: 19px; }
   .sw-hero { gap: 8px; }
   .sw-hero > div { padding: 10px 12px; }
-  .sw-hero .old { font-size: 20px; }
-  .sw-hero .new { font-size: 36px; }
-  .sw-hero dd { gap: 6px; }
+  .sw-hero dd { gap: 0 6px; }
   .sw-vs-h, .sw-row { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 6px; }
   .sw-vs-h { font-size: 14px; }
   .sw-vs-h small { display: block; margin: 0; }

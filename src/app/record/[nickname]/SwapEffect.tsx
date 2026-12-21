@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Row, Swap, Verdict } from "@/lib/analysis/swap";
+import { MIN_SHOWN_GAMES, type Row, type Swap, type Verdict } from "@/lib/analysis/swap";
 import { gradeClass } from "@/lib/player/ability";
 import "./swap.css";
 
@@ -22,6 +22,8 @@ export function SwapEffect({ swaps, names, positionNames, games }: { swaps: Swap
   // 경기 종류·판 수를 바꾸면 컴포넌트는 그대로 남아 예전에 고른 자리가 새 목록에 없을 수 있다 → 맨 앞 자리로
   const s = swaps.find((x) => x.position === cur) ?? swaps[0];
   if (!s) return <p className="box p-6 text-lg font-bold">최근 {games}판 동안 선발이 바뀐 자리가 없어요.</p>;
+  // 표본이 적은 교체는 positionSwaps가 맨 뒤로 보낸다. 다 적으면 비교하지 않는다.
+  if (swaps.every((x) => x.thin)) return <p className="box p-6 text-lg font-bold">아직 비교할 만큼 뛴 교체가 없어요. 예전·지금 선수가 각각 {MIN_SHOWN_GAMES}판 이상 뛰면 보여 드려요.</p>;
   const name = (spId: number) => names[spId] ?? `선수 ${spId}`;
   const pos = (p: number) => <span className={`pos ${zone(p)}`}>{positionNames[p] ?? p}</span>;
   const what = (x: Swap, f: (n: string) => string = (n) => n) =>
@@ -33,7 +35,7 @@ export function SwapEffect({ swaps, names, positionNames, games }: { swaps: Swap
     <div>
       <div className="sw-pick" role="group" aria-label="비교할 자리">
         {swaps.map((x) => (
-          <button key={x.position} type="button" className="chip" aria-pressed={x === s} onClick={() => pickPos(x.position)}>
+          <button key={x.position} type="button" className={`chip${x.thin ? " sw-thin" : ""}`} title={x.thin ? `${MIN_SHOWN_GAMES}판 미만이라 운이 커요` : undefined} aria-pressed={x === s} onClick={() => pickPos(x.position)}>
             {pos(x.position)}{what(x, short)}
           </button>
         ))}
@@ -56,7 +58,7 @@ export function SwapEffect({ swaps, names, positionNames, games }: { swaps: Swap
             <span role="columnheader"><span className="sr-only">지표</span></span>
             <span className="r" role="columnheader">{short(name(s.now.spId))} <span className={`grade ${gradeClass(s.now.grade)}`}>{s.now.grade}강</span><small className="num">{s.now.games}판</small></span>
           </div>
-          {s.rows.map((r) => (
+          {s.rows.filter((r) => r.a !== null || r.b !== null).map((r) => (
             <div key={r.key} className="sw-row" role="row">
               <Side r={r} side="a" />
               <span className="k" role="rowheader">{r.label}</span>
@@ -80,7 +82,7 @@ export function SwapEffect({ swaps, names, positionNames, games }: { swaps: Swap
             <thead><tr><th>자리</th><th>바뀐 것</th><th>팀 승률</th><th>판정</th></tr></thead>
             <tbody>
               {others.map((x) => (
-                <tr key={x.position}>
+                <tr key={x.position} className={x.thin ? "sw-thin" : undefined}>
                   <td>{pos(x.position)}</td>
                   <td><button type="button" className="sw-link" onClick={() => pickPos(x.position)}>{what(x, short)}</button></td>
                   <td className="num">{fmt({ unit: "%" }, x.before.record.winRate)} → <b>{fmt({ unit: "%" }, x.now.record.winRate)}</b></td>
@@ -108,7 +110,7 @@ function Side({ r, side }: { r: Row; side: "a" | "b" }) {
   const v = side === "a" ? r.a : r.b;
   return (
     <span className={`s ${side === "a" ? "l" : "r"}${r.better === side ? " win" : ""}`} role="cell">
-      <b>{fmt(r, v)}</b>
+      <b title={v === null ? "이 선수가 뛴 판에 이 기록이 없어요(시도 0번이거나 12월 14일 전 경기)" : undefined}>{fmt(r, v)}</b>
       <i style={{ width: `${r.width[side === "a" ? 0 : 1]}%` }} aria-hidden="true" />
     </span>
   );

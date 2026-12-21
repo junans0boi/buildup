@@ -292,7 +292,7 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
               },
               {
                 id: "swap",
-                label: <>교체 효과{swapList.length > 0 && <small className="num">{swapList.length}</small>}</>,
+                label: <>교체 효과{swapList.some((x) => !x.thin) && <small className="num">{swapList.filter((x) => !x.thin).length}</small>}</>,
                 body: <SwapEffect swaps={swapList} names={Object.fromEntries(playerNames)} positionNames={Object.fromEntries(positionNames)} games={played.length} />,
               },
               {

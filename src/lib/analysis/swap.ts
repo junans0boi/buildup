@@ -9,6 +9,8 @@ import { lineOf } from "./improve";
 export const MIN_SWAP_GAMES = 10;
 /** 이만큼 쌓이면 꽤 믿을 만하다고 본다("N판 더 하면 30판"). shortcut: 비공식 기준값. */
 export const SOLID_GAMES = 30;
+/** 한쪽이라도 이보다 적게 뛰면 비교가 의미 없어 목록 맨 뒤로 보내고 흐리게 한다. shortcut: 비공식 기준값. */
+export const MIN_SHOWN_GAMES = 3;
 /** 차이로 치는 폭: 비율 지표는 5%p, 나머지는 큰 값의 5%. shortcut: 비공식 기준값. */
 const SAME_PP = 5;
 const SAME_REL = 0.05;
@@ -99,6 +101,8 @@ export interface Swap {
   toSolid: number;
   /** 지금 카드의 같은 포지션 랭커 평균(목표 지표). 랭커 기록이 없으면 null. */
   ranker: number | null;
+  /** 예전·지금 중 한쪽이 MIN_SHOWN_GAMES판 미만(목록 맨 뒤, 흐리게) */
+  thin: boolean;
 }
 
 const isSame = (d: Def, a: number, b: number) => Math.abs(a - b) < (d.unit === "%" ? SAME_PP : Math.max(Math.abs(a), Math.abs(b)) * SAME_REL);
@@ -123,8 +127,7 @@ export function verdictOf(goal: Row, winRate: [number | null, number | null], no
   return { kind: "same" };
 }
 
-interface Run {
-  key: string;
+interface Span {
   spId: number;
   grade: number;
   played: Played[];
@@ -132,38 +135,64 @@ interface Run {
 }
 
 /**
- * 자리(spPosition)마다 선발 카드·강화가 이어진 구간을 날짜순으로 잘라, 마지막 교체 직전 구간(예전)과 지금 구간을 비교한다.
- * 그 자리가 없는 경기(포메이션이 달라서)는 구간을 끊지 않고 건너뛴다. 몰수 등 선발 11명이 없는 경기는 뺀다.
- * 결과는 최근에 바뀐 자리가 먼저.
- * shortcut: 바로 앞 구간 하나만 본다. A→B→A처럼 되돌린 경우 마지막 A와 B를 비교한다. 여러 구간 합산이 필요해지면 바꾼다.
+ * 교체 찾기: 지금(마지막 경기) 선발 11명 각각이 끊김 없이 선발로 뛴 구간의 시작을 찾는다. 시작이 불러온 경기 처음이면 교체 없음.
+ * 그 시작 경기에서 선발 명단에 새로 들어온 선수만 교체로 보고, 같은 경기에 명단에서 빠진 선수(예전 선수)와 짝짓는다
+ * (같은 자리 → 같은 줄 → 남은 순). 자리만 맞바꾼 것·포메이션만 바꾼 것은 명단이 같아서 교체가 아니다. 같은 카드 강화만 바뀌면 grade.
+ * 선수 기록은 그 선수가 그 구간에 선 자리 모두의 기록이고, 지표 묶음은 지금 자리 기준. 몰수 등 선발 11명이 없는 경기는 뺀다.
+ * 결과는 최근 교체가 먼저, 표본이 적은 것(thin)은 맨 뒤.
+ * shortcut: 바로 앞 선수 한 명만 비교한다. A→B→A처럼 되돌리면 마지막 A의 구간만 본다. 여러 구간 합산이 필요해지면 바꾼다.
  */
 export function positionSwaps(list: Played[], opts: { ranker?: RankerMap; goals?: Map<number, SwapKey> } = {}): Swap[] {
   const games = list.filter((p) => lineupKey(p.me.players) !== null).sort((a, b) => a.match.date.localeCompare(b.match.date));
-  const runs = new Map<number, Run[]>();
-  for (const g of games) {
-    for (const x of startersOf(g.me.players)) {
-      const rs = runs.get(x.position) ?? [];
-      const key = `${x.spId}:${x.grade}`;
-      let last = rs.at(-1);
-      if (last?.key !== key) rs.push((last = { key, spId: x.spId, grade: x.grade, played: [], lines: [] }));
-      last.played.push(g);
+  if (games.length < 2) return [];
+  const xi = games.map((g) => new Map(startersOf(g.me.players).map((x) => [`${x.spId}:${x.grade}`, x])));
+  const hasSp = (m: Map<string, PlayerLine>, spId: number) => [...m.values()].some((x) => x.spId === spId);
+  /** end 경기에서 거꾸로, key가 끊김 없이 선발이던 첫 경기 순번 */
+  const startOf = (key: string, end: number) => {
+    let s = end;
+    while (s > 0 && xi[s - 1].has(key)) s--;
+    return s;
+  };
+  const span = (key: string, s: number, e: number): Span => {
+    const out: Span = { spId: 0, grade: 0, played: [], lines: [] };
+    for (let i = s; i <= e; i++) {
+      const x = xi[i].get(key)!;
+      [out.spId, out.grade] = [x.spId, x.grade];
+      out.played.push(games[i]);
       // 선수 기록은 실제로 끝까지 한 경기만(playerStats와 같은 규칙)
-      if (g.me.endType === 0 && g.opp.endType === 0) last.lines.push(x);
-      runs.set(x.position, rs);
+      if (games[i].me.endType === 0 && games[i].opp.endType === 0) out.lines.push(x);
+    }
+    return out;
+  };
+  const last = games.length - 1;
+  const pairs: { s: number; position: number; old: Span; cur: Span }[] = [];
+  const entered = new Map<number, [string, PlayerLine][]>();
+  for (const [key, x] of xi[last]) {
+    const s = startOf(key, last);
+    if (s === 0) continue;
+    const prev = [...xi[s - 1]].find(([, y]) => y.spId === x.spId);
+    if (prev) pairs.push({ s, position: x.position, old: span(prev[0], startOf(prev[0], s - 1), s - 1), cur: span(key, s, last) });
+    else entered.set(s, [...(entered.get(s) ?? []), [key, x]]);
+  }
+  for (const [s, ins] of entered) {
+    const outs = [...xi[s - 1]].filter(([k, y]) => !xi[s].has(k) && !hasSp(xi[s], y.spId));
+    for (const [key, x] of ins) {
+      const at = xi[s].get(key)!.position;
+      const i = [outs.findIndex(([, y]) => y.position === at), outs.findIndex(([, y]) => lineOf(y.position) === lineOf(at)), outs.length ? 0 : -1].find((j) => j >= 0);
+      if (i === undefined) continue;
+      const [ok] = outs.splice(i, 1)[0];
+      pairs.push({ s, position: x.position, old: span(ok, startOf(ok, s - 1), s - 1), cur: span(key, s, last) });
     }
   }
-  const changed = [...runs].filter(([, rs]) => rs.length >= 2);
-  const startOf = (rs: Run[]) => rs.at(-1)!.played[0].match.id;
-  return changed
-    .map(([position, rs]) => {
-      const [old, cur] = rs.slice(-2);
+  return pairs
+    .map(({ s, position, old, cur }) => {
       const [ta, tb] = [summarize(old.played), summarize(cur.played)];
       const keys = keysFor(position);
       const goalKey = opts.goals?.get(position) ?? keys[0];
       const row = (k: SwapKey) => rowOf(k, DEFS[k].of(old.lines, ta), DEFS[k].of(cur.lines, tb));
       const goal = row(goalKey);
       const rk = opts.ranker?.get(rankerKey(cur.spId, position));
-      const stint = (r: Run, t: Team): Stint => ({ spId: r.spId, grade: r.grade, from: r.played[0].match.date, to: r.played.at(-1)!.match.date, games: r.played.length, record: t });
+      const stint = (r: Span, tm: Team): Stint => ({ spId: r.spId, grade: r.grade, from: r.played[0].match.date, to: r.played.at(-1)!.match.date, games: r.played.length, record: tm });
       return {
         position,
         kind: old.spId === cur.spId ? "grade" : "player",
@@ -174,10 +203,11 @@ export function positionSwaps(list: Played[], opts: { ranker?: RankerMap; goals?
         rows: keys.filter((k) => k !== goalKey).map(row),
         verdict: verdictOf(goal, [ta.winRate, tb.winRate], cur.played.length),
         beforeShort: old.played.length < MIN_SWAP_GAMES,
-        together: changed.filter(([p, o]) => p !== position && startOf(o) === startOf(rs)).map(([p]) => p),
+        together: pairs.filter((o) => o.s === s && o.position !== position).map((o) => o.position),
         toSolid: Math.max(0, SOLID_GAMES - cur.played.length),
         ranker: rk && DEFS[goalKey].rk ? DEFS[goalKey].rk!(rk) : null,
+        thin: Math.min(old.played.length, cur.played.length) < MIN_SHOWN_GAMES,
       } satisfies Swap;
     })
-    .sort((a, b) => b.now.from.localeCompare(a.now.from) || a.position - b.position);
+    .sort((a, b) => Number(a.thin) - Number(b.thin) || b.now.from.localeCompare(a.now.from) || a.position - b.position);
 }

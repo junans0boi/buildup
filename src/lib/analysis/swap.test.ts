@@ -81,6 +81,24 @@ describe("positionSwaps", () => {
     expect(g).toHaveLength(1);
     expect(g[0]).toMatchObject({ position: 3, kind: "grade", verdict: { kind: "wait", left: 7 }, beforeShort: true });
   });
+  it("자리만 맞바꾼 것은 교체가 아니다: 새로 들어온 선수가 선 자리만 남긴다", () => {
+    n = 300;
+    const ST = 19; // POS 안의 다른 자리
+    // 110(RW)과 111(ST)이 자리를 맞바꾼다 → 교체 없음
+    const swapped = squad({ [RW]: pl(111, RW), [ST]: pl(110, ST) });
+    const base = squad({ [RW]: pl(110, RW), [ST]: pl(111, ST) });
+    expect(positionSwaps([...times(4, () => game(base)), ...times(4, () => game(swapped))])).toEqual([]);
+    // 새 선수 7이 RW로 들어오고 110은 ST로 옮겨 111이 빠진다 → RW만 교체
+    const fresh = squad({ [RW]: pl(7, RW), [ST]: pl(110, ST) });
+    expect(positionSwaps([...times(4, () => game(base)), ...times(4, () => game(fresh))]).map((x) => x.position)).toEqual([RW]);
+  });
+  it("한쪽이 MIN_SHOWN_GAMES판 미만이면 thin으로 맨 뒤", () => {
+    n = 400;
+    const g = positionSwaps([...times(2, () => game(squad())), ...times(2, () => game(squad({ [LB]: pl(8, LB) }))), ...times(2, () => game(squad({ [LB]: pl(8, LB), [RW]: pl(9, RW) })))]);
+    expect(g.map((x) => [x.position, x.thin])).toEqual([[RW, true], [LB, true]]); // 둘 다 적으면 최근 순
+    const h = positionSwaps([...times(4, () => game(squad())), ...times(4, () => game(squad({ [LB]: pl(8, LB) }))), ...times(1, () => game(squad({ [LB]: pl(8, LB), [RW]: pl(9, RW) })))]);
+    expect(h.map((x) => [x.position, x.thin])).toEqual([[LB, false], [RW, true]]);
+  });
   it("포메이션이 바뀌어 자리가 빠진 경기는 구간을 끊지 않는다", () => {
     n = 200;
     const noRw = squad().filter((x) => x.position !== RW).concat(pl(110, 24));
