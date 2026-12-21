@@ -111,7 +111,7 @@ function Summary({ s0, nick }: { s0: ClubSummary | null; nick: string }) {
         <div className={s.sq}>
           <Link href={`/record/${nick}`}>전적·분석 ›</Link>
           <Link href={`/record/${nick}#games`}>최근 경기 ›</Link>
-          <Link href={`/analysis/${nick}/history`}>스쿼드 히스토리 ›</Link>
+          <Link href={`/record/${nick}#swap`}>교체 효과 ›</Link>
         </div>
       </div>
       <div className={`${s.tile} ${s.tip}`}>

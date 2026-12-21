@@ -3,7 +3,6 @@ import { choose, colorIdsOf, judge, parsePick } from "@/lib/teamcolor/active";
 import { colorRows } from "@/lib/teamcolor/queries";
 import Link from "next/link";
 import { SwitchArea, SwitchBody, SwitchLink } from "@/components/ModeSwitch";
-import { LinkPending } from "@/components/LinkPending";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { DivisionIcon } from "@/components/DivisionIcon";
@@ -14,6 +13,7 @@ import { DailyLimitError } from "@/lib/nexon/client";
 import type { RankerStats } from "@/lib/nexon/ranker";
 import { controllerLabel, formationOf, formationRecord, groupBy, rankerKey, type RankerMap } from "@/lib/analysis/diagnose";
 import { squadHistory } from "@/lib/analysis/history";
+import { positionSwaps } from "@/lib/analysis/swap";
 import { candidatesFor, lastLineup, lastSquad, pickReplacements, playerChecks, type ColorMap, type RankerRow } from "@/lib/analysis/improve";
 import type { TeamColor } from "@/lib/datacenter/parse";
 import { squadCards } from "@/lib/squad/queries";
@@ -37,6 +37,7 @@ import { countShots, ShotKey, ShotPitch } from "../ShotPitch";
 import { WinRateCalc } from "../WinRateCalc";
 import { MoreModes } from "../MoreModes";
 import { diagnosis, DiagnosisCard, FixTab, Groups, type ImproveData } from "./Diagnosis";
+import { SwapEffect } from "./SwapEffect";
 
 export const metadata: Metadata = { title: "전적·분석 - 빌드업" };
 
@@ -183,6 +184,8 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
   const streak = played.findIndex((p) => p.me.result !== played[0]?.me.result);
   const streakN = streak === -1 ? played.length : streak;
   const formations = formationRecord(played);
+  // 교체 효과: 자리마다 예전 선수 vs 지금 선수(받은 경기와 이미 읽은 랭커 값만 쓴다)
+  const swapList = positionSwaps(played, { ranker });
   const shotTypes = shotTypeShare(shots.shots);
   // 팀컬러 고른 값은 경기 종류별로 기억한다(예전 분석 화면 키 official·manager 유지).
   const modeLink = (t: (typeof TYPES)[number]) => (
@@ -217,7 +220,6 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
             );
           })}
         </dl>
-        <Link href={`/analysis/${nick}/history?type=${type}`} className="btn ghost rc-prof-act">스쿼드 히스토리 ›<LinkPending /></Link>
       </header>
 
       <SwitchArea current={`${type}-${count}`}>
@@ -287,6 +289,11 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
                 id: "fix",
                 label: <>약점·처방{d.enough && d.weak.length > 0 && <small className="num">{d.weak.length}</small>}</>,
                 body: <FixTab d={d} played={played} label={typeLabel} tcKey={tcKey} improve={improve} name={name} positionNames={positionNames} />,
+              },
+              {
+                id: "swap",
+                label: <>교체 효과{swapList.length > 0 && <small className="num">{swapList.length}</small>}</>,
+                body: <SwapEffect swaps={swapList} names={Object.fromEntries(playerNames)} positionNames={Object.fromEntries(positionNames)} games={played.length} />,
               },
               {
                 id: "games",

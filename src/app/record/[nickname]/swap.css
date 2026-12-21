@@ -1,0 +1,69 @@
+/* 교체 효과 탭(SwapEffect.tsx). 목업 .claude/mockups/position-compare.html v2. 이름은 모두 sw- 로 시작한다. */
+.sw-pick { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 12px; }
+.sw-pick .chip { flex: none; gap: 8px; }
+.sw-pick .pos { min-width: 0; font-size: 12px; }
+
+.sw { padding: 20px; }
+.sw-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sw-top h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 22px; font-weight: 800; line-height: 1.3; min-width: 0; }
+.sw-to { color: var(--mute); font-weight: 500; }
+.sw-badge { flex: none; display: inline-block; padding: 2px 12px; border-radius: 999px; font-weight: 800; font-size: 15px; white-space: nowrap; }
+.sw-badge.good { background: var(--mf); color: #06210F; }
+.sw-badge.bad { background: var(--warn); color: #1A0708; }
+.sw-badge.same, .sw-badge.wait { background: #26313F; color: var(--mute); }
+
+.sw-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.sw-hero > div { padding: 14px 18px; border-radius: 10px; background: var(--night); min-width: 0; }
+.sw-hero dt { font-size: 15px; font-weight: 700; color: var(--mute); }
+.sw-goal { margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 12px; background: #3A2C0F; color: var(--amber); vertical-align: 2px; }
+.sw-hero dd { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
+.sw-hero .old { font-size: 28px; color: var(--mute); }
+.sw-hero .new { font-size: 48px; line-height: 1; color: var(--amber); }
+
+.sw-vs { margin: 20px auto 0; max-width: 720px; }
+.sw-vs-h, .sw-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); align-items: center; gap: 12px; }
+.sw-vs-h { padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-weight: 800; font-size: 16px; }
+.sw-vs-h .l { text-align: right; }
+.sw-vs-h small { margin: 0 6px; color: var(--mute); font-size: 14px; }
+.sw-row { min-height: 40px; border-bottom: 1px solid var(--rule); }
+.sw-row .k { text-align: center; font-size: 14px; color: var(--mute); font-weight: 600; }
+.sw-row .s { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sw-row .s.l { flex-direction: row-reverse; }
+.sw-row .s b { flex: none; width: 52px; font: 800 20px/1 var(--cond); color: var(--mute); }
+.sw-row .s.l b { text-align: right; }
+.sw-row .s i { height: 8px; border-radius: 2px; background: #3A4A61; }
+.sw-row .s.win b { color: var(--chalk); }
+.sw-row .s.win i { background: var(--amber); }
+
+.sw-flags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.sw-flags li { padding: 6px 12px; border-radius: 8px; background: var(--night); font-size: 14px; color: var(--mute); }
+.sw-flags li b { color: var(--chalk); }
+.sw-flags li.warn { color: #FF8A8D; background: rgba(255,90,95,.10); }
+
+.sw-other { margin-top: 16px; padding: 16px 20px; }
+.sw-other h2 { font-size: 17px; font-weight: 800; }
+.sw-other table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.sw-other th { text-align: left; font-size: 13px; color: var(--mute); font-weight: 600; padding: 6px 8px 6px 0; }
+.sw-other td { padding: 10px 8px 10px 0; border-top: 1px solid var(--rule); }
+.sw-other td.num { white-space: nowrap; }
+.sw-other td b { color: var(--amber); }
+.sw-other td:last-child, .sw-other th:last-child { text-align: right; padding-right: 0; }
+.sw-link { min-height: 44px; text-align: left; text-underline-offset: 4px; }
+.sw-link:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .sw { padding: 14px; }
+  .sw-top h2 { font-size: 19px; }
+  .sw-hero { gap: 8px; }
+  .sw-hero > div { padding: 10px 12px; }
+  .sw-hero .old { font-size: 20px; }
+  .sw-hero .new { font-size: 36px; }
+  .sw-hero dd { gap: 6px; }
+  .sw-vs-h, .sw-row { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 6px; }
+  .sw-vs-h { font-size: 14px; }
+  .sw-vs-h small { display: block; margin: 0; }
+  .sw-row .k { font-size: 13px; }
+  .sw-row .s { gap: 6px; }
+  .sw-row .s b { width: 40px; font-size: 17px; }
+  .sw-other td:nth-child(2) { font-size: 14px; }
+}

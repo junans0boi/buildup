@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/analysis", destination: "/record", permanent: true },
+      // 스쿼드 히스토리는 전적·분석의 '교체 효과' 탭으로 옮겼다. 쿼리(type 등)는 그대로 넘어간다.
+      { source: "/analysis/:nickname/history", destination: "/record/:nickname?tab=swap", permanent: true },
       { source: "/analysis/:nickname", has: [{ type: "query", key: "mode", value: "manager" }], destination: "/record/:nickname?type=52", permanent: true },
       { source: "/analysis/:nickname", destination: "/record/:nickname", permanent: true },
     ];

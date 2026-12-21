@@ -59,13 +59,14 @@ export function Pitch({ starters, name, positionNames, cards, formation, colorRo
   );
 }
 
-/** 지금 선발을 스쿼드메이커로 여는 링크와, 카드 정보가 빠진 선수 안내. */
+/** 지금 선발을 스쿼드메이커로 여는 링크, 커뮤니티 공유 링크, OVR 안내. */
 export function LineupLinks({ now, positionNames }: { now: { starters: PlayerLine[]; formations: { name: string }[] }; positionNames: Map<number, string> }) {
   const formation = now.formations[0]?.name;
   const href = squadLink(formation, now.starters, (p) => positionNames.get(p) ?? "");
   return (
     <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
       {href ? <Link href={href} className="btn pri">이 선발을 스쿼드메이커에서 열기</Link> : <span className="text-mute">{formation ?? "이"} 포메이션은 스쿼드메이커에 없어 바로 열 수 없어요.</span>}
+      <Link href={`/community/new?${new URLSearchParams({ f: formation ?? "", spids: now.starters.map((s) => s.spId).join(",") })}`} className="btn ghost">커뮤니티에 공유</Link>
       <span className="text-[14px] text-mute" title={`그 자리 OVR + 강화 보정 + 켜지는 팀컬러. 적응도는 경기 기록에 없어 ${OWN_ADAPT}단계(+${adaptBonus(OWN_ADAPT)})로 봤어요. 능력치를 아직 모으지 않은 카드는 OVR을 비워요.`}><Term name="OVR" />은 강화·팀컬러·적응도 {OWN_ADAPT}단계 포함</span>
     </p>
   );

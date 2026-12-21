@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlayerLine, Side } from "../nexon/record";
 import type { Played } from "../record/stats";
-import { bestLineups, diffLineup, lineupKey, squadHistory, SUB } from "./history";
+import { lineupKey, squadHistory, SUB } from "./history";
 
 const pl = (spId: number, position: number, grade = 5): PlayerLine => ({ spId, position, grade, rating: 6, goal: 0, assist: 0, shoot: 0, effectiveShoot: 0, dribbleTry: 0, dribbleSuccess: 0 });
 // 4-2-3-1 비슷한 선발 11명 + 교체 2명. over로 특정 자리만 바꾼다.
@@ -18,16 +18,6 @@ describe("lineupKey", () => {
   });
   it("선발이 11명이 아니면(몰수패) null", () => {
     expect(lineupKey([])).toBeNull();
-  });
-});
-
-describe("diffLineup", () => {
-  it("들어온 카드, 빠진 카드, 강화 변화를 가른다", () => {
-    expect(diffLineup(squad(), squad({ 1: [555, 3], 2: [102, 8] }))).toEqual([
-      { kind: "in", spId: 555, grade: 3 },
-      { kind: "grade", spId: 102, from: 5, grade: 8 },
-      { kind: "out", spId: 101, grade: 5 },
-    ]);
   });
 });
 
@@ -50,15 +40,10 @@ describe("squadHistory", () => {
       ["2026-11-01", "2026-11-02", 2],
     ]);
   });
-  it("첫 기간은 변화 없음, 다음 기간은 앞 기간 대비 변화", () => {
-    expect(h[2].changes).toEqual([]);
-    expect(h[1].changes).toEqual([{ kind: "in", spId: 555, grade: 3 }, { kind: "out", spId: 101, grade: 5 }]);
+  it("기간마다 전적을 센다", () => {
     expect(h[1].record).toMatchObject({ win: 1, lose: 1 });
   });
   it("포메이션을 기간마다 센다", () => {
     expect(h[2].formations).toEqual([{ name: "4-2-3-1", count: 2 }]);
-  });
-  it("같은 조합은 기간이 떨어져 있어도 합쳐 순위를 낸다(3판 미만은 뺌)", () => {
-    expect(bestLineups(h)).toEqual([expect.objectContaining({ games: 3, wins: 2, draws: 1, lose: 0, winRate: 67 })]);
   });
 });

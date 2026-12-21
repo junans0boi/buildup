@@ -26,7 +26,7 @@ async function Editor({ searchParams }: Pick<PageProps<"/community/new">, "searc
   await connection();
   const member = await currentMember();
   const sp = await searchParams;
-  // 스쿼드 히스토리의 "커뮤니티에 공유"가 ?f=포메이션&spids=번호들 로 채워 보낸다. 틀린 값은 버린다.
+  // 전적·분석 '지금 쓰는 스쿼드'의 "커뮤니티에 공유"가 ?f=포메이션&spids=번호들 로 채워 보낸다. 틀린 값은 버린다.
   const f = parseFormation(sp.f), s = parseSpids(sp.spids);
   const denied = writerError(member);
   if (denied) {
