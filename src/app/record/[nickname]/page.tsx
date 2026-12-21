@@ -30,6 +30,8 @@ import { SearchForm } from "../SearchForm";
 import { CurrentRank } from "../CurrentRank";
 import { NowDivision } from "../NowDivision";
 import { SectionTabs } from "../SectionTabs";
+import { DailyTab } from "../DailyTab";
+import { syncMatchLog } from "@/lib/record/daily";
 import { ShotMap } from "../ShotMap";
 import { countShots, ShotKey, ShotPitch } from "../ShotPitch";
 import { WinRateCalc } from "../WinRateCalc";
@@ -59,6 +61,8 @@ async function load(nickname: string, type: number, count: number, pick: TcPick)
     const [profile, divisions, ids] = await Promise.all([api.profile(ouid), api.maxDivisions(ouid), api.recentMatchIds(ouid, type, count)]);
     const details = await Promise.all(ids.map((id) => api.matchDetail(id)));
     const played = details.flatMap((m) => pickSides(m, ouid) ?? []);
+    // 날짜·시간대 탭: 이번에 받은 판을 쌓고 최근 31일을 읽는다(넥슨 요청 없음).
+    const log = await syncMatchLog(pool, ouid, type, played);
 
     const topPlayers = new Map(played.map((p) => [p.match.id, [...p.me.players].filter((x) => x.rating > 0).sort((a, b) => b.rating - a.rating).slice(0, 3)]));
     const spIds = [...new Set(played.flatMap((p) => p.me.players.map((x) => x.spId)))];
@@ -94,6 +98,8 @@ async function load(nickname: string, type: number, count: number, pick: TcPick)
     };
     return {
       skipped: ids.length - played.length,
+      log,
+      now: Date.now(),
       profile,
       divisions,
       played,
@@ -157,7 +163,7 @@ function Shell({ nickname, note, help }: { nickname: string; note: string; help?
 const RES_CLASS = { 승: "rc-w", 무: "rc-d", 패: "rc-l" } as const;
 
 function Record({ nickname, type, count, data }: { nickname: string; type: number; count: number; data: Loaded }) {
-  const { skipped, profile, divisions, played, topPlayers, ranker, improve, nowCards, nowColors, playerNames, positionNames } = data;
+  const { skipped, log, now: nowMs, profile, divisions, played, topPlayers, ranker, improve, nowCards, nowColors, playerNames, positionNames } = data;
   const typeLabel = TYPES.find((t) => t.id === type)?.label ?? "경기";
   const d = diagnosis(played, ranker, typeLabel);
   const sum = d.sum;
@@ -295,6 +301,11 @@ function Record({ nickname, type, count, data }: { nickname: string; type: numbe
                     </div>
                   </section>
                 ),
+              },
+              {
+                id: "daily",
+                label: "날짜·시간대",
+                body: <DailyTab rows={log} now={nowMs} label={typeLabel} />,
               },
               {
                 id: "squad",
