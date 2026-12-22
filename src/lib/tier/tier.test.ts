@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupOf, ovrAt, rankRows, rate, teamColorId, tierOfRank } from "./tier";
+import { DEFAULT_LV, groupOf, lvOf, ovrAt, rankRows, rate, teamColorId, tierOfRank } from "./tier";
 
 const row = (id: string, matchCount: number, goal: number, tackle = 0) => ({ id, matchCount, stats: { goal, assist: 0, tackle, block: 0 } });
 
@@ -33,5 +33,9 @@ describe("티어 계산(비공식 기준)", () => {
   it("좌우 구분 포지션은 데이터센터 OVR 키로 바꿔 찾는다", () => {
     const o = { ST: 120, CB: 110, LW: 118 };
     expect([ovrAt(o, "RS"), ovrAt(o, "LCB"), ovrAt(o, "LW"), ovrAt(o, "CAM"), ovrAt(null, "ST")]).toEqual([120, 110, 118, null, null]);
+  });
+  it("강화를 고르면 OVR에 누적 보정을 더하고, 모르는 강화는 기본값", () => {
+    expect([ovrAt({ ST: 120 }, "RS", 5), ovrAt({ ST: 120 }, "ST", 8), ovrAt(null, "ST", 8)]).toEqual([126, 135, null]);
+    expect([lvOf("10"), lvOf("1"), lvOf(undefined), lvOf("abc")]).toEqual([10, DEFAULT_LV, DEFAULT_LV, DEFAULT_LV]);
   });
 });

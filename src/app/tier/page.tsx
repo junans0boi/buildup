@@ -6,7 +6,7 @@ import { PlayerCard } from "@/components/PlayerCard";
 import { Term } from "@/components/Term";
 import { playerImageUrl } from "@/lib/player/search";
 import { listRankerStats, type TierRow } from "@/lib/tier/queries";
-import { FULL_SAMPLE, GROUPS, isGroupKey, ovrAt, rankRows, rate, SCORE, teamColorId, TIER_TOP, type GroupKey } from "@/lib/tier/tier";
+import { DEFAULT_LV, FULL_SAMPLE, GROUPS, isGroupKey, LEVELS, lvOf, ovrAt, rankRows, rate, SCORE, teamColorId, TIER_TOP, type GroupKey } from "@/lib/tier/tier";
 import s from "./tier.module.css";
 
 export const metadata = { title: "랭커 선수 티어 - 빌드업" };
@@ -15,15 +15,15 @@ const fmt = (v: number) => v.toFixed(2);
 /** 한 화면에 보여 줄 줄 수. */
 const LIMIT = 30;
 
-/** PlayerCard(1강 OVR). 데이터센터에 OVR이 아직 없으면 얼굴 사진만. */
-function Card({ p, size, href }: { p: TierRow; size?: "xs"; href?: string }) {
-  const ovr = ovrAt(p.positionOvr, p.positionName);
+/** PlayerCard(고른 강화의 OVR). 데이터센터에 OVR이 아직 없으면 얼굴 사진만. */
+function Card({ p, lv, size, href }: { p: TierRow; lv: number; size?: "xs"; href?: string }) {
+  const ovr = ovrAt(p.positionOvr, p.positionName, lv);
   if (ovr === null) {
     // eslint-disable-next-line @next/next/no-img-element
     const face = <img className="w-[10em] h-[10em] rounded-full bg-stand2 border-2 border-rule object-cover object-top" src={playerImageUrl(p.spid)} alt={href ? p.name : ""} loading="lazy" />;
     return href ? <Link href={href} className="pc block !h-auto">{face}</Link> : <span className="pc !h-auto" aria-hidden="true">{face}</span>;
   }
-  return <PlayerCard spid={p.spid} name={p.name} pos={p.positionName} ovr={ovr} pay={p.pay} season={{ name: p.className, img: p.classImg }} size={size} href={href} decorative={!href} />;
+  return <PlayerCard spid={p.spid} name={p.name} pos={p.positionName} ovr={ovr} lv={lv} pay={p.pay} season={{ name: p.className, img: p.classImg }} size={size} href={href} decorative={!href} />;
 }
 
 async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["searchParams"] }) {
@@ -31,12 +31,15 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
   const sp = await searchParams;
   const group: GroupKey = isGroupKey(sp.pos) ? sp.pos : "fw";
   const tc = teamColorId(sp.tc);
+  const lv = lvOf(sp.lv);
+  // 기본 강화면 주소에서 뺀다
+  const q = lv === DEFAULT_LV ? "" : `&lv=${lv}`;
   // 팀컬러 보기: ?view=team(아직 안 고름) 또는 ?tc=id(고름)
   const teamView = tc !== null || sp.view === "team";
   const tabs = (
     <nav aria-label="보기" className={s.tabs}>
-      <Link href={`/tier?pos=${group}`} aria-current={!teamView ? "page" : undefined}>포지션별 전체</Link>
-      <Link href={`/tier?view=team&pos=${group}`} aria-current={teamView ? "page" : undefined}>팀컬러 → 포지션</Link>
+      <Link href={`/tier?pos=${group}${q}`} aria-current={!teamView ? "page" : undefined}>포지션별 전체</Link>
+      <Link href={`/tier?view=team&pos=${group}${q}`} aria-current={teamView ? "page" : undefined}>팀컬러 → 포지션</Link>
     </nav>
   );
   let data;
@@ -51,7 +54,8 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
   // 시상대는 점수로 줄 세운 카드(표본 충분)만. 골키퍼는 점수가 없어 표만.
   const podium = score ? rows.filter((r) => !r.few).slice(0, 3) : [];
   const color = data.teamColors.find((c) => c.id === tc) ?? null;
-  const href = (g: GroupKey) => (tc !== null ? `/tier?tc=${tc}&pos=${g}` : teamView ? `/tier?view=team&pos=${g}` : `/tier?pos=${g}`);
+  const base = (g: GroupKey) => (tc !== null ? `/tier?tc=${tc}&pos=${g}` : teamView ? `/tier?view=team&pos=${g}` : `/tier?pos=${g}`);
+  const href = (g: GroupKey) => base(g) + q;
   const belong = data.teamColors.filter((c) => c.kind === "belong");
   const relation = data.teamColors.filter((c) => c.kind === "relation");
   const main = score ? score.label : "경기";
@@ -80,6 +84,7 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
         ) : (
           <form action="/tier" className="mt-4 flex flex-wrap gap-2 max-w-full">
             <input type="hidden" name="pos" value={group} />
+            {q && <input type="hidden" name="lv" value={lv} />}
             <label className="sr-only" htmlFor="tc">팀컬러</label>
             <span className="field min-w-0 max-w-full flex-1 sm:flex-none sm:min-w-[320px]">
               <select id="tc" name="tc" defaultValue={tc ?? ""} required className="min-h-11 w-full min-w-0 bg-transparent text-chalk outline-none">
@@ -100,6 +105,11 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
           <Link key={k} href={href(k)} className="chip" aria-current={k === group ? "page" : undefined}>{GROUPS[k].label}</Link>
         ))}
       </nav>
+      <nav aria-label="카드 강화" className="mt-2 flex flex-wrap gap-2">
+        {LEVELS.map((n) => (
+          <Link key={n} href={base(group) + (n === DEFAULT_LV ? "" : `&lv=${n}`)} className="chip" aria-current={n === lv ? "page" : undefined}>{n}강</Link>
+        ))}
+      </nav>
 
       {teamView && !color ? (
         data.teamColors.length > 0 && <p className="mt-5 text-mute">{tc !== null ? "이 팀컬러를 가진 랭커 카드가 없어요. 다른 팀컬러를 골라 주세요." : "팀컬러를 고르면 그 팀컬러 선수만 이 자리에서 줄 세워 보여 드려요."}</p>
@@ -114,7 +124,7 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
             <div className={s.podium}>
               {[podium[1], podium[0], podium[2]].map((p, i) => p ? (
                 <div key={`${p.spid}-${p.positionName}`}>
-                  <Card p={p} href={`/player/${p.spid}`} />
+                  <Card p={p} lv={lv} href={`/player/${p.spid}`} />
                   <div className={s.stand}>
                     <span className={s.rk}>{[2, 1, 3][i]}위</span>
                     <span className="block text-[15px] text-mute"><span className="sr-only">{score?.label} </span><span className="num text-chalk">{fmt(p.score ?? 0)}</span></span>
@@ -139,7 +149,7 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
               return (
                 <li key={`${p.spid}-${p.positionName}`} className={`${i === 0 && p.tier ? s.first : ""} ${p.few ? s.few : ""}`}>
                   <span className={s.rk} style={i === 0 && p.tier ? { color: "var(--amber)" } : undefined}>{i + 1}</span>
-                  <Card p={p} size="xs" />
+                  <Card p={p} lv={lv} size="xs" />
                   <div className="min-w-0">
                     <Link href={`/player/${p.spid}`} className="block min-h-11 hover:underline underline-offset-4">
                       <b className="block font-bold truncate">{p.name}</b>
@@ -157,7 +167,7 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
                       <p className="mt-1 flex flex-wrap gap-x-3 text-[15px]">
                         <span className="sr-only">소속 팀컬러:</span>
                         {p.teamColors.filter((c) => c.kind === "belong").map((c) => (
-                          <Link key={c.id} href={`/tier?tc=${c.id}&pos=${group}`} className="inline-flex items-center min-h-11 text-mute underline underline-offset-4 hover:text-chalk">{c.name}</Link>
+                          <Link key={c.id} href={`/tier?tc=${c.id}&pos=${group}${q}`} className="inline-flex items-center min-h-11 text-mute underline underline-offset-4 hover:text-chalk">{c.name}</Link>
                         ))}
                       </p>
                     )}
@@ -173,7 +183,7 @@ async function TierTable({ searchParams }: { searchParams: PageProps<"/tier">["s
             })}
           </ol>
           <p className="mt-3 text-[15px] text-mute">
-            숫자는 모두 한 경기 평균이에요. 위에서 <span className="num">{LIMIT}</span>명까지 보여 드려요. 카드의 OVR은 1강 기준이에요.
+            숫자는 모두 한 경기 평균이에요. 위에서 <span className="num">{LIMIT}</span>명까지 보여 드려요. 카드의 OVR은 <span className="num">{lv}</span>강 기준이에요.
           </p>
           <p className="mt-1 text-[15px] text-mute">
             출처는 NEXON Open API의 <Term name="공식경기" /> 상위 1만 명 <Term name="랭커" /> 통계예요.

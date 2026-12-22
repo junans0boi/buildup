@@ -1,3 +1,5 @@
+import { enhanceBonus } from "../player/ability";
+
 /** 포지션 묶음. 번호는 Open API spposition 메타(0 GK ~ 27 LW, 28 SUB). */
 export const GROUPS = {
   fw: { label: "공격수", positions: [20, 21, 22, 23, 24, 25, 26, 27] },
@@ -56,5 +58,14 @@ export const rate = (success: number, tries: number) => (tries > 0 ? Math.round(
 /** 랭커 통계의 넥슨 포지션(RS·LCB·RDM…) → 데이터센터 position_ovr 키(ST·CB·CDM…). */
 const OVR_KEY: Record<string, string> = { LS: "ST", RS: "ST", LCB: "CB", RCB: "CB", LDM: "CDM", RDM: "CDM", LCM: "CM", RCM: "CM", LAM: "CAM", RAM: "CAM" };
 export const ovrKey = (positionName: string) => OVR_KEY[positionName] ?? positionName;
-/** 그 자리 1강 OVR. 데이터센터에 없으면 null. */
-export const ovrAt = (positionOvr: Record<string, number> | null, positionName: string) => positionOvr?.[ovrKey(positionName)] ?? null;
+/** 그 자리 lv강 OVR(데이터센터 1강 값 + 강화 보정). 데이터센터에 없으면 null. */
+export const ovrAt = (positionOvr: Record<string, number> | null, positionName: string, lv = 1) => {
+  const base = positionOvr?.[ovrKey(positionName)];
+  return base === undefined ? null : base + enhanceBonus(lv);
+};
+
+/** 카드 OVR을 볼 강화. 1강은 실제로 쓰는 사람이 없어 뺐다. */
+export const LEVELS = [5, 8, 10] as const;
+export const DEFAULT_LV = 8;
+/** 주소의 ?lv=. LEVELS 밖이면 기본값. */
+export const lvOf = (v: unknown): number => (LEVELS as readonly number[]).find((n) => String(n) === v) ?? DEFAULT_LV;
