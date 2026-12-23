@@ -5,7 +5,9 @@ import PostgresAdapter from "@auth/pg-adapter";
 import { sharedPool } from "@/db/pool";
 
 /** 구글 키와 AUTH_SECRET이 모두 있어야 로그인을 켠다. 없으면 사이트는 그대로 뜨고 로그인만 "준비 중". */
-export const authReady = Boolean(process.env.AUTH_SECRET && process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+// 공개 피드백 기간에는 로그인을 끈다(커뮤니티 쓰기·구단 등록도 같이 멈춤). 다시 켜려면 false로
+const LOGIN_OFF = true;
+export const authReady = !LOGIN_OFF && Boolean(process.env.AUTH_SECRET && process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => {
   const base = PostgresAdapter(sharedPool());

@@ -30,9 +30,6 @@ describe("신고 권한", () => {
   });
 });
 
-describe("자동 숨김", () => {
-});
-
 describe("운영자", () => {
   const admins = parseAdminEmails(" Boss@Example.com, ,mod@x.kr ");
   it("ADMIN_EMAILS를 쉼표로 나누고 대소문자·공백을 무시한다", () => {
