@@ -24,7 +24,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
       Google({
         authorization: { params: { scope: "openid email" } },
         // 이름·사진은 받지 않는다. 표시 이름은 빌드업 닉네임을 쓴다.
-        profile: (p) => ({ id: p.sub, email: p.email, name: null, image: null }),
+        // 구글이 확인하지 않은 이메일은 받지 않는다(운영자 판정이 이메일로 하므로)
+        profile: (p) => ({ id: p.sub, email: p.email_verified === true ? p.email : null, name: null, image: null }),
       }),
     ],
     callbacks: {

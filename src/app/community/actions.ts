@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { authReady, currentMember, signIn, signOut } from "@/auth";
 import { sharedPool } from "@/db/pool";
 import { isAdmin, lastWrittenAt } from "@/lib/community/queries";
-import { canModify, GAP_SECONDS, isReportReason, parseId, reportError, shouldAutoHide, validateComment, validateNickname, validatePost, waitSeconds, writerError } from "@/lib/community/rules";
+import { canModify, GAP_SECONDS, isReportReason, parseId, reportError, validateComment, validateNickname, validatePost, waitSeconds, writerError } from "@/lib/community/rules";
 
 export interface FormState {
   error?: string;
@@ -16,6 +16,9 @@ export interface FormState {
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 const owner = async (table: "community_post" | "community_comment", id: number) =>
   ((await sharedPool().query(`select user_id from ${table} where id = $1`, [id])).rows[0]?.user_id as number | undefined) ?? null;
+/** 숨긴 글에는 댓글·추천을 받지 않는다. 글쓴이 번호, 없거나 숨겼으면 null. */
+const openPostOwner = async (id: number) =>
+  ((await sharedPool().query("select user_id from community_post where id = $1 and hidden_at is null", [id])).rows[0]?.user_id as number | undefined) ?? null;
 
 export async function login(fd: FormData) {
   if (!authReady) return;
@@ -67,7 +70,7 @@ export async function addComment(_: FormState, fd: FormData): Promise<FormState>
   const denied = writerError(member);
   if (denied) return { error: denied, values };
   const postId = parseId(fd.get("postId"));
-  if (!postId || (await owner("community_post", postId)) === null) return { error: "글을 찾을 수 없어요.", values };
+  if (!postId || (await openPostOwner(postId)) === null) return { error: "글을 찾을 수 없어요.", values };
   const v = validateComment(values.body);
   if (!v.ok) return { error: v.error, values };
   const wait = waitSeconds(await lastWrittenAt("community_comment", member!.id), new Date(), GAP_SECONDS.comment);
@@ -84,7 +87,8 @@ export async function deleteComment(fd: FormData) {
   if (!id || !canModify(member?.id, (await owner("community_comment", id)) ?? -1)) return;
   await sharedPool().query("delete from community_comment where id=$1 and user_id=$2", [id, member!.id]);
   revalidatePath("/community");
-  revalidatePath(`/community/${str(fd, "postId")}`);
+  const postId = parseId(fd.get("postId"));
+  if (postId) revalidatePath(`/community/${postId}`);
 }
 
 /** 추천은 한 사람이 글마다 한 번. 다시 누르면 취소. 내 글에는 못 한다. */
@@ -92,7 +96,7 @@ export async function toggleLike(fd: FormData) {
   const member = await currentMember();
   const postId = parseId(fd.get("postId"));
   if (writerError(member) || !postId) return;
-  const author = await owner("community_post", postId);
+  const author = await openPostOwner(postId);
   if (author === null || author === member!.id) return;
   const pool = sharedPool();
   const added = await pool.query("insert into community_like (post_id, user_id) values ($1,$2) on conflict do nothing", [postId, member!.id]);
@@ -134,7 +138,7 @@ const targetOwner = async (postId: number, commentId: number | null) =>
   )).rows[0]?.user_id as number | undefined) ?? null;
 const SAME_TARGET = "post_id = $1 and comment_id is not distinct from $2";
 
-/** 글·댓글 신고. 한 사람이 같은 대상에 한 번, 내 것은 못 하고, 처리 안 된 신고가 쌓이면 자동으로 숨긴다. */
+/** 글·댓글 신고. 한 사람이 같은 대상에 한 번, 내 것은 못 하고, 숨기기는 운영자만 한다(여러 계정으로 남의 글을 숨기지 못하게). */
 export async function report(_: FormState, fd: FormData): Promise<FormState> {
   const member = await currentMember();
   const { postId, commentId } = target(fd);
@@ -154,12 +158,6 @@ export async function report(_: FormState, fd: FormData): Promise<FormState> {
     [postId, commentId, member!.id, reason],
   );
   if (added.rowCount === 0) return { error: "이미 신고했어요. 운영자가 확인할게요." };
-  const open = (await pool.query(`select count(*)::int as n from community_report where resolved_at is null and ${SAME_TARGET}`, [postId, commentId])).rows[0].n as number;
-  if (shouldAutoHide(open)) {
-    await pool.query(`update ${commentId ? "community_comment" : "community_post"} set hidden_at = coalesce(hidden_at, now()) where id = $1`, [commentId ?? postId]);
-    revalidatePath("/community");
-    revalidatePath(`/community/${postId}`);
-  }
   return { done: "신고했어요. 운영자가 확인할게요." };
 }
 

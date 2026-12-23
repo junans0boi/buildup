@@ -8,7 +8,7 @@ import { connection } from "next/server";
 import { DivisionIcon } from "@/components/DivisionIcon";
 import { Term } from "@/components/Term";
 import { divisionName } from "@/lib/record/division";
-import { createPool } from "@/db/pool";
+import { sharedPool } from "@/db/pool";
 import { DailyLimitError } from "@/lib/nexon/client";
 import type { RankerStats } from "@/lib/nexon/ranker";
 import { controllerLabel, formationOf, formationRecord, groupBy, rankerKey, type RankerMap } from "@/lib/analysis/diagnose";
@@ -56,66 +56,62 @@ const decode = (s: string) => {
 
 // 전적과 플레이 분석을 한 번에 불러온다. 경기 목록·상세는 한 번만 받고 분석은 같은 경기로 계산한다(넥슨 요청은 전적 화면 하나 몫).
 async function load(nickname: string, type: number, count: number, pick: TcPick) {
-  const pool = createPool();
-  try {
-    const api = createRecordApi(nexon(), pool);
-    const ouid = await api.findOuid(nickname);
-    const [profile, divisions, ids] = await Promise.all([api.profile(ouid), api.maxDivisions(ouid), api.recentMatchIds(ouid, type, count)]);
-    const details = await Promise.all(ids.map((id) => api.matchDetail(id)));
-    const played = details.flatMap((m) => pickSides(m, ouid) ?? []);
-    // 날짜·시간대 탭: 이번에 받은 판을 쌓고 최근 31일을 읽는다(넥슨 요청 없음).
-    const log = await syncMatchLog(pool, ouid, type, played);
+  const pool = sharedPool();
+  const api = createRecordApi(nexon(), pool);
+  const ouid = await api.findOuid(nickname);
+  const [profile, divisions, ids] = await Promise.all([api.profile(ouid), api.maxDivisions(ouid), api.recentMatchIds(ouid, type, count)]);
+  const details = await Promise.all(ids.map((id) => api.matchDetail(id)));
+  const played = details.flatMap((m) => pickSides(m, ouid) ?? []);
+  // 날짜·시간대 탭: 이번에 받은 판을 쌓고 최근 31일을 읽는다(넥슨 요청 없음).
+  const log = await syncMatchLog(pool, ouid, type, played);
 
-    const topPlayers = new Map(played.map((p) => [p.match.id, [...p.me.players].filter((x) => x.rating > 0).sort((a, b) => b.rating - a.rating).slice(0, 3)]));
-    const spIds = [...new Set(played.flatMap((p) => p.me.players.map((x) => x.spId)))];
-    // 랭커 비교(5단계): 같은 카드·포지션 랭커 평균
-    const rk = await pool.query("select spid, position, stats, create_date from ranker_stat where match_type = $1 and match_count > 0 and spid = any($2::int[])", [type, spIds]);
-    const ranker: RankerMap = new Map(rk.rows.map((r) => [rankerKey(r.spid as number, r.position as number), r.stats as RankerStats]));
-    // 교체 추천(15단계): 교체할 선수의 포지션만 ranker_stat에서 후보를 고른다.
-    const lineup = lastLineup(played);
-    const { replace, held } = pickReplacements(playerChecks(played, ranker));
-    const rkRows: RankerRow[] = replace.length === 0 ? [] : (await pool.query(
-      "select spid, position, match_count, stats from ranker_stat where match_type = $1 and position = any($2::int[]) and match_count >= $3",
-      [type, [...new Set(replace.map((c) => c.position))], FULL_SAMPLE],
-    )).rows.map((r) => ({ spid: r.spid as number, position: r.position as number, matchCount: r.match_count as number, stats: r.stats as RankerStats }));
-    // 지금 쓰는 선발(경기장 그림)과 교체 추천 선발의 카드를 한 번에 읽는다.
-    const nowIds = squadHistory(played)[0]?.starters.map((s) => s.spId) ?? [];
-    const lineupCards = await squadCards([...new Set([...nowIds, ...lineup.map((x) => x.spId)])]);
-    const rows = await colorRows(colorIdsOf(lineupCards.values()));
-    // 적용 팀컬러(17단계 3): 선발 11명의 소속 팀컬러와 team_color 표로 켜지는 단계를 센다.
-    const judged = judge(lineup.map((x) => ({ spid: x.spId, grade: x.grade, teamColors: lineupCards.get(x.spId)?.teamColors ?? null })), rows);
-    const choice = choose(judged, pick.pick);
-    const poolColors = rkRows.length === 0 ? [] : (await pool.query("select spid, team_colors from datacenter_player where spid = any($1::int[])", [rkRows.map((r) => r.spid)])).rows;
-    const colors: ColorMap = new Map(poolColors.map((r) => [r.spid as number, r.team_colors as TeamColor[] | null]));
-    const swaps = replace.map((check) => ({ check, ...candidatesFor(check, rkRows, lastSquad(played).map((x) => x.spId), colors, choice.affiliation) }));
-    const [playerRows, posRows, swapCards] = await Promise.all([
-      pool.query("select spid, name from meta_player where spid = any($1::int[])", [spIds]),
-      pool.query("select id, name from meta_position"),
-      squadCards(swaps.flatMap((s) => s.list.map((x) => x.spid))),
-    ]);
-    const improve: ImproveData = {
-      lineup, swaps, held,
-      cards: new Map([...lineupCards, ...swapCards]),
-      color: { judged, choice, row: choice.affiliation ? rows.get(choice.affiliation.id) ?? null : null, inUrl: pick.inUrl },
-    };
-    return {
-      skipped: ids.length - played.length,
-      log,
-      now: Date.now(),
-      profile,
-      divisions,
-      played,
-      topPlayers,
-      ranker,
-      improve,
-      nowCards: lineupCards,
-      nowColors: rows,
-      playerNames: new Map<number, string>(playerRows.rows.map((r) => [r.spid, r.name])),
-      positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
-    };
-  } finally {
-    await pool.end();
-  }
+  const topPlayers = new Map(played.map((p) => [p.match.id, [...p.me.players].filter((x) => x.rating > 0).sort((a, b) => b.rating - a.rating).slice(0, 3)]));
+  const spIds = [...new Set(played.flatMap((p) => p.me.players.map((x) => x.spId)))];
+  // 랭커 비교(5단계): 같은 카드·포지션 랭커 평균
+  const rk = await pool.query("select spid, position, stats, create_date from ranker_stat where match_type = $1 and match_count > 0 and spid = any($2::int[])", [type, spIds]);
+  const ranker: RankerMap = new Map(rk.rows.map((r) => [rankerKey(r.spid as number, r.position as number), r.stats as RankerStats]));
+  // 교체 추천(15단계): 교체할 선수의 포지션만 ranker_stat에서 후보를 고른다.
+  const lineup = lastLineup(played);
+  const { replace, held } = pickReplacements(playerChecks(played, ranker));
+  const rkRows: RankerRow[] = replace.length === 0 ? [] : (await pool.query(
+    "select spid, position, match_count, stats from ranker_stat where match_type = $1 and position = any($2::int[]) and match_count >= $3",
+    [type, [...new Set(replace.map((c) => c.position))], FULL_SAMPLE],
+  )).rows.map((r) => ({ spid: r.spid as number, position: r.position as number, matchCount: r.match_count as number, stats: r.stats as RankerStats }));
+  // 지금 쓰는 선발(경기장 그림)과 교체 추천 선발의 카드를 한 번에 읽는다.
+  const nowIds = squadHistory(played)[0]?.starters.map((s) => s.spId) ?? [];
+  const lineupCards = await squadCards([...new Set([...nowIds, ...lineup.map((x) => x.spId)])]);
+  const rows = await colorRows(colorIdsOf(lineupCards.values()));
+  // 적용 팀컬러(17단계 3): 선발 11명의 소속 팀컬러와 team_color 표로 켜지는 단계를 센다.
+  const judged = judge(lineup.map((x) => ({ spid: x.spId, grade: x.grade, teamColors: lineupCards.get(x.spId)?.teamColors ?? null })), rows);
+  const choice = choose(judged, pick.pick);
+  const poolColors = rkRows.length === 0 ? [] : (await pool.query("select spid, team_colors from datacenter_player where spid = any($1::int[])", [rkRows.map((r) => r.spid)])).rows;
+  const colors: ColorMap = new Map(poolColors.map((r) => [r.spid as number, r.team_colors as TeamColor[] | null]));
+  const swaps = replace.map((check) => ({ check, ...candidatesFor(check, rkRows, lastSquad(played).map((x) => x.spId), colors, choice.affiliation) }));
+  const [playerRows, posRows, swapCards] = await Promise.all([
+    pool.query("select spid, name from meta_player where spid = any($1::int[])", [spIds]),
+    pool.query("select id, name from meta_position"),
+    squadCards(swaps.flatMap((s) => s.list.map((x) => x.spid))),
+  ]);
+  const improve: ImproveData = {
+    lineup, swaps, held,
+    cards: new Map([...lineupCards, ...swapCards]),
+    color: { judged, choice, row: choice.affiliation ? rows.get(choice.affiliation.id) ?? null : null, inUrl: pick.inUrl },
+  };
+  return {
+    skipped: ids.length - played.length,
+    log,
+    now: Date.now(),
+    profile,
+    divisions,
+    played,
+    topPlayers,
+    ranker,
+    improve,
+    nowCards: lineupCards,
+    nowColors: rows,
+    playerNames: new Map<number, string>(playerRows.rows.map((r) => [r.spid, r.name])),
+    positionNames: new Map<number, string>(posRows.rows.map((r) => [r.id, r.name])),
+  };
 }
 type Loaded = Awaited<ReturnType<typeof load>>;
 

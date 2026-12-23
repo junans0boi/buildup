@@ -38,7 +38,7 @@ export function coachRequest(spid: number, position: number): [string, RequestIn
 
 const FAIL = "넥슨 코치헬퍼를 불러오지 못했어요.";
 export const validCoachKey = (spid: number, position: number) =>
-  Number.isInteger(spid) && spid >= 0 && spid < 1e10 && Number.isInteger(position) && position >= 0 && position <= 27;
+  Number.isInteger(spid) && spid >= 0 && spid < 2 ** 31 && Number.isInteger(position) && position >= 0 && position <= 27;
 
 export function createCoachService(d: Deps) {
   const inflight = new Map<string, Promise<CoachResult>>();

@@ -25,6 +25,7 @@ function bump(key: string, limit: number, ms: number, now: number, n = 1): boole
   let w = wins.get(key);
   if (!w || now >= w.reset) {
     if (wins.size > 50_000) for (const [k, v] of wins) if (now >= v.reset) wins.delete(k);
+    if (wins.size > 200_000) wins.clear(); // IP를 계속 바꿔 메모리를 채우는 것 막기(그때는 셈이 0부터)
     w = { n: 0, reset: now + ms };
     wins.set(key, w);
   }

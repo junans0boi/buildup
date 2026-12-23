@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTO_HIDE_REPORTS, isAdminEmail, isReportReason, parseAdminEmails, REPORT_GAP_SECONDS, reportError, shouldAutoHide } from "./rules";
+import { isAdminEmail, isReportReason, parseAdminEmails, REPORT_GAP_SECONDS, reportError } from "./rules";
 
 const me = { id: 1, nickname: "구단주" };
 const now = new Date("2026-12-10T12:00:00Z");
@@ -31,11 +31,6 @@ describe("신고 권한", () => {
 });
 
 describe("자동 숨김", () => {
-  it(`처리 안 된 신고 ${AUTO_HIDE_REPORTS}건부터 숨긴다`, () => {
-    expect(shouldAutoHide(AUTO_HIDE_REPORTS - 1)).toBe(false);
-    expect(shouldAutoHide(AUTO_HIDE_REPORTS)).toBe(true);
-    expect(shouldAutoHide(AUTO_HIDE_REPORTS + 5)).toBe(true);
-  });
 });
 
 describe("운영자", () => {

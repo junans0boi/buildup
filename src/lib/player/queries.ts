@@ -1,4 +1,4 @@
-import { createPool } from "@/db/pool";
+import { sharedPool } from "@/db/pool";
 import type { TeamColor } from "../datacenter/parse";
 import type { RankerStats } from "@/lib/nexon/ranker";
 import type { StatName } from "@/lib/ovr";
@@ -9,12 +9,8 @@ export interface PlayerRow { spid: number; name: string; classId: number; pid: n
 type Row = Record<string, unknown>;
 
 export async function withPool<T>(fn: (query: (sql: string, values?: unknown[]) => Promise<{ rows: Row[] }>) => Promise<T>): Promise<T> {
-  const pool = createPool();
-  try {
-    return await fn((sql, values) => pool.query(sql, values));
-  } finally {
-    await pool.end();
-  }
+  const pool = sharedPool();
+  return fn((sql, values) => pool.query(sql, values));
 }
 
 const toRow = (r: Row): PlayerRow => ({

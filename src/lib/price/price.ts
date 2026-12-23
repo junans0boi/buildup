@@ -50,7 +50,7 @@ export const priceKey = (spid: number, grade: number) => `${spid}.${grade}`;
 /** 한국 날짜(캐시와 하루 상한의 기준). */
 export const kstDay = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 export const validKey = (spid: unknown, grade: unknown) =>
-  Number.isInteger(spid) && (spid as number) > 0 && (spid as number) < 1e10 && Number.isInteger(grade) && (grade as number) >= 1 && (grade as number) <= 13;
+  Number.isInteger(spid) && (spid as number) > 0 && (spid as number) < 2 ** 31 && Number.isInteger(grade) && (grade as number) >= 1 && (grade as number) <= 13;
 
 /** 넥슨에 보내는 요청 하나. probe도 같은 것을 쓴다. 본문은 참고 저장소와 같은 spid, n1strong(소문자). */
 export function priceRequest(spid: number, grade: number): [string, RequestInit] {

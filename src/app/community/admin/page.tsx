@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { currentMember } from "@/auth";
 import { isAdmin, listReported } from "@/lib/community/queries";
-import { AUTO_HIDE_REPORTS, isReportReason, REPORT_REASONS } from "@/lib/community/rules";
+import { isReportReason, REPORT_REASONS } from "@/lib/community/rules";
 import { moderate } from "../actions";
 import { fmtDate, nick } from "../parts";
 
@@ -38,7 +38,7 @@ async function Admin() {
   return (
     <main className="max-w-page mx-auto px-5 pt-7 pb-14">
       <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">신고 관리</h1>
-      <p className="mt-1.5 text-mute max-w-[48em]">처리 안 된 신고가 많은 순이에요. 신고가 {AUTO_HIDE_REPORTS}건 쌓이면 자동으로 숨겨져 있어요. 숨기기·기각하면 목록에서 빠지고, 지우면 되돌릴 수 없어요.</p>
+      <p className="mt-1.5 text-mute max-w-[48em]">처리 안 된 신고가 많은 순이에요. 숨기기·기각하면 목록에서 빠지고, 지우면 되돌릴 수 없어요.</p>
       {rows.length === 0 ? (
         <p className="mt-6 box p-6">처리할 신고가 없어요.</p>
       ) : (

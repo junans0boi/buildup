@@ -99,12 +99,8 @@ export const REPORT_REASONS = {
 export type ReportReason = keyof typeof REPORT_REASONS;
 export const isReportReason = (s: unknown): s is ReportReason => typeof s === "string" && Object.hasOwn(REPORT_REASONS, s);
 
-/** shortcut: 비공식 임의값. 처리 안 된 신고가 이만큼 쌓이면 운영자 확인 전에 자동으로 숨긴다. 회원이 늘면 신고자 신뢰도·비율로 바꾼다. */
-export const AUTO_HIDE_REPORTS = 3;
 /** 같은 사람이 다음 신고를 하기까지 기다릴 초. 빌드업이 정한 값. */
 export const REPORT_GAP_SECONDS = 30;
-
-export const shouldAutoHide = (openReports: number) => openReports >= AUTO_HIDE_REPORTS;
 
 /** 신고할 수 없는 이유. 할 수 있으면 null. 중복은 DB unique로도 막는다. */
 export function reportError(

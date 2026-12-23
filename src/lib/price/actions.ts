@@ -1,7 +1,7 @@
 "use server";
 
 import { sharedPool } from "@/db/pool";
-import { createPriceService, pgStore, type PriceResult } from "./price";
+import { createPriceService, MAX_KEYS, pgStore, type PriceResult } from "./price";
 import { allow, clientIp, hasLeft, LIMIT_MESSAGE, spend } from "@/lib/ratelimit";
 
 /** 화면에 넘기는 시세. wait면 아직 받는 중이라 잠시 뒤 다시 묻는다. */
@@ -23,7 +23,7 @@ export async function cachedPrices(keys: [number, number][]): Promise<Record<str
 /** 화면 하나의 시세를 한 번에. 키는 "spid.강화". 오늘 받은 캐시는 바로, 없는 것은 차례가 되는 만큼만 데이터센터에 묻는다. */
 export async function pricesOf(keys: [number, number][]): Promise<Record<string, PriceView>> {
   if (!Array.isArray(keys)) return {};
-  const pairs = keys.filter((k): k is [number, number] => Array.isArray(k) && k.length === 2);
+  const pairs = keys.slice(0, MAX_KEYS).filter((k): k is [number, number] => Array.isArray(k) && k.length === 2);
   const ip = await clientIp();
   const busy = (reason: string, have: Map<string, PriceResult> = new Map()) =>
     Object.fromEntries(pairs.map(([s, gr]) => [`${s}.${gr}`, have.has(`${s}.${gr}`) ? view(have.get(`${s}.${gr}`)!) : { price: null, reason }]));

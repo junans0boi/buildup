@@ -5,7 +5,7 @@ import { listRankerCards, searchPlayers } from "@/lib/player/queries";
 import { parseSearchParams } from "@/lib/player/search";
 import { facesOf, positionTraits, rankerSpidsAt, squadCards, type SquadCard } from "@/lib/squad/queries";
 import { nexonPositions, type Placed } from "@/lib/squad/squad";
-import { createPool } from "@/db/pool";
+import { sharedPool } from "@/db/pool";
 import { DailyLimitError } from "@/lib/nexon/client";
 import { MATCH_COUNTS, NicknameNotFoundError, createRecordApi } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
@@ -16,7 +16,7 @@ import type { ColorRow } from "@/lib/teamcolor/real";
 import { LIMIT_MESSAGE, overLimit } from "@/lib/ratelimit";
 
 const isPos = (v: unknown): v is OvrPosition => typeof v === "string" && Object.hasOwn(OVR_WEIGHTS, v);
-const isSpid = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) < 1e10;
+const isSpid = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) < 2 ** 31; // DB spid는 int
 
 /** 선수 고르기 목록. 검색어가 있으면 이름 검색, 없으면 그 자리 랭커 카드(pos가 빈 값이면 후보용: 자리 상관없이 랭커 카드). 능력치를 모은 카드만. */
 export async function pickCandidates(pos: string, q: string): Promise<SquadCard[]> {
@@ -62,7 +62,7 @@ export async function lastMatchSquad(nickname: string, type: number): Promise<La
   if (type !== 50 && type !== 52) return { ok: false, error: "경기 종류를 다시 골라 주세요." };
   const label = MATCH_TYPES.find((t) => t.id === type)!.label;
   if (await overLimit("nexon")) return { ok: false, error: LIMIT_MESSAGE };
-  const pool = createPool();
+  const pool = sharedPool();
   try {
     const api = createRecordApi(nexon(), pool);
     const ouid = await api.findOuid(nick);
@@ -85,7 +85,5 @@ export async function lastMatchSquad(nickname: string, type: number): Promise<La
     if (e instanceof NicknameNotFoundError) return { ok: false, error: "닉네임을 찾을 수 없어요. 고쳐서 다시 불러와 주세요." };
     if (e instanceof DailyLimitError) return { ok: false, error: "오늘 조회할 수 있는 횟수를 모두 썼어요. 내일 다시 이용해 주세요." };
     return { ok: false, error: "경기 기록을 불러오지 못했어요. 잠시 뒤 다시 해 주세요." };
-  } finally {
-    await pool.end();
   }
 }
