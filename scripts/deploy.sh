@@ -18,6 +18,8 @@ cd "$DIR"
 corepack pnpm install --frozen-lockfile
 corepack pnpm db:migrate   # 마이그레이션은 추가만 한다(이전 릴리스와 같이 돌아도 안전)
 corepack pnpm build
+# 사이트는 sudo 없는 buildup 계정으로 돈다(buildup.service.d/hardening.conf). 실행 중 쓰는 곳은 .next/cache뿐
+mkdir -p .next/cache && sudo chown -R buildup:buildup .next/cache
 
 PREV=$(readlink "$ROOT/current" || true)
 ln -sfn "$DIR" "$ROOT/current"
@@ -26,7 +28,7 @@ sudo systemctl restart buildup
 for _ in $(seq 1 30); do
   if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/"; then
     echo "배포 완료: $SHA"
-    ls -1dt "$ROOT"/releases/*/ | tail -n +4 | xargs -r rm -rf   # 최근 3개만 남긴다
+    ls -1dt "$ROOT"/releases/*/ | tail -n +4 | xargs -r sudo rm -rf   # 최근 3개만 남긴다
     exit 0
   fi
   sleep 2

@@ -2,6 +2,7 @@
 
 import { sharedPool } from "@/db/pool";
 import { createPriceService, pgStore, type PriceResult } from "./price";
+import { allow, clientIp, hasLeft, LIMIT_MESSAGE, spend } from "@/lib/ratelimit";
 
 /** 화면에 넘기는 시세. wait면 아직 받는 중이라 잠시 뒤 다시 묻는다. */
 export type PriceView = { price: number; fetchedAt: string } | { price: null; reason: string; wait?: true };
@@ -23,8 +24,16 @@ export async function cachedPrices(keys: [number, number][]): Promise<Record<str
 export async function pricesOf(keys: [number, number][]): Promise<Record<string, PriceView>> {
   if (!Array.isArray(keys)) return {};
   const pairs = keys.filter((k): k is [number, number] => Array.isArray(k) && k.length === 2);
+  const ip = await clientIp();
+  const busy = (reason: string, have: Map<string, PriceResult> = new Map()) =>
+    Object.fromEntries(pairs.map(([s, gr]) => [`${s}.${gr}`, have.has(`${s}.${gr}`) ? view(have.get(`${s}.${gr}`)!) : { price: null, reason }]));
+  if (!allow(ip, "price")) return busy(LIMIT_MESSAGE);
+  // 오늘 새로 받을 몫을 다 쓴 사람은 받아 둔 것만 본다
+  if (!hasLeft(ip, "priceFetch")) return busy("오늘 새로 받을 수 있는 시세를 다 봤어요. 내일 다시 받아요.", await service().cached(pairs));
   try {
+    const t0 = Date.now();
     const m = await service().getPrices(pairs);
+    spend(ip, "priceFetch", [...m.values()].filter((v) => v.price !== null && v.fetchedAt.getTime() >= t0).length);
     return Object.fromEntries([...m].map(([k, v]) => [k, view(v)]));
   } catch {
     return Object.fromEntries(pairs.map(([s, gr]) => [`${s}.${gr}`, { price: null, reason: "시세를 불러오지 못했어요." }]));

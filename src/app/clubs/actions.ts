@@ -10,6 +10,7 @@ import { DailyLimitError } from "@/lib/nexon/client";
 import { createRecordApi, NicknameNotFoundError } from "@/lib/nexon/record";
 import { nexon } from "@/lib/nexon/server";
 import { validNickname } from "@/lib/rank/rank";
+import { LIMIT_MESSAGE, overLimit } from "@/lib/ratelimit";
 
 export interface ClubState { error?: string; done?: string }
 
@@ -34,6 +35,7 @@ export async function addClub(_: ClubState, fd: FormData): Promise<ClubState> {
   const clubs = await listClubs(member.id);
   const sort = freeSort(clubs.map((c) => c.sort), MAX_CLUBS);
   if (sort === null) return { error: `구단은 ${MAX_CLUBS}개까지 등록할 수 있어요.` };
+  if (await overLimit("nexon")) return { error: LIMIT_MESSAGE };
   let ouid: string;
   try {
     ouid = await createRecordApi(nexon(), sharedPool()).findOuid(nickname);
@@ -71,6 +73,7 @@ export async function refreshClub(id: number): Promise<ClubState> {
   const club = (await listClubs(member.id)).find((c) => c.id === id);
   if (!club) return { error: "등록한 구단이 아니에요." };
   if (club.summaryAt && Date.now() - new Date(club.summaryAt).getTime() < REFRESH_GAP_MS) return { done: "방금 받은 기록이에요." };
+  if (await overLimit("nexon")) return { error: LIMIT_MESSAGE };
   try {
     const summary = await buildSummary(club.nickname, club.ouid);
     await sharedPool().query("update user_fc_account set summary = $1, summary_at = now() where id = $2 and user_id = $3", [JSON.stringify(summary), id, member.id]);

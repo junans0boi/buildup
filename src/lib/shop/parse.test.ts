@@ -25,6 +25,10 @@ describe("웹샵 목록 (12-21 응답)", () => {
     expect(by(48227)).toMatchObject({ until: null, starts: "2026-08-27T08:00:00+09:00" });
     expect(by(42892).fc).toBe(20);
   });
+  it("마감 당일 'D0' 표시도 읽는다", () => {
+    const d0 = parseShopList(read("shop-list.html").replaceAll("기간제한 D-2", "기간제한 D0"), new Date("2026-12-22T15:10:00Z"));
+    expect(d0.find((p) => p.pid === 44761)!.until).toBe("2026-12-23T08:00:00+09:00");
+  });
 });
 
 describe("확률표 (iteminfo)", () => {

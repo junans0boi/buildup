@@ -38,6 +38,7 @@ import { WinRateCalc } from "../WinRateCalc";
 import { MoreModes } from "../MoreModes";
 import { diagnosis, DiagnosisCard, FixTab, Groups, type ImproveData } from "./Diagnosis";
 import { SwapEffect } from "./SwapEffect";
+import { LIMIT_MESSAGE, overLimit } from "@/lib/ratelimit";
 
 export const metadata: Metadata = { title: "전적·분석 - 빌드업" };
 
@@ -138,6 +139,7 @@ async function Result({ params, searchParams }: Pick<PageProps<"/record/[nicknam
   const pick = parsePick(sp);
   const self = `/record/${encodeURIComponent(nickname)}?type=${type}&n=${count}`;
 
+  if (await overLimit("record")) return <Shell nickname={nickname} note={LIMIT_MESSAGE} help={{ notFound: false, retryHref: self }} />;
   let data: Loaded;
   try {
     data = await load(nickname, type, count, pick);

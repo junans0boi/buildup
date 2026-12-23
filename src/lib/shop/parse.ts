@@ -48,7 +48,7 @@ export function parseShopList(html: string, now: Date): ShopProduct[] {
     if (!pid || !name || !price) throw new FormatError("웹샵 상품 칸 형식이 다릅니다.");
     if (!/FC/.test(price)) continue; // 넥슨캐시·마일리지 상품
     const lim = li.match(/구매제한\s*<strong>(계정|월)<\/strong>\s*(\d+)회/);
-    const date = text(li.match(/<div class="date[^"]*">([\s\S]*?)<\/div>/)?.[1] ?? "").replace(/^기간제한 D-\d+\s*/, "");
+    const date = text(li.match(/<div class="date[^"]*">([\s\S]*?)<\/div>/)?.[1] ?? "").replace(/^기간제한\s*D(?:-?\d+|-?DAY)?\s*/i, ""); // 마감 당일은 "D0"
     const [a, b] = date.split("~").map((s) => s.trim());
     const starts = a ? kstDate(a, year) : null;
     const until = b ? kstDate(b, starts ? Number(starts.slice(0, 4)) : year, starts ?? kstNow) : null;

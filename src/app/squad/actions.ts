@@ -13,6 +13,7 @@ import { matchSquad } from "@/lib/record/lineup";
 import { MATCH_TYPES } from "@/lib/record/stats";
 import { colorRows } from "@/lib/teamcolor/queries";
 import type { ColorRow } from "@/lib/teamcolor/real";
+import { LIMIT_MESSAGE, overLimit } from "@/lib/ratelimit";
 
 const isPos = (v: unknown): v is OvrPosition => typeof v === "string" && Object.hasOwn(OVR_WEIGHTS, v);
 const isSpid = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) < 1e10;
@@ -60,6 +61,7 @@ export async function lastMatchSquad(nickname: string, type: number): Promise<La
   if (!nick || nick.length > 30) return { ok: false, error: "닉네임을 넣어 주세요." };
   if (type !== 50 && type !== 52) return { ok: false, error: "경기 종류를 다시 골라 주세요." };
   const label = MATCH_TYPES.find((t) => t.id === type)!.label;
+  if (await overLimit("nexon")) return { ok: false, error: LIMIT_MESSAGE };
   const pool = createPool();
   try {
     const api = createRecordApi(nexon(), pool);
