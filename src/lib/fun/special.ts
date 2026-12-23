@@ -123,7 +123,7 @@ export interface Offer {
 }
 export type GradeName = "SSS" | "SS" | "S" | "A" | "B";
 export const GRADE_ORDER: GradeName[] = ["B", "A", "S", "SS", "SSS"];
-export const GRADE_COLOR: Record<GradeName, string> = { SSS: "#FFC83D", SS: "#C58BFF", S: "#7FD8FF", A: "#5BD68E", B: "#93A3B8" };
+export const GRADE_COLOR: Record<GradeName, string> = { SSS: "#FF4FA3", SS: "#B07CFF", S: "#35E0AC", A: "#FF9F2E", B: "#5CCB52" };
 export interface Grade {
   k: GradeName;
   cells: number;
@@ -161,7 +161,7 @@ export interface BoxTheme extends ThemeBase {
   unit: string;
   offers: Offer[];
   /** restart: 부스트 상자에서 이 열쇠가 나온 뒤 게이지가 다시 시작하는 칸(일부 추정) */
-  keys: { k: number; percent: number; color: string; restart: number }[];
+  keys: { k: number; percent: number; color: string; /** 등급: [화면 이름, 개봉 글자] */ grade: [string, string]; restart: number }[];
   full: number;
   mult: number[];
   copySn: number;
@@ -216,22 +216,22 @@ export const WINTER: BoardTheme = {
   ],
 };
 export const VAULT: BoxTheme = {
-  kind: "box", id: "vault", name: "황금 금고", nexon: "DERBY 프리미엄 열쇠 상점", checked: "12.23", note: "배수가 붙는 시점은 일부 추정.",
-  unit: "금고",
+  kind: "box", id: "vault", name: "DERBY 프리미엄 열쇠 상점", nexon: "DERBY 프리미엄 열쇠 상점", checked: "12.23", note: "배수가 붙는 시점은 일부 추정.",
+  unit: "상자",
   offers: [{ q: 1, fc: 1590, max: 2, tag: "할인" }, { q: 4, fc: 7000 }, { q: 9, fc: 14900 }],
   keys: [
-    { k: 800, percent: 0.02, color: "#FFC83D", restart: 1 },
-    { k: 20, percent: 2.5, color: "#C58BFF", restart: 1 },
-    { k: 3, percent: 50, color: "#8FC7FF", restart: 1 },
-    { k: 1, percent: 47.48, color: "#E0A173", restart: 4 },
+    { k: 800, percent: 0.02, grade: ["레전더리", "LEGENDARY"], color: "#FF006C", restart: 1 },
+    { k: 20, percent: 2.5, grade: ["에픽", "EPIC"], color: "#9B3AFF", restart: 1 },
+    { k: 3, percent: 50, grade: ["레어", "RARE"], color: "#248BFF", restart: 1 },
+    { k: 1, percent: 47.48, grade: ["노멀", "NORMAL"], color: "#00C320", restart: 4 },
   ],
   full: 11,
   mult: [2, 3, 2, 3, 2, 3, 2, 5],
   copySn: 24899,
   exchange: [
     { k: 800, name: "프리미엄 더블 드로우", sn: 25730, copy: 200 },
-    { k: 360, name: "프리미엄 세컨드 찬스", sn: 25731, second: { cheer: 25768, up: 90 } },
     { k: 120, name: "더블 드로우", sn: 25732, copy: 30 },
+    { k: 360, name: "프리미엄 세컨드 찬스", sn: 25731, second: { cheer: 25768, up: 90 } },
     { k: 60, name: "세컨드 찬스", sn: 25733, second: { cheer: 25769, up: 15 } },
     { k: 20, name: "베이직 세컨드 찬스", sn: 25734, second: { cheer: 25770, up: 5 } },
     { k: 1, name: "선수팩 또는 BP", sn: 25771 },

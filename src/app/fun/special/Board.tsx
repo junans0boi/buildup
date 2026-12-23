@@ -4,12 +4,15 @@ import {
   bagMean, CELLS, coinValue, copyTable, draw, GRADE_COLOR, GRADE_ORDER, gradeOf, hintOf, ledgerMean, luckOf, makeBag, meanOf, rollTable, simLedger, sumOf, tableMean,
   type BoardTheme, type Cell, type Entry, type Game, type Got, type GradeName, type Pick,
 } from "@/lib/fun/special";
-import { BoxBody, BoxLid, GradeIcon, paper, WinterScene } from "./Art";
-import { Big, BuyBar, Cards, celebrate, Compare, cx, GotPanel, linesOf, LuckPanel, Sheet, showResult, Stats, Tiles, tint, useDialog, Ways, type Line } from "./parts";
+import { BoxBody, BoxLid, Flake, ItemImg, Ribbons, WinterScene, type ItemKind } from "./Art";
+import { BuyBar, Cards, celebrate, Compare, cx, GotPanel, Item, linesOf, LuckPanel, Sheet, showResult, Stats, Tiles, tint, useDialog, Ways, type Line } from "./parts";
 import { createStore, Stage, type Choice } from "./stage";
 import s from "./special.module.css";
 
 const GOLD = "#FFC83D";
+/** 개봉 창에 내리는 눈과 SSS 글자 둘레의 금색 눈송이 */
+const FLAKES = Array.from({ length: 12 }, (_, i) => ({ left: `${(i * 37 + 4) % 97}%`, top: `${(i * 53) % 90}%`, width: 8 + ((i * 5) % 3) * 5, animationDelay: `${-i * 0.7}s` }));
+const CORNERS = [[-4, 58, 27], [78, 62, 24], [84, 3, 14], [6, 6, 10], [27, 84, 9], [66, 4, 8]].map(([x, y, w]) => ({ left: `${x}%`, top: `${y}%`, width: `${w}%`, color: "#F0B85A", animation: "none" }));
 type Mode = "ask" | "item" | "coin";
 const MODES: [Mode, string][] = [["ask", "직접 고르기"], ["item", "전부 아이템"], ["coin", "전부 코인"]];
 
@@ -35,11 +38,11 @@ interface State {
   lines: Line[];
   nudge: number;
   wig: number | null;
-  cine: { k: GradeName; i: number; note: string; step: number; burst: boolean } | null;
+  cine: { k: GradeName; burst: boolean } | null;
 }
 
 export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boolean; onQuick: (v: boolean) => void }) {
-  const [stage] = useState(() => new Stage(true));
+  const [stage] = useState(() => new Stage());
   const [store] = useState(() => createStore<State>({
     game: 0, mode: "ask", fc: 0, bp: 0, coin: 0, streak: 0, bonus: 0, tickets: theme.games.map(() => 0), bought: theme.games.map((g) => g.offers.map(() => 0)),
     used: {}, tables: theme.games.map((g) => newTable(g.slots.map(() => null))), led: [], lines: [], nudge: 0, wig: null, cine: null,
@@ -104,10 +107,18 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
     return w;
   };
   const itemChoice = (gm: Game, k: GradeName, sn: number, v: string): Choice =>
-    ({ v, name: sn === gradeOf(gm, k).bp ? "BP 카드" : "선수팩 상자", sub: hintOf(sn), small: "평균", val: bigNum(meanOf(sn)) });
-  const coinChoice = (gm: Game, k: GradeName): Choice => ({ v: "coin", name: `코인 ${gradeOf(gm, k).coin}개`, sub: "교환소에서 써요", val: bigNum(gradeOf(gm, k).coin * COIN) });
-  const askHow = (k: GradeName, opts: Choice[]) => stage.ask({ title: "무엇으로 받을까요?", body: <Big color={GRADE_COLOR[k]}>{k}</Big>, opts });
-  const coinBox = (n: number) => stage.ask({ title: "코인", body: <Big color={GOLD}>{n}개</Big>, btns: [{ v: "x", label: "닫기", pri: true }] });
+    sn === gradeOf(gm, k).bp
+    ? { v, img: "bp", cap: "아이템으로 받기", name: "행운의 BP 카드", sub: hintOf(sn), small: "평균", val: bigNum(meanOf(sn)) }
+    : { v, img: "box", cap: "아이템으로 받기", name: "선수팩 상자", sub: hintOf(sn), small: "평균", val: bigNum(meanOf(sn)) };
+  const coinChoice = (gm: Game, k: GradeName): Choice => ({ v: "coin", img: "coin", cap: "코인으로 받기", name: `프리미엄 코인 ${gradeOf(gm, k).coin}개`, small: "평균", val: bigNum(gradeOf(gm, k).coin * COIN) });
+  const askHow = (k: GradeName, opts: Choice[]) => stage.ask({
+    title: opts.length > 2 ? <>획득하실 보상을 선택해 주세요.<br />아래 보상 중 1개만 획득할 수 있습니다.</> : <><em>{theme.games[0].name} 게임</em><br /><em>{k}</em> 등급 당첨 보상을 선택해주세요.</>,
+    opts, side: <CoinList theme={theme} have={store.get().coin} used={store.get().used} />,
+  });
+  const coinBox = (n: number, cap: string, more?: string) => stage.ask({
+    title: "", body: <Item img="coin" cap={cap} name={`프리미엄 코인 ${n}개`} />,
+    btns: more ? [{ v: "x", label: "닫기" }, { v: "more", label: more, pri: true }] : [{ v: "x", label: "확인", pri: true }],
+  });
   /** 49칸을 다 열면 참여권 1개를 받고 새 판을 만든다. */
   function refill() {
     const { x, table: t } = cur();
@@ -116,22 +127,16 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
     setTable(newTable(t.picks));
   }
 
-  /** 가운데 개봉 연출: 새어 나오는 빛이 낮은 등급부터 실제 등급까지 한 단계씩 올라간다. */
-  async function cine(k: GradeName, i: number, note: string) {
+  /** 가운데 개봉 연출. 순서와 시간은 실제 상점과 같다: 가만히 0.8초 → 뚜껑 → 빛 속으로 → 글자. SSS만 한 번 뒤로 빠진다. 누르면 바로 글자. */
+  async function cine(k: GradeName) {
     const rank = GRADE_ORDER.indexOf(k);
     stage.remember();
-    for (let step = 0; step <= rank; step++) {
-      patch({ cine: { k, i, note, step, burst: false } });
-      if (step === 0) { cineRef.current?.focus({ preventScroll: true }); await stage.wait(220); }
-      await stage.wait(step === rank ? 420 : 380);
-    }
-    patch({ cine: { k, i, note, step: rank, burst: true } });
-    stage.burst("[data-cine]", GRADE_COLOR[k], [26, 45, 80, 140, 240][rank], 0.7 + rank * 0.12);
-    if (k === "SSS") {
-      await stage.wait(350);
-      for (const dx of [-220, 220]) stage.burst("[data-cine]", GOLD, 90, 1, dx, -40);
-    }
-    await stage.wait([750, 850, 1100, 1700, 2400][rank]);
+    patch({ cine: { k, burst: false } });
+    requestAnimationFrame(() => cineRef.current?.focus({ preventScroll: true }));
+    await stage.wait(k === "SSS" ? 2200 : 1650);
+    patch({ cine: { k, burst: true } });
+    stage.burst("[data-cine]", k === "SSS" ? GOLD : GRADE_COLOR[k], [26, 45, 80, 140, 240][rank], 0.7 + rank * 0.12);
+    await stage.wait(k === "SSS" ? 1300 : 950);
     patch({ cine: null });
   }
   /** 제자리에서 흔들고 여는 짧은 연출 */
@@ -154,7 +159,7 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
     if (quick || stage.still) c = await wiggle(i, 260);
     else {
       c = start.table.bag[i];
-      await cine(c.k, i, c.sn === gradeOf(start.game, c.k).bp ? "BP 카드" : "선수팩 상자");
+      await cine(c.k);
       take(i);
     }
     stage.lock(false);
@@ -162,7 +167,8 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
     const coin = canCoin && (start.x.mode === "coin" || (start.x.mode === "ask" && (await askHow(c.k, [itemChoice(start.game, c.k, c.sn, "item"), coinChoice(start.game, c.k)])) === "coin"));
     const w = awardCell(i, c, coin);
     const more = cur().have > 0 && cur().table.open.some((o) => !o);
-    const v = coin ? await coinBox(w.coin) : await showResult(stage, w, "", { v: "more", label: more ? "하나 더" : "확인" });
+    const cap = `${c.k} 등급`;
+    const v = coin ? await coinBox(w.coin, cap, more ? "하나 더" : undefined) : await showResult(stage, w, "", more ? { v: "more", label: "하나 더" } : undefined, cap);
     refill();
     if (v === "more" && more) return openOne(freeCell());
   }
@@ -184,10 +190,10 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
     const coin = coins > 0 && (x.mode === "coin" || (x.mode === "ask" && (await stage.ask({
       title: `${rs.length}개 열었어요`,
       body: <div className="mb-3"><Tiles>{rs.map(({ i, c }) => <span key={i} className={cx(s.tile, s[c.k])} style={tint(GRADE_COLOR[c.k])}>{c.k}</span>)}</Tiles></div>,
-      opts: [{ v: "item", name: "전부 아이템" }, { v: "coin", name: "전부 코인", val: `${coins}개` }],
+      opts: [{ v: "item", img: "box", cap: "아이템으로 받기", name: "전부 아이템" }, { v: "coin", img: "coin", cap: "코인으로 받기", name: `프리미엄 코인 ${coins}개` }],
     })) === "coin"));
     const ws = rs.map((r) => awardCell(r.i, r.c, coin));
-    if (coin) await coinBox(coins);
+    if (coin) await coinBox(coins, `${rs.length}개 합계`);
     else {
       const sum = (k: "v" | "mean") => ws.reduce((s, w) => s + w[k], 0);
       const p = stage.ask({
@@ -209,7 +215,7 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
     const v = await stage.ask({
       title: `${theme.every}번 보너스`,
       opts: theme.bonus.map((b) => ({
-        v: b.k, name: b.fc || b.tickets ? `${b.k}로 올리기` : `${b.k} 받기`, sub: b.tickets ? `지금 ${x.tickets[0]}개 있어요` : undefined,
+        v: b.k, img: "box", cap: `${b.k} 등급`, name: b.fc || b.tickets ? `${b.k}로 올리기` : `${b.k} 받기`, sub: b.tickets ? `지금 ${x.tickets[0]}개 있어요` : undefined,
         val: b.fc ? `${b.fc.toLocaleString("ko-KR")} FC` : b.tickets ? `참여권 ${b.tickets}개` : "무료", off: x.tickets[0] < (b.tickets ?? 0),
       })),
       btns: [{ v: "x", label: "나중에" }],
@@ -222,7 +228,7 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
     const sn = how === "bp" ? bp : pack!;
     const coinV = gradeOf(gm, b.k).coin * COIN;
     const w = award(gm, { k: b.k, sn }, how === "coin", how === "coin" ? { mean: coinV, sim: () => coinV } : { mean: meanOf(sn), sim: (r) => sumOf(draw(sn, r)) });
-    await (how === "coin" ? coinBox(w.coin) : showResult(stage, w));
+    await (how === "coin" ? coinBox(w.coin, `${theme.every}번 보너스`) : showResult(stage, w, "", undefined, `${theme.every}번 보너스`));
   }
 
   async function exchange(i: number) {
@@ -235,8 +241,8 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
       const v = await stage.ask({
         title: name, sub: "받기 전에 코인 복사기를 한 번 쓸 수 있어요",
         opts: [
-          { v: "copy", name: `코인 ${copy.stake}개 걸고 복사`, sub: `${copy.stake}개는 돌려받고 ${t.at(-1)![0]}~${t[0][0]}개 더`, val: `평균 +${tableMean(t).toFixed(1)}`, off: store.get().coin < copy.stake },
-          { v: "no", name: "그냥 받기" },
+          { v: "copy", img: "coin", name: `코인 ${copy.stake}개 걸고 복사`, sub: `${copy.stake}개는 돌려받고 ${t.at(-1)![0]}~${t[0][0]}개 더`, val: `평균 +${tableMean(t).toFixed(1)}`, off: store.get().coin < copy.stake },
+          { v: "no", img: "box", name: "그냥 받기" },
         ],
       });
       if (v === "copy") {
@@ -270,7 +276,7 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
         fc={g.fc} luck={luck}
         items={[{ name: "받은 가치", value: bigNum(got), small: g.coin ? `코인 ${g.coin}개 포함` : "" }, { name: "평균이면", value: bigNum(mean) }]}
       />
-      <div ref={root} className={s.stage} onKeyDown={stage.onKey}>
+      <div ref={root} className={cx(s.stage, s.warm)} onKeyDown={stage.onKey}>
         <WinterScene />
         <canvas className={s.back} />
         <div inert={dialog !== null}>
@@ -298,7 +304,7 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
                           <span className={cx(s.tile, s[c.k])} style={tint(GRADE_COLOR[c.k])}>{c.k}{o.label && <small>{o.label}</small>}</span>
                         </div>
                       ) : (
-                        <button key={i} type="button" data-cell={i} className={cx(s.cell, i === g.wig && s.wig)} style={paper(i)} aria-label={`${i + 1}번 상자`} onClick={() => openOne(i)}>
+                        <button key={i} type="button" data-cell={i} className={cx(s.cell, i === g.wig && s.wig)} aria-label={`${i + 1}번 상자`} onClick={() => openOne(i)}>
                           <BoxBody /><BoxLid /><b>{i + 1}</b>
                         </button>
                       );
@@ -322,7 +328,7 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
                     const n = rest.filter((c) => c.k === k).length;
                     return (
                       <li key={k} className={cx(!n && s.gone)} style={tint(GRADE_COLOR[k])}>
-                        <GradeIcon k={k} /><b>{k}</b><span>{n}<em> / {cells}</em></span><span>{((n / (rest.length || 1)) * 100).toFixed(1)}%</span>
+                        <b>{k}</b><span>{n}<em> / {cells}</em></span><span>{((n / (rest.length || 1)) * 100).toFixed(1)}%</span>
                       </li>
                     );
                   })}
@@ -332,7 +338,7 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
                 <div className={s.panel}>
                   <h3>{theme.every}번마다 {theme.bonus[0].k} 하나 더 <b>{g.streak} / {theme.every}</b></h3>
                   <div className={s.seven} aria-hidden="true">
-                    {Array.from({ length: theme.every }, (_, i) => <i key={i} className={cx(i < g.streak && s.on)}>{i === theme.every - 1 && theme.bonus[0].k}</i>)}
+                    {Array.from({ length: theme.every }, (_, i) => <i key={i} className={cx(i < g.streak && s.on)}>{i === theme.every - 1 ? theme.bonus[0].k : i + 1}</i>)}
                   </div>
                 </div>
               )}
@@ -351,20 +357,42 @@ export function Board({ theme, quick, onQuick }: { theme: BoardTheme; quick: boo
           />
         </div>
         {/* button은 내용을 세로 가운데에 놓아 긴 무대에서 화면 밖으로 나간다. Enter·Space는 stage.onKey가 받는다. */}
-        <div role="button" ref={cineRef} data-over tabIndex={-1} aria-hidden={!g.cine} aria-label="건너뛰기" onClick={stage.skip} className={cx(s.cine, g.cine && s.on, g.cine && (g.cine.burst ? s.burst : s.shake))} style={g.cine ? tint(GRADE_COLOR[g.cine.burst ? g.cine.k : GRADE_ORDER[g.cine.step]]) : undefined}>
+        <div role="button" ref={cineRef} data-over tabIndex={-1} aria-hidden={!g.cine} aria-label="건너뛰기" onClick={stage.skip} className={cx(s.cine, g.cine && s.on, g.cine?.burst && s.burst, g.cine?.k === "SSS" && s.top)} style={g.cine ? tint(GRADE_COLOR[g.cine.k]) : undefined}>
           {g.cine && (
-            <span className={s.in} data-cine>
-              <span className={s.rays} />
-              <span className={s.leak} style={g.cine.burst ? undefined : { opacity: 0.25 + g.cine.step * 0.13, transform: `scale(${1 + g.cine.step * 0.1})` }} />
-              <span key={g.cine.step} className={s.big} style={paper(g.cine.i)}><BoxBody className={s.body} /><BoxLid className={s.lid} /></span>
-              <span className={s.prize}>{g.cine.burst && <><GradeIcon k={g.cine.k} /><strong>{g.cine.k}</strong><span>{g.cine.note}</span></>}</span>
+            <span className={s.film} data-cine>
+              {FLAKES.map((f, i) => <Flake key={i} style={f} />)}
+              {g.cine.burst ? (
+                <>
+                  <span className={s.rays} /><span className={s.ring} />
+                  {g.cine.k === "SSS" && CORNERS.map((f, i) => <Flake key={`c${i}`} style={f} />)}
+                  <strong>{g.cine.k}</strong>
+                </>
+              ) : <span className={s.big}><Ribbons /><BoxBody /><span className={s.light} /><BoxLid className={s.lid} /></span>}
+              <span className={s.flash} />
             </span>
           )}
         </div>
-        <Sheet stage={stage} />
+        <Sheet stage={stage} shop={theme.name} />
         <canvas className={s.front} />
       </div>
     </>
+  );
+}
+
+const coinItem = (name: string): ItemKind => (name.includes("BP 카드") ? "bp" : name.includes("쿠폰") ? "coupon" : "box");
+/** 고르는 창 옆: 코인으로 바꿀 수 있는 것 */
+function CoinList({ theme, have, used }: { theme: BoardTheme; have: number; used: Record<number, number> }) {
+  return (
+    <div className={s.side}>
+      <p>프리미엄 코인은 코인 교환소에서 아이템으로 바꿔요<b>보유 프리미엄 코인 {have}개</b></p>
+      <ul>
+        {theme.coins.map((c, i) => (
+          <li key={c.n} className={cx((used[i] ?? 0) >= (c.limit ?? Infinity) && s.gone)}>
+            <ItemImg kind={coinItem(c.name)} /><b>코인 {c.n}개</b><span>{c.name}</span>{c.limit && <small>{c.limit}회 제한</small>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

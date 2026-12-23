@@ -40,16 +40,16 @@ export function Reaction() {
   }[phase];
 
   return (
-    <section id="mini" className="box scroll-mt-20" aria-labelledby="h-mini">
+    <section id="mini" className="box min-w-0 flex flex-col scroll-mt-20" aria-labelledby="h-mini">
       <h2 id="h-mini" className="text-[19px] font-bold mx-5 sm:mx-6 mt-5">미니게임: 반응 속도</h2>
-      <div className="p-5 sm:p-6">
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
         <p className="text-lg font-bold">네모가 초록으로 바뀌면 바로 눌러요.</p>
         <p className="mt-1 text-[15px] text-mute">너무 일찍 누르면 다시 해야 해요. 점수는 저장하지 않아요. 키보드는 스페이스나 엔터로 눌러요.</p>
         <button
           type="button"
           onClick={press}
           aria-live="assertive"
-          className={`mt-4 w-full max-w-sm h-24 rounded-lg border text-xl font-extrabold ${phase === "go" ? "bg-pos-mf border-pos-mf text-night" : phase === "wait" ? "bg-stand2 border-[#33445C] text-mute" : phase === "early" ? "bg-night border-warn text-warn" : "bg-night border-rule"}`}
+          className={`mt-4 w-full min-h-40 flex-1 rounded-lg border text-xl font-extrabold ${phase === "go" ? "bg-pos-mf border-pos-mf text-night" : phase === "wait" ? "bg-stand2 border-[#33445C] text-mute" : phase === "early" ? "bg-night border-warn text-warn" : "bg-night border-rule"}`}
         >
           {text}
         </button>

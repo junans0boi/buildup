@@ -4,10 +4,13 @@ import {
   CHEERS, copyTable, draw, hintOf, keyMean, luckOf, meanOf, multOf, NO_BOOST, openKey, pickItem, rollTable, rowsOf, shortName, simKeys, sumOf,
   type Boost, type BoxTheme,
 } from "@/lib/fun/special";
-import { KeyIcon, SafeBody, SafeDoor, VaultScene } from "./Art";
-import { BuyBar, cx, fmt, GotPanel, linesOf, LuckPanel, Sheet, showResult, Stats, Tiles, tint, useDialog, Ways, type Line } from "./parts";
+import { Bolt, DerbyScene, KeyBox, KeyIcon } from "./Art";
+import { BuyBar, cx, fmt, GotPanel, Item, linesOf, LuckPanel, Sheet, showResult, Stats, Tiles, tint, useDialog, type Line } from "./parts";
 import { createStore, Stage } from "./stage";
 import s from "./special.module.css";
+
+/** 교환소 묶음: [이름, 처음, 끝] */
+const GROUPS = [["더블 드로우", 0, 2], ["세컨드 찬스", 2, 5], ["아이템 교환", 5, 6]] as const;
 
 type Opened = { k: number; m: number };
 interface State {
@@ -24,18 +27,20 @@ interface State {
   cheers: Record<number, number>;
   lines: Line[];
   nudge: number;
-  turn: number;
-  door: boolean;
-  loot: (Opened & { stamp: boolean }) | null;
+  /** 하나씩 이어서 여는 중 */
+  auto: boolean;
+  /** 개봉 영상: 가장 높은 등급, 받은 합, 배수. burst면 받은 개수를 보여 준다. */
+  cine: { id: number; k: number; sum: number; m: number; burst: boolean } | null;
 }
 
 export function Box({ theme, quick, onQuick }: { theme: BoxTheme; quick: boolean; onQuick: (v: boolean) => void }) {
-  const [stage] = useState(() => new Stage(false));
+  const [stage] = useState(() => new Stage());
   const [store] = useState(() => createStore<State>({
-    boost: NO_BOOST, log: [], fc: 0, boxes: 0, keys: 0, total: 0, bp: 0, mean: 0, bought: theme.offers.map(() => 0), cheers: {}, lines: [], nudge: 0, turn: 0, door: false, loot: null,
+    boost: NO_BOOST, log: [], fc: 0, boxes: 0, keys: 0, total: 0, bp: 0, mean: 0, bought: theme.offers.map(() => 0), cheers: {}, lines: [], nudge: 0, auto: false, cine: null,
   }));
   const v = useSyncExternalStore(store.subscribe, store.get);
   const root = useRef<HTMLDivElement>(null);
+  const skipRef = useRef<HTMLButtonElement>(null);
   useEffect(() => stage.mount(root.current!), [stage]);
   const dialog = useDialog(stage);
   const patch = (p: Partial<State>) => store.set((x) => ({ ...x, ...p }));
@@ -46,12 +51,12 @@ export function Box({ theme, quick, onQuick }: { theme: BoxTheme; quick: boolean
   const luck = useMemo(() => (n ? luckOf(v.total, n, (r) => simKeys(theme, n, r)) : null), [theme, n, v.total]);
   const hot = v.boost.gauge >= theme.full;
   const mult = multOf(theme, v.boost.turn);
-  const colorOf = (k: number) => theme.keys.find((x) => x.k === k)!.color;
+  const gradeOf = (k: number) => theme.keys.find((x) => x.k === k)!;
   const tile = ({ k, m }: Opened, i: number) => (
-    <span key={i} className={cx(s.tile, k === 800 ? s.SSS : k === 20 && s.SS)} style={tint(colorOf(k))}><span>{k * m}{m > 1 && <small>×{m}</small>}</span></span>
+    <span key={i} className={cx(s.tile, s.keytile)} style={tint(gradeOf(k).color)}><span>{k * m}{m > 1 && <small>×{m}</small>}</span></span>
   );
 
-  /** 결과는 바로 정하고, 게이지·숫자는 문이 닫힌 뒤 commit으로 보여 준다. */
+  /** 결과는 바로 정하고, 게이지·숫자는 영상이 끝난 뒤 commit으로 보여 준다. */
   function openBoxes(count: number) {
     const x = store.get();
     let boost = x.boost;
@@ -62,49 +67,45 @@ export function Box({ theme, quick, onQuick }: { theme: BoxTheme; quick: boolean
     });
     const sum = rs.reduce((a, r) => a + r.k * r.m, 0);
     const commit = () => store.set((y) => ({ ...y, boost, log: [...rs].reverse().concat(y.log), boxes: y.boxes - rs.length, keys: y.keys + sum, total: y.total + sum }));
-    return { rs, commit };
+    return { rs, sum, commit };
   }
 
-  async function crack(fast: boolean) {
-    patch({ turn: store.get().turn + 300 });
-    await stage.wait(fast ? 250 : 620);
-    patch({ door: true });
-    await stage.wait(fast ? 150 : 380);
+  /** 뚜껑이 열리며 등급 글자가 뜨고(2.5초), 등급 색 화면에 받은 개수가 나온다. */
+  async function film(rs: Opened[], sum: number) {
+    const k = Math.max(...rs.map((r) => r.k));
+    const rank = theme.keys.length - 1 - theme.keys.indexOf(gradeOf(k));
+    const cine = { id: (store.get().cine?.id ?? 0) + 1, k, sum, m: rs.length === 1 ? rs[0].m : 1, burst: false };
+    patch({ cine });
+    requestAnimationFrame(() => skipRef.current?.focus({ preventScroll: true }));
+    if (!quick) {
+      await stage.wait(850);
+      stage.burst("[data-cine]", gradeOf(k).color, [30, 60, 140, 260][rank], 0.9 + rank * 0.12);
+      await stage.wait(1650);
+    }
+    patch({ cine: { ...cine, burst: true } });
+    if (rank > 1) stage.burst("[data-cine]", "#FFE0B0", rank * 90, 1);
+    await stage.wait((quick ? 500 : 1000) + rank * 300, true);
   }
-  async function shut(commit: () => void) {
-    patch({ door: false, loot: null });
-    await stage.wait(420);
-    commit();
-    stage.lock(false);
-  }
-  async function openOne() {
+  async function open(count: number, auto = false) {
     if (!idle()) return;
     if (!v.boxes) return patch({ nudge: v.nudge + 1 });
     stage.lock(true);
-    const { rs: [{ k, m }], commit } = openBoxes(1);
-    await crack(quick);
-    const rank = theme.keys.length - 1 - theme.keys.findIndex((x) => x.k === k);
-    patch({ loot: { k, m, stamp: false } });
-    stage.burst("[data-safe]", colorOf(k), [16, 34, 130, 320][rank], 0.7 + rank * 0.12);
-    if (m > 1) {
-      await stage.wait(quick ? 200 : 450);
-      patch({ loot: { k, m, stamp: true } });
-      stage.burst("[data-safe]", "#FF7A3D", 60, 0.9);
-    }
-    await stage.wait((quick ? 350 : 800) + rank * 350, true);
-    await shut(commit);
-  }
-  async function openMany(count: number) {
-    if (!idle() || !v.boxes) return;
-    stage.lock(true);
-    const { rs, commit } = openBoxes(count);
-    await crack(quick);
-    stage.burst("[data-safe]", "#FFC83D", 120);
-    await stage.wait(500);
-    await shut(commit);
+    stage.remember();
+    patch({ auto });
+    let rs: Opened[], sum: number;
+    do {
+      const opened = openBoxes(count);
+      rs = opened.rs;
+      sum = opened.sum;
+      await film(rs, sum);
+      opened.commit();
+    } while (store.get().auto && store.get().boxes);
+    patch({ auto: false, cine: null });
+    stage.lock(false);
+    if (auto) return stage.restore();
     await stage.ask({
-      title: `${rs.length}개 열었어요`,
-      body: <><Tiles>{rs.map(tile)}</Tiles><div className={s.cmp}><span /><b>열쇠 {fmt(rs.reduce((a, r) => a + r.k * r.m, 0))}개</b></div></>,
+      title: <>열쇠 <em>{fmt(sum)}개</em>를 받았어요.</>,
+      body: rs.length > 1 ? <div className={s.scroll}><Tiles>{rs.map(tile)}</Tiles></div> : <Item img="key" name={`DERBY 프리미엄 열쇠 ${fmt(sum)}개`} />,
       btns: [{ v: "x", label: "확인", pri: true }],
     });
   }
@@ -126,9 +127,9 @@ export function Box({ theme, quick, onQuick }: { theme: BoxTheme; quick: boolean
         const c = await stage.ask({
           title: "BP 카드가 나왔어요", sub: "바꿀 수 있어요",
           opts: [
-            { v: "keep", name: "BP 카드 받기", sub: hintOf(three), small: "평균", val: bigNum(meanOf(three)) },
-            { v: "cheer", name: "고정 BP 카드", sub: `${left}번 남음`, val: bigNum(meanOf(cheer)), off: !left },
-            { v: "up", name: "선수팩으로 올리기", sub: `열쇠 ${up}개 더 · 지금 ${fmt(keys)}개`, small: "평균", val: bigNum(meanOf(two)), off: keys < up },
+            { v: "keep", img: "bp", name: "BP 카드 받기", sub: hintOf(three), small: "평균", val: bigNum(meanOf(three)) },
+            { v: "cheer", img: "bp", name: "고정 BP 카드", sub: `${left}번 남음`, val: bigNum(meanOf(cheer)), off: !left },
+            { v: "up", img: "pack", name: "선수팩으로 올리기", sub: `열쇠 ${up}개 더 · 지금 ${fmt(keys)}개`, small: "평균", val: bigNum(meanOf(two)), off: keys < up },
           ],
         });
         if (c === "cheer") { sn = cheer; patch({ cheers: { ...cheers, [i]: (cheers[i] ?? 0) + 1 } }); }
@@ -147,8 +148,8 @@ export function Box({ theme, quick, onQuick }: { theme: BoxTheme; quick: boolean
       const c = await stage.ask({
         title: name, sub: "둘 중 하나를 골라요",
         opts: [
-          ...two.map((t, j) => ({ v: String(j), name: shortName(t), sub: `보상 ${j + 1}`, small: "평균", val: bigNum(meanOf(t)) })),
-          { v: "copy", name: "열쇠 복사기", sub: `${stake}개 걸면 1.1~4배로 돌려받아요`, val: used ? "씀" : "1번", off: used || store.get().keys < stake },
+          ...two.map((t, j) => ({ v: String(j), img: shortName(t).includes("BP 카드") ? "bp" as const : "pack" as const, cap: `보상 ${j + 1}`, name: shortName(t), small: "평균", val: bigNum(meanOf(t)) })),
+          { v: "copy", img: "key", name: "열쇠 복사기", sub: `${stake}개 걸면 1.1~4배로 돌려받아요`, val: used ? "씀" : "1번", off: used || store.get().keys < stake },
         ],
       });
       if (c !== "copy") return two[+c];
@@ -171,49 +172,84 @@ export function Box({ theme, quick, onQuick }: { theme: BoxTheme; quick: boolean
           { name: "교환해서 받은 BP", value: bigNum(v.bp), small: v.mean ? `평균 ${bigNum(v.mean)}` : "" },
         ]}
       />
-      <div ref={root} className={s.stage} onKeyDown={stage.onKey}>
-        <VaultScene />
+      <div ref={root} className={cx(s.stage, s.derby)} onKeyDown={stage.onKey}>
+        <DerbyScene />
         <canvas className={s.back} />
         <div inert={dialog !== null}>
           <BuyBar unit={theme.unit} have={v.boxes} offers={theme.offers} bought={v.bought} nudge={v.nudge} onBuy={(i) => !stage.busy && buy(i)} />
-          <div className={s.grid2}>
-            <div className="relative">
-              <div className={cx(s.toolbar, s.vt)}>
-                <label className={s.fast}><input type="checkbox" checked={quick} onChange={(e) => onQuick(e.target.checked)} />연출 빨리</label>
-              </div>
-              <div data-safe className={cx(s.vault, hot && s.hot, v.door && s.open, v.door && s.rattle)}>
-                <SafeBody on={v.boost.gauge} />
-                <div className={s.door}><SafeDoor turn={v.turn} /></div>
-                <div className={cx(s.loot, v.loot && s.on)} style={v.loot ? tint(colorOf(v.loot.k)) : undefined} aria-live="polite">
-                  {v.loot && (v.loot.stamp
-                    ? <><span className={s.stamp}>×{v.loot.m}</span><strong>{v.loot.k * v.loot.m}<small>개</small></strong></>
-                    : <><KeyIcon /><strong>{v.loot.k}<small>개</small></strong></>)}
-                </div>
-              </div>
-              <p className={s.mult}>{hot ? <>이번 {theme.unit}는 <b>×{mult}</b></> : <><b>×{mult}</b>까지 {theme.full - v.boost.gauge}개</>}</p>
-              <div className={s.acts}>
-                <button type="button" data-main className={cx(s.act, s.pri)} onClick={openOne}>{theme.unit} {v.boxes ? "열기" : "사기"}</button>
-                <button type="button" className={s.act} disabled={v.boxes < 2} onClick={() => openMany(10)}>{Math.min(10, v.boxes) || 10}개</button>
-                <button type="button" className={s.act} disabled={!v.boxes || hot} onClick={() => openMany(theme.full - v.boost.gauge)}>부스트 전까지</button>
-              </div>
+          <div className={s.playhead}>
+            <h3>상자 열기</h3>
+            <label className={s.fast}><input type="checkbox" checked={quick} onChange={(e) => onQuick(e.target.checked)} />연출 빨리</label>
+            <div className={cx(s.boost, hot && s.hot)} role="img" aria-label={hot ? `스페셜 부스트 ${mult}배` : `스페셜 부스트 ${v.boost.gauge}/${theme.full}`}>
+              <span>스페셜 부스트</span>
+              {Array.from({ length: theme.full }, (_, i) => <i key={i} className={cx(i < v.boost.gauge && s.on)}>{i === theme.full - 1 && `X${mult}`}</i>)}
             </div>
-            <div>
-              <div className={s.panel}>
-                <h3>한 번에 나오는 열쇠</h3>
-                <ul className={s.odds}>
-                  {theme.keys.map((x) => (
-                    <li key={x.k} style={tint(x.color)}><KeyIcon /><b>{x.k}</b><span>{x.percent}%</span><span>{v.log.filter((o) => o.k === x.k).length}<em>번</em></span></li>
-                  ))}
-                </ul>
+          </div>
+          <div className={s.play}>
+            <ul className={s.grades}>
+              {theme.keys.map((x) => (
+                <li key={x.k} style={tint(x.color)}>
+                  <span><KeyIcon /></span>
+                  <div>{x.grade[0]}<b>X{x.k * (hot ? mult : 1)}</b></div>
+                  <small>{x.percent}%<br />{v.log.filter((o) => o.k === x.k).length}번</small>
+                </li>
+              ))}
+            </ul>
+            <div className={s.showbox}><KeyBox /><strong>DERBY 프리미엄 열쇠 상자</strong>{hot && <em>X{mult}</em>}</div>
+            <div className={s.opens}>
+              <h4>한번에 1개씩 열기</h4>
+              <div>
+                <button type="button" className={s.hotbtn} onClick={() => open(1, true)}>자동 열기</button>
+                <button type="button" data-main onClick={() => open(1)}>직접 열기</button>
               </div>
-              <div className={s.panel}><h3>연 {theme.unit} <b>{n}개</b></h3><div className={s.log}>{v.log.slice(0, 12).map(tile)}</div></div>
+              <h4>한번에 여러개 열기</h4>
+              <button type="button" className={s.hotbtn} onClick={() => open(150)}>보유 상자 모두 열기 <small>(최대 150개)</small></button>
+              <button type="button" onClick={() => open(10)}>10개 열기</button>
+              <button type="button" disabled={hot} onClick={() => open(theme.full - v.boost.gauge)}>스페셜 부스트 전까지 열기</button>
+            </div>
+          </div>
+          {n > 0 && (
+            <div className={s.trio}>
+              <div className={s.panel}><h3>연 상자 <b>{fmt(n)}개</b></h3><div className={s.log}>{v.log.slice(0, 12).map(tile)}</div></div>
               <LuckPanel luck={luck} />
               <GotPanel lines={v.lines} />
             </div>
+          )}
+          <div className={cx(s.ways, s.trade)}>
+            <h3>열쇠 교환소 <b><KeyIcon />{fmt(v.keys)}개</b></h3>
+            <div>
+              {GROUPS.map(([title, from, to]) => (
+                <section key={title} style={{ flexGrow: to - from }}>
+                  <h4>{title}</h4>
+                  <div>
+                    {theme.exchange.slice(from, to).map((x, i) => (
+                      <button key={x.k} type="button" disabled={v.keys < x.k} onClick={() => exchange(from + i)}>
+                        <b><KeyIcon />{x.k}</b>
+                        <span className={s.mini}><KeyBox /></span>
+                        <strong>{x.name}</strong>
+                        <small>평균 {bigNum(meanOf(x.sn))}</small>
+                        <i>교환하기</i>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
           </div>
-          <Ways wide title="열쇠 교환소" have={v.keys} unit="열쇠" onPick={exchange} items={theme.exchange.map((x) => ({ n: x.k, name: x.name, mean: meanOf(x.sn), left: null }))} />
         </div>
-        <Sheet stage={stage} />
+        <div data-over aria-hidden={!v.cine} inert={!v.cine} onClick={stage.skip} className={cx(s.cine, v.cine && s.on)} style={v.cine ? tint(gradeOf(v.cine.k).color) : undefined}>
+          {v.cine && (
+            <div className={s.reel}>
+              <span key={v.cine.id} className={cx(s.film, s.dark, v.cine.burst && s.sum)} data-cine>
+                {v.cine.burst ? (
+                  <><KeyBox key="sum" className={s.full} keys={v.cine.sum} /><b>{fmt(v.cine.sum)}{v.cine.m > 1 && <small>X{v.cine.m}</small>}</b><em aria-live="polite">{gradeOf(v.cine.k).grade[0]}<span className="sr-only"> 열쇠 {v.cine.sum}개</span></em></>
+                ) : <><KeyBox className={s.opening} /><span className={s.spark} /><Bolt /><strong>{gradeOf(v.cine.k).grade[1]}</strong></>}
+              </span>
+              <button type="button" ref={skipRef} onClick={() => patch({ auto: false })} onKeyDown={(e) => { if (v.auto && e.key !== "Escape") e.stopPropagation(); }}>{v.auto ? "그만 열기" : v.cine.burst ? "확인" : "건너뛰기"}</button>
+            </div>
+          )}
+        </div>
+        <Sheet stage={stage} shop={theme.name} />
         <canvas className={s.front} />
       </div>
     </>

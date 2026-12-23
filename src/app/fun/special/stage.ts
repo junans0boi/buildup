@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ItemKind } from "./Art";
 
 /** 기다리는 연출 도중에도 늘 최신 값을 읽도록 상태를 컴포넌트 밖에 둔다. useSyncExternalStore로 그린다. */
 export function createStore<S>(value: S) {
@@ -17,15 +18,15 @@ export function createStore<S>(value: S) {
   return store;
 }
 
-/** 눈·먼지(뒤)와 폭죽(앞) */
+/** 먼지(뒤)와 폭죽(앞) */
 class Effects {
   private bits: { x: number; y: number; vx: number; vy: number; life: number; fade: number; size: number; angle: number; spin: number; color: string; shape: number }[] = [];
   private air;
   private w = 0;
   private h = 0;
   private t = 0;
-  constructor(private stage: HTMLElement, private back: HTMLCanvasElement, private front: HTMLCanvasElement, private snow: boolean) {
-    this.air = Array.from({ length: snow ? 110 : 40 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.4, v: 0.02 + Math.random() * 0.05, w: Math.random() * 6 }));
+  constructor(private stage: HTMLElement, private back: HTMLCanvasElement, private front: HTMLCanvasElement) {
+    this.air = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.4, v: 0.02 + Math.random() * 0.05, w: Math.random() * 6 }));
   }
   burst(x: number, y: number, color: string, n: number, pow = 1) {
     for (let i = 0; i < n; i++) {
@@ -54,12 +55,11 @@ class Effects {
     }
     this.t += dt;
     b.clearRect(0, 0, w, h);
-    b.fillStyle = this.snow ? "#fff" : "#FFD27A";
+    b.fillStyle = "#FFD27A";
     for (const o of this.air) {
-      o.y += (this.snow ? 1 : -0.4) * o.v * dt;
-      if (o.y > 1.02) o.y = -0.02;
+      o.y -= 0.4 * o.v * dt;
       if (o.y < -0.02) o.y = 1.02;
-      b.globalAlpha = this.snow ? 0.35 + o.r / 5 : 0.12 + 0.12 * Math.sin(this.t + o.w);
+      b.globalAlpha = 0.12 + 0.12 * Math.sin(this.t + o.w);
       b.beginPath();
       b.arc((o.x + Math.sin(this.t * 0.5 + o.w) * 0.012) * w, o.y * h, o.r, 0, 7);
       b.fill();
@@ -87,13 +87,15 @@ class Effects {
   }
 }
 
-export interface Choice { v: string; name: string; sub?: string; small?: string; val?: string; off?: boolean }
+export interface Choice { v: string; img: ItemKind; cap?: string; name: string; sub?: string; small?: string; val?: string; off?: boolean }
 export interface Dialog {
-  title: string;
+  title: ReactNode;
   sub?: string;
   body?: ReactNode;
-  /** 고르는 줄 */
+  /** 고르는 카드 */
   opts?: Choice[];
+  /** 고르는 카드 옆에 붙는 참고 목록 */
+  side?: ReactNode;
   /** 아래 버튼. v가 "x"면 Esc로도 닫힌다. */
   btns?: { v: string; label: string; pri?: boolean }[];
 }
@@ -108,7 +110,6 @@ export class Stage {
   private fx: Effects | null = null;
   private waits = new Set<() => void>();
   private last: HTMLElement | null = null;
-  constructor(private snow: boolean) {}
 
   get busy() { return this.locked; }
   lock(on: boolean) { this.locked = on; }
@@ -117,7 +118,7 @@ export class Stage {
     this.el = el;
     if (this.still) return;
     const [back, front] = [...el.querySelectorAll("canvas")];
-    const fx = new Effects(el, back, front, this.snow);
+    const fx = new Effects(el, back, front);
     this.fx = fx;
     let id = 0;
     let t0 = performance.now();

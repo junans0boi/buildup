@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type React
 import { SeasonPhoto } from "@/components/PlayerCard";
 import { bigNum } from "@/lib/format";
 import { gotName, offersNow, type Got, type luckOf, type Offer } from "@/lib/fun/special";
+import { ItemImg, type ItemKind } from "./Art";
 import type { Stage } from "./stage";
 import s from "./special.module.css";
 
@@ -64,12 +65,12 @@ export function BuyBar({ unit, have, offers, bought, nudge, onBuy }: { unit: str
 }
 
 /** 교환소 */
-export function Ways({ title, have, unit, wide, items, onPick }: {
-  title: string; have: number; unit: string; wide?: boolean;
+export function Ways({ title, have, unit, items, onPick }: {
+  title: string; have: number; unit: string;
   items: { n: number; name: string; mean: number | null; left: number | null }[]; onPick: (i: number) => void;
 }) {
   return (
-    <div className={cx(s.ways, wide && s.vaultway)}>
+    <div className={s.ways}>
       <h3>{title} <b>{unit} {fmt(have)}개</b></h3>
       <div className={s.way}>
         {items.map((x, i) => (
@@ -90,7 +91,8 @@ export function Cards({ got, small }: { got: readonly Got[]; small?: boolean }) 
     <div className={s.pcs}>
       {got.map((x, i) => {
         const style = { ...tint(cardColor(x)), animationDelay: `${Math.min(i, 12) * 90}ms` };
-        if (x.spid === null) return <div key={i} className={cx(s.pc, s.bp, small && s.sm)} style={style}><em>BP 카드</em><b>{bigNum(x.v)}</b></div>;
+        if (x.spid === null && !small) return <Item key={i} img="bp" name={`BP 카드 ${bigNum(x.v)}`} />;
+        if (x.spid === null) return <div key={i} className={cx(s.pc, s.bp, s.sm)} style={style}><em>BP 카드</em><b>{bigNum(x.v)}</b></div>;
         return (
           <div key={i} className={cx(s.pc, small && s.sm)} style={style}>
             <span className={s.lv}>{x.lv}강</span>
@@ -108,41 +110,49 @@ export function Cards({ got, small }: { got: readonly Got[]; small?: boolean }) 
 export const Compare = ({ v, mean, name = "이 상자 평균" }: { v: number; mean: number; name?: string }) => (
   <div className={s.cmp}><span>{name} <b>{bigNum(mean)}</b></span><b className={cx(v >= mean && s.good)}>{bigNum(v)}</b></div>
 );
-export const Big = ({ color, children }: { color: string; children: ReactNode }) => <div className={s.grade} style={tint(color)}>{children}</div>;
+/** 그림과 이름 한 칸 */
+export const Item = ({ img, cap, name }: { img: ItemKind; cap?: string; name: string }) => <div className={s.item}>{cap && <strong>{cap}</strong>}<ItemImg kind={img} /><span>{name}</span></div>;
 export const Tiles = ({ children }: { children: ReactNode }) => <div className={s.tiles}>{children}</div>;
 
 export const useDialog = (stage: Stage) => useSyncExternalStore(stage.dialog.subscribe, stage.dialog.get);
-export function Sheet({ stage }: { stage: Stage }) {
+/** 실제 상점의 팝업 구성: 머리글 → 안내 → 카드 → 회색 안내 → 꽉 찬 버튼 */
+export function Sheet({ stage, shop }: { stage: Stage; shop: string }) {
   const d = useDialog(stage);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!d) return;
     ref.current!.firstElementChild!.scrollIntoView({ block: "nearest" });
-    const all = [...ref.current!.querySelectorAll<HTMLElement>("button:not(:disabled)")];
+    const all = [...ref.current!.querySelectorAll<HTMLElement>("button:not(:disabled, [data-close])")];
     (all.find((b) => b.dataset.pri) ?? all[0])?.focus({ preventScroll: true });
     return () => stage.restore();
   }, [d, stage]);
   return (
     <div ref={ref} data-over className={cx(s.sheet, d && s.on)}>
       {d && (
-        <div role="dialog" aria-modal="true" aria-label={d.title || "결과"} data-sheet>
-          {d.title && <h3>{d.title}{d.sub && <small>{d.sub}</small>}</h3>}
-          {d.body}
-          {d.opts && (
-            <div className={s.opts}>
-              {d.opts.map((o) => (
-                <button key={o.v} type="button" className={s.opt} disabled={o.off} onClick={() => d.done(o.v)}>
-                  <span>{o.name}{o.sub && <small>{o.sub}</small>}</span>
-                  {o.val && <b>{o.small && <small>{o.small}</small>} {o.val}</b>}
-                </button>
-              ))}
+        <div role="dialog" aria-modal="true" aria-labelledby="sp-msg" data-sheet className={d.side ? s.wide : undefined}>
+          <h3>{shop}{d.btns?.some((b) => b.v === "x") && <button type="button" data-close aria-label="닫기" onClick={() => d.done("x")}>✕</button>}</h3>
+          <div className={s.cols}>
+            <div>
+              <p id="sp-msg" className={s.msg}>{d.title || "이용해 주셔서 감사합니다."}{d.sub && <small>{d.sub}</small>}</p>
+              {d.body && <div className={s.body}>{d.body}</div>}
+              {d.opts && (
+                <div className={s.picks}>
+                  {d.opts.map((o) => (
+                    <button key={o.v} type="button" disabled={o.off} onClick={() => d.done(o.v)}>
+                      {o.cap && <strong>{o.cap}</strong>}
+                      <ItemImg kind={o.img} />
+                      <span>{o.name}{o.sub && <small>{o.sub}</small>}</span>
+                      {o.val && <b>{o.small && <small>{o.small}</small>} {o.val}</b>}
+                      <i aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className={s.note}>{d.opts ? "고르면 바로 받고, 취소할 수 없어요." : "연습이라 게임에는 지급되지 않아요."}</p>
             </div>
-          )}
-          {d.btns && (
-            <div className={cx(s.acts, "mt-3.5!")}>
-              {d.btns.map((b) => <button key={b.v} type="button" data-pri={b.pri || undefined} className={cx(s.act, b.pri && s.pri)} onClick={() => d.done(b.v)}>{b.label}</button>)}
-            </div>
-          )}
+            {d.side}
+          </div>
+          {d.btns && <div className={s.bar}>{d.btns.map((b) => <button key={b.v} type="button" data-pri={b.pri || undefined} onClick={() => d.done(b.v)}>{b.label}</button>)}</div>}
         </div>
       )}
     </div>
@@ -150,11 +160,11 @@ export function Sheet({ stage }: { stage: Stage }) {
 }
 
 /** 결과 창. 평균의 몇 배인지에 따라 폭죽 크기가 달라진다. */
-export function showResult(stage: Stage, r: { got: Got[]; v: number; mean: number }, title = "", more?: { v: string; label: string }) {
+export function showResult(stage: Stage, r: { got: Got[]; v: number; mean: number }, title: ReactNode = "", more?: { v: string; label: string }, cap?: string) {
   const p = stage.ask({
     title,
-    body: <><Cards got={r.got} /><Compare v={r.v} mean={r.mean} /></>,
-    btns: [{ v: "x", label: "닫기" }, ...(more ? [{ ...more, pri: true }] : [])],
+    body: <>{cap && <strong className={s.cap}>{cap}</strong>}<Cards got={r.got} /><Compare v={r.v} mean={r.mean} /></>,
+    btns: more ? [{ v: "x", label: "닫기" }, { ...more, pri: true }] : [{ v: "x", label: "확인", pri: true }],
   });
   celebrate(stage, r.v, r.mean);
   return p;
