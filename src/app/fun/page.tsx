@@ -6,11 +6,13 @@ import { Grow } from "./Grow";
 import { NoPay } from "./NoPay";
 import { Practice } from "./Practice";
 import { Reaction } from "./Reaction";
+import { SpecialLoader } from "./special/SpecialLoader";
 
 export const metadata: Metadata = { title: "재미 - 빌드업" };
 
 const fmt = (n: number) => n.toLocaleString("ko-KR");
 const LINKS = [
+  ["#special", "스페셜 상점"],
   ["#practice", "상점 연습실"],
   ["#mini", "미니게임"],
   ["#grow", "선수 키우기"],
@@ -26,7 +28,7 @@ export default function FunPage() {
       <div className="mt-6 space-y-8">
         <div className="box border-l-2 border-l-amber px-4 py-3">
           <p className="font-semibold">여기 결과는 실제 게임과 아무 상관이 없어요.</p>
-          <p className="text-[15px]">상점 연습실의 확률만 넥슨이 공개한 실제 확률이고, FC와 나머지 숫자는 연습용으로 지어낸 값이에요. 진짜 돈이나 게임 재화가 쓰이지 않아요.</p>
+          <p className="text-[15px]">스페셜 상점의 확률·가격·선수 가치와 상점 연습실의 확률은 넥슨 공개값이고, 나머지 숫자는 연습용으로 지어낸 값이에요. 진짜 돈이나 게임 재화가 쓰이지 않아요.</p>
         </div>
         <nav aria-label="재미 바로가기">
           <ul className="flex flex-wrap gap-2">
@@ -41,6 +43,9 @@ export default function FunPage() {
           </ul>
         </nav>
 
+        <section id="special" className="scroll-mt-28 sm:scroll-mt-20" aria-label="스페셜 상점 연습">
+          <SpecialLoader />
+        </section>
         <Practice />
         <Reaction />
         <Grow />
