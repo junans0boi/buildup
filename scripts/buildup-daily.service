@@ -1,0 +1,31 @@
+# 손으로 돌리던 수집을 하루 한 번, 정기점검이 끝난 뒤 바로(scripts/buildup-daily.timer가 10~18시 매시 띄움).
+# 먼저 관문(pnpm daily:gate): 오늘 이미 했나 → 공지 제목으로 점검 중인가 → 데이터센터 1회로 실제로 열렸나. 아니면 조용히 건너뛰고 다음 시각에 다시 본다.
+# 줄 앞 '-'는 그 단계가 실패해도 다음 단계를 돈다는 뜻. 데이터센터가 갱신 중에 막히면 전역 중지 플래그가 켜지고 사람이 pnpm collect:dc:clear-stop으로 끈다(docs/distributed-collect.md).
+# 설치(서버에서): sudo cp scripts/buildup-daily.service scripts/buildup-daily.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now buildup-daily.timer
+# 확인: systemctl list-timers buildup-daily.timer / tail /srv/buildup/logs/daily.log / DB collect_log, pnpm collect:dc:status
+[Unit]
+Description=BuildUp 데이터 매일 갱신(메타·데이터센터 새 카드·팀컬러·랭커·웹상점)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/srv/buildup/current
+EnvironmentFile=/srv/buildup/shared/.env
+Environment=COLLECTOR_NAME=server
+ExecCondition=/usr/bin/env corepack pnpm -s daily:gate
+ExecStart=-/usr/bin/env corepack pnpm collect:meta
+ExecStart=-/usr/bin/env corepack pnpm collect:dc:seed
+ExecStart=-/usr/bin/env corepack pnpm collect:dc:worker --max=300
+ExecStart=-/usr/bin/env corepack pnpm collect:dc:fill-tc --apply
+ExecStart=-/usr/bin/env corepack pnpm collect:teamcolor
+ExecStart=-/usr/bin/env corepack pnpm collect:ranker 40 50
+ExecStart=-/usr/bin/env corepack pnpm collect:ranker 40 52
+# 점검 날 새 상품이 다음 날 0시 수집까지 비지 않게 한 번 더(하루 상한 120회는 00:10 수집과 나눠 쓴다)
+ExecStart=-/usr/bin/env corepack pnpm collect:shop
+ExecStart=/usr/bin/env corepack pnpm -s daily:gate --done
+# 워커 300회 × 3초 = 15분, 팀컬러 상세가 새로 많으면 45분쯤. 다음 시각과 겹치지 않게 시작은 매시, 끊기는 넉넉히.
+TimeoutStartSec=2h
+StandardOutput=append:/srv/buildup/logs/daily.log
+StandardError=append:/srv/buildup/logs/daily.log
